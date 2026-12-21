@@ -1,0 +1,31 @@
+## 0.9.0
+
+Beginner-mistake rules, with plain-word messages (none fire in test files):
+
+- `lucia_read_outside_watch` (quick fix: wrap the widget in `Watch`);
+- `lucia_change_during_build`;
+- `lucia_created_in_build`;
+- `lucia_context_beside_scope`;
+- `lucia_storage_after_run_app`.
+
+## 0.8.0
+
+First release.
+
+- Analyzer plugin with IDE diagnostics and quick fixes for Lucia:
+  - `lucia_state_mutated` (quick fix: replace with `set(...)`);
+  - `lucia_store_ref_not_top_level`;
+  - `lucia_scope_read_outside_factory`;
+  - `lucia_store_not_disposed`;
+  - `lucia_protected_member` (Lucia's own `@protected`, checked like the
+    analyzer's `invalid_use_of_protected_member`, so core Lucia needs no
+    `meta`);
+  - `lucia_derived_returns_view` (quick fix: return a copy);
+  - `lucia_collection_self_alias` (pass `items.toList()`);
+  - `lucia_async_cell_unawaited_in_test` (info);
+  - `lucia_scope_create_instance` (use `Scope.value`);
+  - `lucia_debounce_without_dispose` (info);
+  - `lucia_change_outside_action` (off by default; quick fix: wrap in
+    `action(...)`).
+- Uses only the Dart team's plugin API (`analysis_server_plugin`,
+  `analyzer`, `analyzer_plugin`).

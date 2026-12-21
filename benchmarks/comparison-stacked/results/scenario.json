@@ -1,0 +1,40 @@
+{
+  "Lucia": {
+    "requests_for_3_keystrokes": 1,
+    "search_ok": true,
+    "cart_ok": true,
+    "latest_wins_ok": true,
+    "error_ok": true,
+    "retry_ok": true,
+    "builds_during_search": {
+      "results": 2,
+      "row": 2
+    },
+    "builds_during_2_adds": {
+      "badge": 2,
+      "total": 2
+    },
+    "lines": 60,
+    "classes": 1,
+    "top_level_globals": 0
+  },
+  "stacked": {
+    "requests_for_3_keystrokes": 1,
+    "search_ok": true,
+    "cart_ok": true,
+    "latest_wins_ok": true,
+    "error_ok": true,
+    "retry_ok": true,
+    "builds_during_search": {
+      "results": 2,
+      "row": 2
+    },
+    "builds_during_2_adds": {
+      "total": 2,
+      "badge": 2
+    },
+    "lines": 93,
+    "classes": 2,
+    "top_level_globals": 0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "lucia_net": {
+    "lines": 97,
+    "classes": 2
+  },
+  "http": {
+    "lines": 103,
+    "classes": 1
+  },
+  "dio": {
+    "lines": 148,
+    "classes": 4
+  },
+  "chopper": {
+    "lines": 151,
+    "classes": 5
+  },
+  "retrofit": {
+    "lines": 167,
+    "classes": 5
+  },
+  "GetConnect": {
+    "lines": 96,
+    "classes": 1
+  }
+}

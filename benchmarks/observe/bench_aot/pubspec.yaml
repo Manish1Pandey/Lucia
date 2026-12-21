@@ -1,0 +1,10 @@
+name: observe_bench_aot
+description: AOT, one process per library, paired rounds - cost per state change with logging off and on.
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  lucia:
+    path: ../../../packages/lucia
+  riverpod: 3.5.0
+  logging: 1.3.0

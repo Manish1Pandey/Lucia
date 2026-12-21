@@ -1,0 +1,28 @@
+name: size_lucia_ln
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lucia:
+    path: ../_snap_h97/flutter_lucia
+  lucia:
+    path: ../_snap_h97/lucia
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+dependency_overrides:
+  lucia:
+    path: ../_snap_h97/lucia

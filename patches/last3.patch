@@ -1,0 +1,1576 @@
+--- a/doc/guide.md
++++ b/doc/guide.md
+@@ -99,6 +99,21 @@
+ (analyzer-enforced), or for async work, tasks, effects, persistence and
+ undo.
+ 
++A store may keep cells, mutations and other stores in fields. Wrap them in
++`own(...)` (in a `late final` field) and they are disposed with the store,
++so their timers, runs and controllers end with the screen:
++
++```dart
++import 'package:lucia/lucia.dart';
++
++class SearchStore extends Store<List<String>> {
++  SearchStore() : super(const []);
++
++  late final query = own(''.cell);
++  late final saving = own(Mutation<void>());
++}
++```
++
+ State should be immutable: replace it, do not change it in place. Use
+ records or classes with `copyWith` for several fields.
+ 
+@@ -670,9 +685,43 @@
+ value once that microtask has run; a `FileStorage` opened again on the
+ same directory sees it only after the file write has finished.
+ 
+-In tests, stores with `Persist` need no files: `storeTest` gives each test
+-its own in-memory storage, and for `test()` and `testWidgets()` one call to
+-`useMemoryStorage()` from `lucia_test` does the same (§9).
++### One saved value inside a store: `PersistedCell`
++
++`Persist` saves a whole store. To save one value and leave the rest of a
++store unsaved (a lifetime "done" count next to a list that starts empty),
++keep it in a `PersistedCell` field: it is a `Cell` saved under its key,
++with the same timing as `Persist`. `bool`, `int`, `double`, `num` and
++`String` values need no converters; other types take `fromJson:` (and
++`toJson:` unless the value is already JSON).
++
++```dart
++import 'package:lucia/lucia.dart';
++
++typedef Todo = ({int id, bool done});
++
++class TodoStore extends Store<List<Todo>> {
++  TodoStore() : super(const []);
++
++  late final doneCount = own(PersistedCell('todo.doneCount', 0));
++  late final tags = own(
++    PersistedCell<List<String>>(
++      'todo.tags',
++      const [],
++      fromJson: (json) => [for (final t in json! as List) t as String],
++    ),
++  );
++
++  void markDone(int id) {
++    set([for (final t in state) t.id == id ? (id: id, done: true) : t]);
++    doneCount.value++;
++  }
++}
++```
++
++In tests, stores with `Persist` or a `PersistedCell` need no files:
++`storeTest` gives each test its own in-memory storage, and for `test()` and
++`testWidgets()` one call to `useMemoryStorage()` from `lucia_test` does the
++same (§9).
+ 
+ `with Undo<T>` keeps history: `undo()`, `redo()`, `canUndo`, `canRedo`.
+ 
+@@ -847,6 +896,35 @@
+ change, `await Future<void>.delayed(Duration.zero)` lets the save run
+ before a new store reads it back. See the `lucia_test` README.
+ 
++Plain `test()`s that build stores themselves need no `dispose()` line per
++test: call `disposeStoresAfterEachTest()` once at the top of `main` (or a
++`group`). After each test it disposes every store the test made and left
++undisposed, newest first, and resets the `StoreRef` instances the test
++made, so the next test reads fresh ones. Stores and `StoreRef` instances
++that existed before the test (made in `main` or `setUpAll`) are kept.
++
++```dart
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
++import 'package:lucia_test/lucia_test.dart';
++
++final cartRef = StoreRef(ListCell<int>.new);
++
++void main() {
++  disposeStoresAfterEachTest();
++
++  test('total', () {
++    final cart = ListCell<int>()..addAll([10, 30]);
++    expect(cart.fold(0, (sum, p) => sum + p), 40);
++  });
++
++  test('the app-wide cart starts empty in every test', () {
++    expect(cartRef.instance, isEmpty);
++    cartRef.instance.add(1);
++  });
++}
++```
++
+ For widget tests, `whenStates` puts a store into given states without
+ running its logic:
+ 
+@@ -951,9 +1029,11 @@
+ ## 11. A complete small app
+ 
+ A todo list with add, tick, delete, a filter and a "left" count, plus its
+-tests. It uses one store, a `Cell` for the filter and two `Derived`
+-values; the screen is a `StatefulWidget` because it owns a
+-`TextEditingController`.
++tests. It uses one store, a `Cell` for the filter, a `TextCell` for the
++text field and two `Derived` values. The store owns the field's text (and
++the `TextEditingController` and `FocusNode` the field needs, disposed with
++the store), so the screen is a `StatelessWidget`. `TextCell` comes from
++`flutter_lucia`; keep it out of stores you share with pure-Dart code.
+ 
+ It uses only Flutter's own widgets (no UI kit), and needs `flutter_test`
+ and `lucia_test` in `dev_dependencies`; with Material or Cupertino, swap
+@@ -977,7 +1057,8 @@
+ class TodoStore extends Store<List<Todo>> {
+   TodoStore() : super(const []);
+ 
+-  final filter = Cell(Filter.all);
++  late final filter = own(Cell(Filter.all));
++  late final input = own(TextCell());
+   int _nextId = 0;
+ 
+   void add(String title) {
+@@ -985,6 +1066,12 @@
+     set([...state, (id: _nextId++, title: title.trim(), done: false)]);
+   }
+ 
++  /// Adds what was typed and empties the field.
++  void submit() {
++    add(input.value);
++    input.clear();
++  }
++
+   void toggle(int id) => set([
+     for (final t in state)
+       t.id == id ? (id: t.id, title: t.title, done: !t.done) : t,
+@@ -1028,42 +1115,22 @@
+   );
+ }
+ 
+-class TodoScreen extends StatefulWidget {
++class TodoScreen extends StatelessWidget {
+   const TodoScreen({super.key});
+ 
+   @override
+-  State<TodoScreen> createState() => _TodoScreenState();
+-}
+-
+-class _TodoScreenState extends State<TodoScreen> {
+-  final _input = TextEditingController();
+-  final _focus = FocusNode();
+-
+-  @override
+-  void dispose() {
+-    _input.dispose();
+-    _focus.dispose();
+-    super.dispose();
+-  }
+-
+-  void _add() {
+-    context.of<TodoStore>().add(_input.text);
+-    _input.clear();
+-  }
+-
+-  @override
+   Widget build(BuildContext context) {
+     final todos = context.of<TodoStore>();
+     return Column(
+       children: [
+         Watch((_) => Text('${todos.remaining.state} left')),
+         EditableText(
+-          controller: _input,
+-          focusNode: _focus,
++          controller: todos.input.controller,
++          focusNode: todos.input.focusNode,
+           style: const TextStyle(fontSize: 16, color: Color(0xFF000000)),
+           cursorColor: const Color(0xFF2962FF),
+           backgroundCursorColor: const Color(0xFFCCCCCC),
+-          onSubmitted: (_) => _add(),
++          onSubmitted: (_) => todos.submit(),
+         ),
+         Watch(
+           (_) => Row(
+--- a/doc/services.md
++++ b/doc/services.md
+@@ -127,19 +127,14 @@
+ 
+ ## Analytics
+ 
+-Implement only the methods you use. Then call `track` from a store or
+-from anywhere.
++Give `Analytics.callback` the functions you use (`event`, `screen`,
++`user`, `reset`); no class needed. Then call `track` from a store or from
++anywhere. A reusable adapter can subclass `Analytics` instead and override
++the same methods.
+ 
+ ```dart
+ import 'package:lucia/lucia.dart';
+ 
+-class MyAnalytics extends Analytics {
+-  @override
+-  void event(String name, [Map<String, Object?> params = const {}]) {
+-    // Send to your vendor.
+-  }
+-}
+-
+ class CheckoutStore extends Store<int> {
+   CheckoutStore() : super(0);
+ 
+@@ -149,9 +144,14 @@
+   void addCoupon(String code) => track('coupon_added', {'code': code});
+ }
+ 
+-void start() => Lucia.analytics = MultiAnalytics([MyAnalytics()]);
++void start(void Function(String name, Map<String, Object?> params) send) {
++  Lucia.analytics = Analytics.callback(event: send);
++}
+ ```
+ 
++In development, events are logged only; set `Lucia.analyticsEnabled =
++true` to send them there too.
++
+ For screen views, add `LuciaRouteObserver` to your navigator. It names
+ each screen after its route name, or after the page widget's type for
+ unnamed routes.
+@@ -186,53 +186,37 @@
+ Breadcrumbs are kept by Lucia in `Lucia.breadcrumbs` (the last 100 by
+ default) while `Lucia.crashes` is set: every written log line (the same
+ redacted record the sinks got) and, while `trace` is off, the name of each
+-store change. Nothing is formatted until you read them, normally once in
+-`record`. `Breadcrumbs(limit: 50, stateChanges: false)` changes the size or
+-keeps log lines only. A vendor that must hold breadcrumbs itself (for
+-native crashes) overrides `liveBreadcrumbs` to return true and gets each
+-one as text in `breadcrumb`.
++store change. Nothing is formatted until you read them, normally once per
++report (`report.breadcrumbs`). `Breadcrumbs(limit: 50, stateChanges:
++false)` changes the size or keeps log lines only.
++
++`CrashReporter.callback` needs no class. Its function gets a
++`CrashReport`: error, stack trace, `fatal`, reason, context and the
++breadcrumbs.
+ 
+ ```dart
+ import 'package:flutter/widgets.dart';
+ import 'package:flutter_lucia/flutter_lucia.dart';
+ 
+-class MyCrashes extends CrashReporter {
+-  @override
+-  void record(
+-    Object error,
+-    StackTrace stackTrace, {
+-    bool fatal = false,
+-    String? reason,
+-    Map<String, Object?> context = const {},
+-  }) {
+-    // Send to your vendor.
+-  }
+-}
+-
+ void main() {
+   WidgetsFlutterBinding.ensureInitialized();
+-  Lucia.crashes = MyCrashes();
+-  catchErrors();
+-  Lucia.runGuarded(() => runApp(const SizedBox()));
+-}
+-```
+-
+-For a small app or a test, `CrashReporter.callback` needs no class. The
+-report carries the breadcrumbs:
+-
+-```dart
+-import 'package:lucia/lucia.dart';
+-
+-void setUpCrashes(void Function(String text) send) {
+   Lucia.crashes = CrashReporter.callback(
+-    (report) => send(
++    (report) => debugPrint(
+       '${report.fatal ? 'FATAL' : 'ERROR'} ${report.reason}\n'
+       '${report.breadcrumbs.join('\n')}',
+     ),
+   );
++  catchErrors();
++  Lucia.runGuarded(() => runApp(const SizedBox()));
+ }
+ ```
+ 
++A vendor that must hold breadcrumbs itself (for native crashes) also
++passes `breadcrumb:`: each breadcrumb then reaches it as text when it
++happens. `user:` gets the signed-in user. A reusable adapter can
++subclass `CrashReporter` instead (override `record`, and
++`liveBreadcrumbs` plus `breadcrumb` for a live trail).
++
+ ## In-app log view
+ 
+ `LuciaLogOverlay` puts a small `LOG` button over your app. It opens a
+@@ -261,15 +245,38 @@
+ ## Firebase, Sentry or any other service
+ 
+ Lucia has no third-party dependencies, so it ships no adapter for a
+-particular service. Connect one by implementing the same interfaces as
+-`MyCrashes` above, calling the service's own API inside: for example
+-`FirebaseCrashlytics.instance.recordError(...)` in `record` (with
+-`liveBreadcrumbs` on and `FirebaseCrashlytics.instance.log(line)` in
+-`breadcrumb`, so native crashes carry them too) and
+-`FirebaseAnalytics.instance.logEvent(...)` in the analytics `event`. Reasons,
+-context and breadcrumbs arrive already redacted. Then set `Lucia.crashes` /
+-`Lucia.analytics` once in `main`, before `catchErrors()`. The service's
+-project setup and config files belong to your app.
++particular service. An adapter is a few lines of `CrashReporter.callback`
++and `Analytics.callback` that call the service's own API. Reasons,
++context and breadcrumbs arrive already redacted. The shape, with the
++vendor's calls passed in (for Firebase: `recordError`, `log`,
++`setUserIdentifier` and `logEvent`):
++
++```dart
++import 'package:lucia/lucia.dart';
++
++/// Lucia -> a crash service that keeps its own breadcrumb log.
++CrashReporter vendorCrashes({
++  required void Function(Object error, StackTrace stack,
++          {String? reason, required bool fatal})
++      recordError,
++  required void Function(String line) log,
++  required void Function(String id) setUser,
++  required void Function(String key, String value) setKey,
++}) => CrashReporter.callback(
++  (r) {
++    r.context.forEach((k, v) => setKey(k, '$v'));
++    recordError(r.error, r.stackTrace, reason: r.reason, fatal: r.fatal);
++  },
++  breadcrumb: log, // native crashes carry the trail too
++  user: (id) => setUser(id ?? ''),
++);
++```
++
++With Firebase this is
++`CrashReporter.callback((r) => crashlytics.recordError(r.error, r.stackTrace, reason: r.reason, fatal: r.fatal), breadcrumb: crashlytics.log, ...)`.
++Set `Lucia.crashes` / `Lucia.analytics` once in `main`, before
++`catchErrors()`. The service's project setup and config files belong to
++your app.
+ 
+ ## Testing
+ 
+--- a/packages/flutter_lucia/README.md
++++ b/packages/flutter_lucia/README.md
+@@ -26,5 +26,10 @@
+     );
+ ```
+ 
++`TextCell` is the text of one text field as a store, with the
++`TextEditingController` and `FocusNode` the field needs: a store owns it
++(`late final input = own(TextCell());`), so the screen can stay a
++`StatelessWidget` (`TextField(controller: store.input.controller)`).
++
+ Hidden screens (TickerMode off, such as a route under another) skip
+ rebuilds and catch up once when shown. See the [guide](../../doc/guide.md).
+--- a/packages/flutter_lucia/lib/flutter_lucia.dart
++++ b/packages/flutter_lucia/lib/flutter_lucia.dart
+@@ -7,6 +7,7 @@
+ 
+ export 'src/scope.dart'
+     show LuciaContext, RefOverride, Scope, ScopeLink, StoreRefOf;
++export 'src/text_cell.dart' show TextCell;
+ export 'src/watch.dart' show React, ReadableListenable, Watch;
+ export 'src/log_view.dart'
+     show
+--- a/packages/flutter_lucia/lib/src/text_cell.dart
++++ b/packages/flutter_lucia/lib/src/text_cell.dart
+@@ -0,0 +1,108 @@
++import 'package:flutter/widgets.dart';
++import 'package:lucia/lucia.dart';
++
++/// The text of one text field as a store, with the
++/// [TextEditingController] and [FocusNode] the field needs, so a store can
++/// own its input and the screen can stay a `StatelessWidget`.
++///
++/// ```dart
++/// class TodoStore extends Store<List<String>> {
++///   TodoStore() : super(const []);
++///   late final input = own(TextCell());
++///
++///   void submit() {
++///     set([...state, input.value]);
++///     input.clear();
++///   }
++/// }
++///
++/// TextField(controller: todos.input.controller,
++///     onSubmitted: (_) => todos.submit())
++/// ```
++///
++/// The state is the field's text and works like a `Cell<String>`:
++/// reading [value] or `state` inside a `Watch` subscribes; [set], [clear]
++/// and `value =` change it, and the field shows the new text. Typing
++/// changes it as the action `edit`. Selection or composing changes alone
++/// are not state changes.
++///
++/// [controller] and [focusNode] are made on first use and disposed with
++/// the cell; own the cell in its store (`own(TextCell())`) or create it in
++/// a `Scope`, and it ends with the screen. Use one cell per text field.
++final class TextCell extends Store<String> {
++  /// Creates a cell holding [text]; [label] names it in DevTools.
++  TextCell({String text = '', super.label}) : super(text);
++
++  TextEditingController? _controller;
++  FocusNode? _focusNode;
++
++  /// The controller to pass to `TextField` or `EditableText`, made on
++  /// first use with the current text. Do not dispose it yourself: the cell
++  /// does that in [dispose].
++  TextEditingController get controller {
++    final existing = _controller;
++    if (existing != null) return existing;
++    final made = TextEditingController(text: peek);
++    _controller = made;
++    made.addListener(_fromField);
++    // Changes made through the store in any way (set, update, test
++    // helpers, time travel) reach the field through this listener.
++    addListener(_toField);
++    return made;
++  }
++
++  /// A focus node for the field, made on first use and disposed with the
++  /// cell. `EditableText` needs one; `TextField` makes its own.
++  FocusNode get focusNode => _focusNode ??= FocusNode(debugLabel: 'TextCell');
++
++  /// The text: reading subscribes like `state`, writing is [set].
++  String get value => state;
++  set value(String text) => set(text);
++
++  /// Replaces the text; the field shows it with the cursor at the end.
++  /// Public, unlike `Store.set`.
++  @override
++  void set(String value) => super.set(value);
++
++  /// Replaces the text with `change(text)`. Public, unlike `Store.update`.
++  @override
++  void update(String Function(String state) change) => super.update(change);
++
++  /// Empties the field.
++  void clear() => set('');
++
++  void _fromField() {
++    final text = _controller!.text;
++    if (text == peek || isDisposed) return;
++    Lucia.action('edit', () => super.set(text));
++  }
++
++  void _toField() {
++    final field = _controller;
++    final text = peek;
++    if (field == null || field.text == text) return;
++    field.value = TextEditingValue(
++      text: text,
++      selection: TextSelection.collapsed(offset: text.length),
++    );
++  }
++
++  @override
++  void dispose() {
++    if (isDisposed) return;
++    final field = _controller;
++    if (field != null) {
++      removeListener(_toField);
++      field.removeListener(_fromField);
++    }
++    super.dispose();
++    field?.dispose();
++    _focusNode?.dispose();
++    _controller = null;
++    _focusNode = null;
++  }
++
++  /// The text, so `Text('$input')` inside a `Watch` stays current.
++  @override
++  String toString() => state;
++}
+--- a/packages/flutter_lucia/test/v10_text_cell_test.dart
++++ b/packages/flutter_lucia/test/v10_text_cell_test.dart
+@@ -0,0 +1,140 @@
++import 'package:flutter/widgets.dart';
++import 'package:flutter_lucia/flutter_lucia.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++class NotesStore extends Store<List<String>> {
++  NotesStore() : super(const []);
++  late final input = own(TextCell());
++
++  void submit() {
++    if (input.value.trim().isEmpty) return;
++    set([...state, input.value.trim()]);
++    input.clear();
++  }
++}
++
++class NotesScreen extends StatelessWidget {
++  const NotesScreen({super.key});
++
++  @override
++  Widget build(BuildContext context) {
++    final notes = context.of<NotesStore>();
++    return Column(
++      children: [
++        EditableText(
++          controller: notes.input.controller,
++          focusNode: notes.input.focusNode,
++          style: const TextStyle(fontSize: 16),
++          cursorColor: const Color(0xFF000000),
++          backgroundCursorColor: const Color(0xFFCCCCCC),
++          onSubmitted: (_) => notes.submit(),
++        ),
++        Watch((_) => Text('typed: ${notes.input}')),
++        Watch((_) => Text('notes: ${notes.state.join(',')}')),
++      ],
++    );
++  }
++}
++
++Widget app(Widget child) => Directionality(
++  textDirection: TextDirection.ltr,
++  child: Scope(create: [NotesStore.new], child: child),
++);
++
++void main() {
++  testWidgets('typing updates the cell; submit clears the field', (
++    tester,
++  ) async {
++    await tester.pumpWidget(app(const NotesScreen()));
++    await tester.enterText(find.byType(EditableText), 'milk');
++    await tester.pump();
++    expect(find.text('typed: milk'), findsOneWidget);
++
++    await tester.testTextInput.receiveAction(TextInputAction.done);
++    await tester.pump();
++    expect(find.text('notes: milk'), findsOneWidget);
++    expect(find.text('typed: '), findsOneWidget);
++    final field = tester.widget<EditableText>(find.byType(EditableText));
++    expect(field.controller.text, '');
++  });
++
++  testWidgets('set from code shows in the field, cursor at the end', (
++    tester,
++  ) async {
++    await tester.pumpWidget(app(const NotesScreen()));
++    final store = tester.element(find.byType(NotesScreen)).of<NotesStore>();
++    store.input.value = 'bread';
++    await tester.pump();
++    final field = tester.widget<EditableText>(find.byType(EditableText));
++    expect(field.controller.text, 'bread');
++    expect(field.controller.selection, const TextSelection.collapsed(offset: 5));
++    store.input.update((t) => '$t!');
++    expect(field.controller.text, 'bread!');
++  });
++
++  testWidgets('controller and focus node are disposed with the screen', (
++    tester,
++  ) async {
++    await tester.pumpWidget(app(const NotesScreen()));
++    final store = tester.element(find.byType(NotesScreen)).of<NotesStore>();
++    final controller = store.input.controller;
++    final focus = store.input.focusNode;
++    await tester.pumpWidget(const SizedBox());
++    expect(store.isDisposed, isTrue);
++    expect(store.input.isDisposed, isTrue);
++    // A disposed ChangeNotifier throws when a listener is added.
++    expect(() => controller.addListener(() {}), throwsFlutterError);
++    expect(() => focus.addListener(() {}), throwsFlutterError);
++  });
++
++  test('selection changes alone are not state changes', () {
++    final cell = TextCell(text: 'abc');
++    var changes = 0;
++    cell
++      ..addListener(() => changes++)
++      ..controller.selection = const TextSelection.collapsed(offset: 1);
++    expect(changes, 0);
++    cell.controller.text = 'abcd';
++    expect(changes, 1);
++    expect(cell.value, 'abcd');
++    cell.dispose();
++  });
++
++  test('typing is reported as the action edit; set as set', () {
++    final transitions = <Transition<Object?>>[];
++    final observer = _Recorder(transitions);
++    Lucia.observer = observer;
++    addTearDown(() => Lucia.observer = null);
++    final cell = TextCell();
++    cell.controller.text = 'a';
++    cell.set('b');
++    expect([for (final t in transitions) t.method], ['edit', 'set']);
++    cell.dispose();
++  });
++
++  test('typing passes a strict action rule', () {
++    Lucia.actionRule = ActionRule.required;
++    addTearDown(() => Lucia.actionRule = ActionRule.optional);
++    final cell = TextCell();
++    cell.controller.text = 'a';
++    expect(cell.value, 'a');
++    cell.dispose();
++  });
++
++  test('without a controller it is a plain String cell', () {
++    final cell = TextCell(text: 'x', label: 'search');
++    expect(cell.label, 'search');
++    cell.clear();
++    expect(cell.value, '');
++    cell.dispose();
++    cell.dispose(); // twice is fine
++  });
++}
++
++class _Recorder extends LuciaObserver {
++  _Recorder(this.transitions);
++  final List<Transition<Object?>> transitions;
++  @override
++  void onTransition(Transition<Object?> transition) =>
++      transitions.add(transition);
++}
+--- a/packages/lucia/README.md
++++ b/packages/lucia/README.md
+@@ -21,8 +21,10 @@
+ 
+ Includes stores and cells, `AsyncStore` and `Mutation`, task helpers
+ (restartable, droppable, sequential, debounced, throttled), `Derived`,
+-`Effect`, `batch`, `Family`, `Persist` (with `FileStorage` from
+-`package:lucia/file_storage.dart`), `Undo`, `LuciaObserver`,
++`Effect`, `batch`, `Family`, `Persist` and `PersistedCell` (one saved
++value inside a store; with `FileStorage` from
++`package:lucia/file_storage.dart`), `Store.own` (fields disposed with
++their store), `Undo`, `LuciaObserver`,
+ `TransitionLog` (export and time travel) and the DevTools panel.
+ 
+ See the [guide](../../doc/guide.md).
+--- a/packages/lucia/lib/lucia.dart
++++ b/packages/lucia/lib/lucia.dart
+@@ -41,6 +41,7 @@
+         MultiObserver,
+         Mutation,
+         Persist,
++        PersistedCell,
+         Readable,
+         ReportableError,
+         RetryPolicy,
+--- a/packages/lucia/lib/src/core/extras.dart
++++ b/packages/lucia/lib/src/core/extras.dart
+@@ -35,6 +35,81 @@
+   String toString() => '$state';
+ }
+ 
++/// A [Cell] whose value is saved under [persistKey] in [Lucia.storage]
++/// and restored when it is first read (FR-26): one saved value inside a
++/// store that also holds state that is not saved.
++///
++/// ```dart
++/// class TodoStore extends Store<List<Todo>> {
++///   TodoStore() : super(const []);
++///   final doneCount = PersistedCell('todo.doneCount', 0);
++/// }
++/// ```
++///
++/// It saves and restores like a store `with Persist`: after a change, in
++/// a microtask (several changes in a row are saved once); unreadable saved
++/// data falls back to [initial] and is reported as `<restore>`.
++///
++/// `bool`, `int`, `double`, `num` and `String` values (nullable too) need
++/// nothing else. For any other type give [fromJson], and [toJson] unless
++/// the value is already JSON (maps, lists, strings, numbers, bools, null):
++///
++/// ```dart
++/// final tags = PersistedCell<List<String>>('tags', const [],
++///     fromJson: (json) => [for (final t in json! as List) t as String]);
++/// ```
++final class PersistedCell<T> extends Cell<T> with Persist<T> {
++  /// Creates a cell saved under [persistKey], holding [initial] until a
++  /// saved value is read. Throws an [ArgumentError] when [fromJson] is
++  /// missing for a type that is not `bool`, `int`, `double`, `num` or
++  /// `String`.
++  PersistedCell(
++    this.persistKey,
++    T initial, {
++    Object? Function(T value)? toJson,
++    T Function(Object? json)? fromJson,
++    String? label,
++  }) : _toJson = toJson,
++       _fromJson = fromJson,
++       super(initial, label: label) {
++    if (fromJson == null && !_isJsonScalar<T>()) {
++      throw ArgumentError(
++        'PersistedCell<$T> needs fromJson: (and toJson: unless the value '
++        'is already JSON); only bool, int, double, num and String values '
++        'are read back without it.',
++      );
++    }
++  }
++
++  @override
++  final String persistKey;
++
++  final Object? Function(T value)? _toJson;
++  final T Function(Object? json)? _fromJson;
++
++  @override
++  Object? toJson(T state) {
++    final convert = _toJson;
++    return convert == null ? state : convert(state);
++  }
++
++  @override
++  T fromJson(Object? json) {
++    final convert = _fromJson;
++    if (convert != null) return convert(json);
++    // JSON written on the web stores 2.0 as 2.
++    if (json is int && <T>[] is List<double?> && <T>[] is! List<int?>) {
++      return json.toDouble() as T;
++    }
++    return json as T;
++  }
++}
++
++/// Whether [T] is `bool`, `num` (`int`, `double`) or `String`, nullable or
++/// not: a JSON value of that type is the value itself.
++bool _isJsonScalar<T>() =>
++    <T>[] is List<num?> || <T>[] is List<String?> || <T>[] is List<bool?>;
++
+ /// `0.cell`, `''.cell`, `<Item>[].cell`: a [Cell] holding this value
+ /// (FR-38). For a nullable cell write `Cell<User?>(null)`.
+ extension CellOf<T> on T {
+--- a/packages/lucia/lib/src/core/naming.dart
++++ b/packages/lucia/lib/src/core/naming.dart
+@@ -117,6 +117,8 @@
+   'Logger', 'Lucia', 'LuciaEnv', 'LuciaObserver', 'LuciaStorage', //
+   'MapCell', 'MemorySink', 'MemoryStorage', 'MultiAnalytics', //
+   'MultiCrashReporter', 'MultiObserver', 'Mutation', 'Persist', //
++  'PersistedCell', '_isJsonScalar', 'storeRefInstances', //
++  'resetStoreRefsExcept', //
+   'Readable', 'ReportableError', 'RetryPolicy', 'SetCell', 'Store', //
+   'StoreFamilyRef', 'StoreRef', 'Tracker', 'Transition', //
+   'TransitionLog', 'Undo', '_Action', '_Base', '_ChangeClock', '_Dep', //
+--- a/packages/lucia/lib/src/core/services.dart
++++ b/packages/lucia/lib/src/core/services.dart
+@@ -634,15 +634,21 @@
+   /// Const constructor for subclasses.
+   const CrashReporter();
+ 
+-  /// A crash reporter made of functions: no class needed.
++  /// A crash reporter made of functions: no class needed, also for a
++  /// vendor adapter.
+   ///
+   /// ```dart
+   /// Lucia.crashes = CrashReporter.callback(
+   ///   (r) => print('${r.reason}: ${r.breadcrumbs.length} crumbs'),
+   /// );
+   /// ```
++  ///
++  /// With [breadcrumb], [liveBreadcrumbs] is on and each breadcrumb is
++  /// passed to it as text when it happens, for a vendor that keeps its own
++  /// trail (for native crashes); [user] gets the signed-in user.
+   const factory CrashReporter.callback(
+     void Function(CrashReport report) record, {
++    void Function(String line)? breadcrumb,
+     void Function(String? id)? user,
+   }) = _CallbackCrashes;
+ 
+@@ -672,13 +678,24 @@
+ }
+ 
+ final class _CallbackCrashes extends CrashReporter {
+-  const _CallbackCrashes(this._record, {void Function(String? id)? user})
+-    : _user = user;
++  const _CallbackCrashes(
++    this._record, {
++    void Function(String line)? breadcrumb,
++    void Function(String? id)? user,
++  }) : _breadcrumb = breadcrumb,
++       _user = user;
+ 
+   final void Function(CrashReport report) _record;
++  final void Function(String line)? _breadcrumb;
+   final void Function(String? id)? _user;
+ 
+   @override
++  bool get liveBreadcrumbs => _breadcrumb != null;
++
++  @override
++  void breadcrumb(String line) => _breadcrumb?.call(line);
++
++  @override
+   void record(
+     Object error,
+     StackTrace stackTrace, {
+--- a/packages/lucia/lib/src/core/store.dart
++++ b/packages/lucia/lib/src/core/store.dart
+@@ -168,6 +168,28 @@
+   R action<R>(String name, R Function() body, {Object? data}) =>
+       _runAction(name, body, data, this);
+ 
++  /// Disposes [resource] when this store is disposed, and returns it: for
++  /// cells, mutations and other [Disposable]s a store keeps in fields, so
++  /// their timers, runs and controllers end with the store. Owned
++  /// resources are disposed newest first, after this store's tasks stop;
++  /// given after [dispose], [resource] is disposed at once.
++  ///
++  /// ```dart
++  /// class SearchStore extends Store<String> {
++  ///   SearchStore() : super('');
++  ///   late final results = own(AsyncCell<List<String>>.data(const []));
++  /// }
++  /// ```
++  @protected
++  R own<R extends Disposable>(R resource) {
++    if (_disposed) {
++      resource.dispose();
++    } else {
++      _more.owned.add(resource);
++    }
++    return resource;
++  }
++
+   /// Runs [body] now and again whenever a store it read changes, until this
+   /// store is disposed (FR-19).
+   ///
+--- a/packages/lucia/lib/src/core/store_ref.dart
++++ b/packages/lucia/lib/src/core/store_ref.dart
+@@ -242,3 +242,51 @@
+ /// plain reference. For `flutter_lucia` overrides; not exported from
+ /// `lucia.dart`.
+ Function? storeRefFamilyCreate(StoreRef<Object> ref) => ref._family?._create;
++
++/// Every app-wide instance held right now by a [StoreRef] or a
++/// [StoreFamilyRef] member, compared by identity. For `lucia_test`; not
++/// exported from `lucia.dart`.
++Set<Object> storeRefInstances() {
++  final found = Set<Object>.identity();
++  for (final ref in StoreRef._live) {
++    final instance = ref._instance;
++    if (instance != null) found.add(instance);
++  }
++  for (final family in StoreFamilyRef._live) {
++    found.addAll(family._instances.values);
++  }
++  return found;
++}
++
++/// Resets (disposes and forgets) every app-wide [StoreRef] instance and
++/// family member that is not in [keep]; the next read creates a new one.
++/// Every reset runs even when a `dispose` throws; the first error is
++/// rethrown at the end. For `lucia_test`; not exported from `lucia.dart`.
++void resetStoreRefsExcept(Set<Object> keep) {
++  Object? firstError;
++  StackTrace? firstStack;
++  void guarded(void Function() reset) {
++    try {
++      reset();
++    } catch (error, stackTrace) {
++      if (firstError == null) {
++        firstError = error;
++        firstStack = stackTrace;
++      }
++    }
++  }
++
++  for (final ref in List.of(StoreRef._live)) {
++    final instance = ref._instance;
++    if (instance == null || !keep.contains(instance)) guarded(ref.reset);
++  }
++  for (final family in List.of(StoreFamilyRef._live)) {
++    for (final entry in List.of(family._instances.entries)) {
++      if (!keep.contains(entry.value)) {
++        guarded(() => family.reset(entry.key));
++      }
++    }
++  }
++  final error = firstError;
++  if (error != null) Error.throwWithStackTrace(error, firstStack!);
++}
+--- a/packages/lucia/test/v10_crash_callback_test.dart
++++ b/packages/lucia/test/v10_crash_callback_test.dart
+@@ -0,0 +1,64 @@
++// CrashReporter.callback as a full vendor adapter: live breadcrumbs and
++// user, no class.
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
++
++final _email = RegExp(r'[\w.+-]+@[\w-]+\.[\w.]+');
++
++void main() {
++  setUp(() {
++    Lucia.env = LuciaEnv.production;
++    Lucia.resetServices();
++  });
++  tearDown(Lucia.resetServices);
++
++  test('breadcrumb: turns live breadcrumbs on; each line, redacted', () {
++    final live = <String>[];
++    final reports = <CrashReport>[];
++    final users = <String?>[];
++    final crashes = CrashReporter.callback(
++      reports.add,
++      breadcrumb: live.add,
++      user: users.add,
++    );
++    expect(crashes.liveBreadcrumbs, isTrue);
++    Lucia.redact = (t) => t.replaceAll(_email, '<email>');
++    Lucia.crashes = crashes;
++
++    Lucia.logger.w('mail bob@example.com bounced');
++    expect(live, hasLength(1));
++    expect(live.single, contains('WARN'));
++    expect(live.single, contains('mail <email> bounced'));
++    expect(live.single, isNot(contains('bob@')));
++
++    Lucia.recordError(StateError('x'), StackTrace.current, reason: 'boom');
++    expect(reports.single.reason, 'boom');
++    expect(reports.single.breadcrumbs.map((r) => r.message), [
++      'mail <email> bounced',
++      'boom',
++    ]);
++
++    crashes.user('u1');
++    expect(users, ['u1']);
++  });
++
++  test('without breadcrumb: no live breadcrumbs, record still called', () {
++    final reports = <CrashReport>[];
++    final crashes = CrashReporter.callback(reports.add);
++    expect(crashes.liveBreadcrumbs, isFalse);
++    Lucia.crashes = crashes;
++    Lucia.logger.w('kept lazily');
++    Lucia.recordError(StateError('x'), StackTrace.current);
++    expect(reports.single.breadcrumbs.first.message, 'kept lazily');
++  });
++
++  test('inside MultiCrashReporter only the live one gets lines', () {
++    final live = <String>[];
++    Lucia.crashes = MultiCrashReporter([
++      CrashReporter.callback((_) {}),
++      CrashReporter.callback((_) {}, breadcrumb: live.add),
++    ]);
++    Lucia.logger.e('one');
++    expect(live, hasLength(1));
++  });
++}
+--- a/packages/lucia/test/v10_persisted_cell_own_test.dart
++++ b/packages/lucia/test/v10_persisted_cell_own_test.dart
+@@ -0,0 +1,282 @@
++import 'dart:async';
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
++import 'package:lucia/src/core.dart'
++    show resetStoreRefsExcept, storeRefInstances;
++
++import 'support.dart';
++
++typedef Todo = ({int id, bool done});
++
++/// The learnability todo's shape: a list that is not saved, plus one
++/// saved counter inside the same store.
++class TodoStore extends Store<List<Todo>> {
++  TodoStore() : super(const []);
++
++  late final doneCount = own(PersistedCell('todo.doneCount', 0));
++
++  void add(int id) => set([...state, (id: id, done: false)]);
++  void toggle(int id) {
++    set([
++      for (final t in state)
++        if (t.id == id) (id: t.id, done: !t.done) else t,
++    ]);
++    doneCount.value += state.firstWhere((t) => t.id == id).done ? 1 : -1;
++  }
++}
++
++class Owner extends Store<int> {
++  Owner() : super(0);
++  late final first = own(CounterStore());
++  late final second = own(CounterStore());
++  late final loads = own(AsyncCell<int>.data(0));
++}
++
++class Logged implements Disposable {
++  Logged(this.log, this.name);
++  final List<String> log;
++  final String name;
++  @override
++  void dispose() => log.add(name);
++}
++
++class LogOwner extends Store<int> {
++  LogOwner(this.log) : super(0);
++  final List<String> log;
++  void take(String name) => own(Logged(log, name));
++}
++
++void main() {
++  late MemoryStorage storage;
++  setUp(() => Lucia.storage = storage = MemoryStorage());
++  tearDown(() => Lucia.storage = null);
++
++  group('PersistedCell', () {
++    test('saves after a change and restores in a new instance', () async {
++      final todos = TodoStore()
++        ..add(1)
++        ..toggle(1);
++      expect(todos.doneCount.value, 1);
++      expect(storage.read('todo.doneCount'), isNull); // saved in a microtask
++      await flush();
++      expect(storage.read('todo.doneCount'), 1);
++      todos.dispose();
++
++      final again = TodoStore();
++      expect(again.state, isEmpty); // the list is not saved
++      expect(again.doneCount.value, 1);
++      again.dispose();
++    });
++
++    test('several changes in a row are saved once', () async {
++      var writes = 0;
++      Lucia.storage = _CountingStorage(storage, () => writes++);
++      final cell = PersistedCell('n', 0);
++      cell
++        ..value = 1
++        ..value = 2
++        ..value = 3;
++      await flush();
++      expect(writes, 1);
++      expect(storage.read('n'), 3);
++      cell.dispose();
++    });
++
++    test('scalars need no converters, nullable too', () async {
++      await storage.write('s', 'hi');
++      await storage.write('b', true);
++      await storage.write('d', 2.5);
++      await storage.write('ns', null);
++      expect(PersistedCell('s', '').value, 'hi');
++      expect(PersistedCell('b', false).value, isTrue);
++      expect(PersistedCell('d', 0.0).value, 2.5);
++      expect(PersistedCell<String?>('ns', 'x').value, 'x');
++      expect(PersistedCell<num>('d', 0).value, 2.5);
++    });
++
++    test('an int saved for a double cell reads as a double', () async {
++      await storage.write('d', 2);
++      final cell = PersistedCell('d', 0.0);
++      expect(cell.value, 2.0);
++      expect(cell.value, isA<double>());
++    });
++
++    test('other types need fromJson; with it they round-trip', () async {
++      expect(
++        () => PersistedCell<List<String>>('tags', const []),
++        throwsA(
++          isA<ArgumentError>().having(
++            (e) => e.message,
++            'message',
++            contains('PersistedCell<List<String>> needs fromJson'),
++          ),
++        ),
++      );
++      final tags = PersistedCell<List<String>>(
++        'tags',
++        const [],
++        fromJson: (json) => [for (final t in json! as List) t as String],
++      )..value = ['a', 'b'];
++      await flush();
++      expect(storage.read('tags'), ['a', 'b']);
++      final read = PersistedCell<List<String>>(
++        'tags',
++        const [],
++        fromJson: (json) => [for (final t in json! as List) t as String],
++      );
++      expect(read.value, ['a', 'b']);
++      tags.dispose();
++      read.dispose();
++    });
++
++    test('toJson converts before saving', () async {
++      final at = PersistedCell<DateTime>(
++        'at',
++        DateTime.utc(2000),
++        toJson: (d) => d.toIso8601String(),
++        fromJson: (json) => DateTime.parse(json! as String),
++      )..value = DateTime.utc(2026, 12, 19);
++      await flush();
++      expect(storage.read('at'), '2026-12-19T00:00:00.000Z');
++      expect(
++        PersistedCell<DateTime>(
++          'at',
++          DateTime.utc(2000),
++          fromJson: (json) => DateTime.parse(json! as String),
++        ).value,
++        DateTime.utc(2026, 12, 19),
++      );
++      at.dispose();
++    });
++
++    test('unreadable saved data falls back to initial, reported', () async {
++      final observer = RecordingObserver();
++      Lucia.observer = observer;
++      addTearDown(() => Lucia.observer = null);
++      await storage.write('n', 'not a number');
++      final cell = PersistedCell('n', 7);
++      expect(cell.value, 7);
++      expect(observer.errors.single.$1, '<restore>');
++    });
++
++    test('is a Cell: public set and update, reported as set', () {
++      final observer = RecordingObserver();
++      Lucia.observer = observer;
++      addTearDown(() => Lucia.observer = null);
++      final Cell<int> cell = PersistedCell('n', 0)
++        ..set(1)
++        ..update((v) => v + 1);
++      expect(cell.state, 2);
++      expect(observer.methods, ['set', 'update']);
++    });
++  });
++
++  group('Store.own', () {
++    test('owned stores are disposed with their owner', () {
++      final owner = Owner();
++      final first = owner.first;
++      final second = owner.second;
++      final loads = owner.loads;
++      owner.dispose();
++      expect(first.isDisposed, isTrue);
++      expect(second.isDisposed, isTrue);
++      expect(loads.isDisposed, isTrue);
++      expect(first.disposed, 1);
++    });
++
++    test('newest first, and at once when the owner is disposed', () {
++      final log = <String>[];
++      final owner = LogOwner(log)
++        ..take('a')
++        ..take('b');
++      owner.dispose();
++      expect(log, ['b', 'a']);
++      owner.take('late');
++      expect(log, ['b', 'a', 'late']);
++    });
++
++    test('a lazy field never read is never made', () {
++      final owner = Owner()..dispose();
++      // Reading it after dispose makes it and disposes it at once.
++      expect(owner.first.isDisposed, isTrue);
++    });
++
++    test('an owned debounced load is cancelled with the owner', () async {
++      final owner = Owner();
++      var calls = 0;
++      unawaited(
++        owner.loads.loadDebounced(const Duration(milliseconds: 20), () async {
++          calls++;
++          return 1;
++        }),
++      );
++      owner.dispose();
++      await Future<void>.delayed(const Duration(milliseconds: 60));
++      expect(calls, 0);
++    });
++  });
++
++  group('StoreRef test helpers', () {
++    test('reset only instances not kept', () {
++      final kept = StoreRef(CounterStore.new);
++      final dropped = StoreRef(CounterStore.new);
++      final family = StoreRef.family<int, CounterStore>(CounterStore.new);
++      final keep = kept.instance;
++      final drop = dropped.instance;
++      final member = family(3).instance;
++      expect(
++        storeRefInstances(),
++        containsAll(<Object>[keep, drop, member]),
++      );
++      resetStoreRefsExcept(Set.identity()..add(keep));
++      expect(keep.isDisposed, isFalse);
++      expect(drop.isDisposed, isTrue);
++      expect(member.isDisposed, isTrue);
++      expect(kept.hasInstance, isTrue);
++      expect(dropped.hasInstance, isFalse);
++      expect(family.keys, isEmpty);
++      kept.reset();
++    });
++
++    test('every reset runs when a dispose throws', () {
++      final throwing = StoreRef(_ThrowingStore.new);
++      final plain = StoreRef(CounterStore.new);
++      throwing.instance;
++      final other = plain.instance;
++      expect(
++        () => resetStoreRefsExcept(Set.identity()),
++        throwsA(isA<StateError>()),
++      );
++      expect(other.isDisposed, isTrue);
++      expect(throwing.hasInstance, isFalse);
++    });
++  });
++}
++
++class _ThrowingStore extends Store<int> {
++  _ThrowingStore() : super(0);
++  @override
++  void dispose() {
++    super.dispose();
++    throw StateError('dispose failed');
++  }
++}
++
++class _CountingStorage implements LuciaStorage {
++  _CountingStorage(this._inner, this._onWrite);
++  final LuciaStorage _inner;
++  final void Function() _onWrite;
++
++  @override
++  Object? read(String key) => _inner.read(key);
++
++  @override
++  Future<void> write(String key, Object? value) {
++    _onWrite();
++    return _inner.write(key, value);
++  }
++
++  @override
++  Future<void> delete(String key) => _inner.delete(key);
++}
+--- a/packages/lucia_test/README.md
++++ b/packages/lucia_test/README.md
+@@ -39,6 +39,11 @@
+   for widget tests, without running its logic.
+ - `useMemoryStorage()`: a fresh in-memory `Lucia.storage` for every test
+   in the file or group, put back after each test.
++- `disposeStoresAfterEachTest()`: after each test in the file or group,
++  disposes every store the test made and left undisposed, and resets the
++  `StoreRef` instances it made (those made before the test are kept), so
++  tests need no `dispose()` lines. `StoreTracker.start()` / `stop()` does
++  the same around any block.
+ - `MemoryStorage` (re-exported from `lucia`): storage kept in memory, for
+   tests of stores with `Persist`.
+ - `RecordingAnalytics` and `RecordingCrashes`: record every analytics and
+--- a/packages/lucia_test/lib/lucia_test.dart
++++ b/packages/lucia_test/lib/lucia_test.dart
+@@ -2,12 +2,18 @@
+ library;
+ 
+ import 'dart:async';
++import 'dart:collection' show LinkedHashSet;
+ 
+ import 'package:lucia/lucia.dart';
+ // debugReplaceState lives beside the store internals on purpose: it is
+ // not exported from package:lucia, so app code cannot reach it.
+ // ignore: implementation_imports
+-import 'package:lucia/src/core.dart' show debugReplaceState, isLuciaStore;
++import 'package:lucia/src/core.dart'
++    show
++        debugReplaceState,
++        isLuciaStore,
++        resetStoreRefsExcept,
++        storeRefInstances;
+ import 'package:flutter_test/flutter_test.dart'
+     as t
+     show expect, setUp, tearDown, test;
+@@ -149,6 +155,118 @@
+   });
+ }
+ 
++/// Disposes, after each test in the enclosing file or group, every store
++/// the test created and did not dispose, so tests need no `dispose()`
++/// lines of their own.
++///
++/// ```dart
++/// void main() {
++///   disposeStoresAfterEachTest();
++///   test('cart total', () {
++///     final cart = ListCell<int>()..addAll([10, 30]);
++///     expect(cart.fold(0, (a, b) => a + b), 40);
++///   });
++/// }
++/// ```
++///
++/// What runs after each test:
++/// - `StoreRef` and `StoreRef.family`: every app-wide instance made
++///   during the test is disposed and forgotten (`reset`), so the next test
++///   reads a fresh one, as `StoreRef.resetAll` would. Instances that
++///   already existed when the test started (made in `setUpAll` or
++///   `main`) are kept and stay shared.
++/// - Every store (`Store`, `Cell`, `ListCell`, `AsyncCell`, ...) created
++///   from the test's `setUp` to its end that is still undisposed is
++///   disposed, newest first. Stores made before the test, and stores a
++///   `Scope` or `pumpWithStores` already disposed, are left alone.
++///
++/// Every disposal runs even when one throws; the first error fails the
++/// test. Stores are found through [Lucia.addObserver] (`onCreate`), so
++/// while a test runs an observer is set: transitions are built for each
++/// change, as with any observer. Call it once, before the tests, ahead of
++/// other `setUp` calls so stores those make are covered too. [storeTest]
++/// disposes its own store and needs none of this.
++void disposeStoresAfterEachTest() {
++  StoreTracker? tracker;
++  t.setUp(() => tracker = StoreTracker.start());
++  t.tearDown(() {
++    final started = tracker;
++    tracker = null;
++    started?.stop();
++  });
++}
++
++/// Tracks the stores and `StoreRef` instances created from [start] to
++/// [stop], and disposes the ones still alive at [stop]. This is the body
++/// of [disposeStoresAfterEachTest], for code that wants the same cleanup
++/// around one block (a single test, a custom test runner).
++///
++/// ```dart
++/// final tracker = StoreTracker.start();
++/// final cart = ListCell<int>()..add(1);
++/// tracker.stop(); // cart is disposed
++/// ```
++final class StoreTracker {
++  StoreTracker._() : _refsBefore = storeRefInstances() {
++    Lucia.addObserver(_recorder);
++  }
++
++  /// Starts tracking: adds an observer through [Lucia.addObserver] and
++  /// notes the `StoreRef` instances that already exist.
++  factory StoreTracker.start() => StoreTracker._();
++
++  final Set<Object> _refsBefore;
++  final _StoreRecorder _recorder = _StoreRecorder();
++  bool _stopped = false;
++
++  /// The stores created since [start] that are not disposed yet, oldest
++  /// first.
++  List<Readable<Object?>> get liveStores => List.of(_recorder.live);
++
++  /// Stops tracking and cleans up, as described on
++  /// [disposeStoresAfterEachTest]: resets the `StoreRef` instances made
++  /// since [start], then disposes the stores made since [start] that are
++  /// still undisposed, newest first. Every disposal runs even when one
++  /// throws; the first error is rethrown at the end. Calling it again
++  /// does nothing.
++  void stop() {
++    if (_stopped) return;
++    _stopped = true;
++    Lucia.removeObserver(_recorder);
++    Object? firstError;
++    StackTrace? firstStack;
++    void guarded(void Function() body) {
++      try {
++        body();
++      } catch (error, stackTrace) {
++        if (firstError == null) {
++          firstError = error;
++          firstStack = stackTrace;
++        }
++      }
++    }
++
++    guarded(() => resetStoreRefsExcept(_refsBefore));
++    for (final store in _recorder.live.toList().reversed) {
++      if (!store.isDisposed) guarded(store.dispose);
++    }
++    _recorder.live.clear();
++    final error = firstError;
++    if (error != null) Error.throwWithStackTrace(error, firstStack!);
++  }
++}
++
++/// Keeps the stores created while it is added, minus those disposed.
++class _StoreRecorder extends LuciaObserver {
++  final LinkedHashSet<Readable<Object?>> live = LinkedHashSet.identity();
++
++  @override
++  void onCreate(Readable<Object?> store) => live.add(store);
++
++  @override
++  void onDispose(Readable<Object?> store) => live.remove(store);
++}
++
+ /// Makes [store] show [states] one after another, for widget tests that
+ /// need a store in given states without running its real logic (FR-34).
+ /// The first state is applied at once; later ones [interval] apart. The
+--- a/packages/lucia_test/test/dispose_stores_test.dart
++++ b/packages/lucia_test/test/dispose_stores_test.dart
+@@ -0,0 +1,180 @@
++import 'package:flutter/widgets.dart';
++import 'package:flutter_lucia/flutter_lucia.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia_test/lucia_test.dart';
++
++import 'support.dart';
++
++class LoggedStore extends Store<int> {
++  LoggedStore(this.log, this.name) : super(0);
++  final List<String> log;
++  final String name;
++
++  @override
++  void dispose() {
++    log.add(name);
++    super.dispose();
++  }
++}
++
++class ThrowingStore extends Store<int> {
++  ThrowingStore() : super(0);
++
++  @override
++  void dispose() {
++    super.dispose();
++    throw StateError('dispose failed');
++  }
++}
++
++/// A plain service held by a StoreRef: not a store, still Disposable.
++class Service implements Disposable {
++  bool disposed = false;
++  @override
++  void dispose() => disposed = true;
++}
++
++final counterRef = StoreRef(CounterStore.new);
++final sharedRef = StoreRef(CounterStore.new);
++final serviceRef = StoreRef(Service.new);
++final counterFamily = StoreRef.family<int, CounterStore>(CounterStore.new);
++
++// Made by main, before any test: never tracked.
++final fromMain = CounterStore();
++
++void main() {
++  group('disposeStoresAfterEachTest', () {
++    disposeStoresAfterEachTest();
++
++    late CounterStore fromSetUpAll;
++    late CounterStore sharedInstance;
++    late CounterStore fromSetUp;
++    setUpAll(() {
++      fromSetUpAll = CounterStore();
++      sharedInstance = sharedRef.instance;
++    });
++    setUp(() => fromSetUp = CounterStore());
++
++    late CounterStore leaked;
++    late CounterStore disposedByTest;
++    late CounterStore refInstance;
++    late CounterStore familyMember;
++    late Service service;
++    late AsyncCell<int> pendingLoad;
++    late ListCell<int> listCell;
++
++    test('a test leaves stores, refs and family members undisposed', () {
++      leaked = CounterStore()..increment();
++      disposedByTest = CounterStore()..dispose();
++      refInstance = counterRef.instance..increment();
++      familyMember = counterFamily(7).read();
++      service = serviceRef.instance;
++      listCell = ListCell<int>()..add(1);
++      pendingLoad = AsyncCell<int>.data(0)
++        ..loadDebounced(const Duration(milliseconds: 300), () async => 1);
++      expect(leaked.isDisposed, isFalse);
++      expect(sharedRef.instance, same(sharedInstance));
++    });
++
++    test('they are disposed after it, each once', () {
++      expect(leaked.isDisposed, isTrue);
++      expect(leaked.disposed, 1);
++      expect(disposedByTest.disposed, 1);
++      expect(listCell.isDisposed, isTrue);
++      expect(pendingLoad.isDisposed, isTrue);
++    });
++
++    test('stores made in setUp are covered too', () {
++      // The previous test's setUp store is gone; this test's is live.
++      expect(fromSetUp.isDisposed, isFalse);
++    });
++
++    test('StoreRef caches made in a test are cleared, as resetAll does', () {
++      expect(refInstance.isDisposed, isTrue);
++      expect(counterRef.hasInstance, isFalse);
++      expect(counterRef.instance, isNot(same(refInstance)));
++      expect(counterRef.instance.state, 0);
++      expect(familyMember.isDisposed, isTrue);
++      expect(counterFamily.keys, isEmpty);
++      expect(service.disposed, isTrue);
++      expect(serviceRef.hasInstance, isFalse);
++    });
++
++    test('stores and ref instances that existed before the test stay', () {
++      expect(fromMain.isDisposed, isFalse);
++      expect(fromSetUpAll.isDisposed, isFalse);
++      expect(sharedInstance.isDisposed, isFalse);
++      expect(sharedRef.instance, same(sharedInstance));
++    });
++
++    testWidgets('stores a Scope made are disposed once, by the Scope', (
++      tester,
++    ) async {
++      late CounterStore scoped;
++      await tester.pumpWidget(
++        Scope(
++          create: [CounterStore.new],
++          child: Builder(
++            builder: (context) {
++              scoped = context.of<CounterStore>();
++              return const SizedBox();
++            },
++          ),
++        ),
++      );
++      leaked = scoped;
++      expect(scoped.isDisposed, isFalse);
++    });
++
++    test('the Scope store was disposed exactly once', () {
++      expect(leaked.isDisposed, isTrue);
++      expect(leaked.disposed, 1);
++    });
++
++    tearDownAll(() {
++      fromSetUpAll.dispose();
++      sharedRef.reset();
++    });
++  });
++
++  group('StoreTracker', () {
++    test('disposes newest first, skips stores made before start', () {
++      final log = <String>[];
++      final before = LoggedStore(log, 'before');
++      final tracker = StoreTracker.start();
++      LoggedStore(log, 'a');
++      final b = LoggedStore(log, 'b');
++      LoggedStore(log, 'c');
++      b.dispose();
++      expect(tracker.liveStores.length, 2);
++      tracker.stop();
++      expect(log, ['b', 'c', 'a']);
++      expect(before.isDisposed, isFalse);
++      before.dispose();
++    });
++
++    test('every disposal runs when one throws; the first error is thrown', () {
++      final tracker = StoreTracker.start();
++      final first = CounterStore();
++      ThrowingStore();
++      final last = CounterStore();
++      final ref = counterRef.instance;
++      expect(tracker.stop, throwsA(isA<StateError>()));
++      expect(first.isDisposed, isTrue);
++      expect(last.isDisposed, isTrue);
++      expect(ref.isDisposed, isTrue);
++      expect(counterRef.hasInstance, isFalse);
++    });
++
++    test('stop twice does nothing; stores made after stop are not tracked', () {
++      final tracker = StoreTracker.start();
++      final a = CounterStore();
++      tracker.stop();
++      final after = CounterStore();
++      tracker.stop();
++      expect(a.disposed, 1);
++      expect(after.isDisposed, isFalse);
++      after.dispose();
++    });
++  });
++}

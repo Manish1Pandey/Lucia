@@ -1,0 +1,12 @@
+{
+  "aot_lucia_added": 590976,
+  "aot_grpc_added": 919296,
+  "js_lucia_added": 95394,
+  "js_grpc_added": 121286,
+  "js_gz_lucia_added": 29974,
+  "js_gz_grpc_added": 37603,
+  "in_lucia_app_js_lucia_added": 80426,
+  "in_lucia_app_js_grpc_added": 115814,
+  "in_lucia_app_js_gz_lucia_added": 25098,
+  "in_lucia_app_js_gz_grpc_added": 35869
+}

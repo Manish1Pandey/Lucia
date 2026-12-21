@@ -1,0 +1,3839 @@
+{
+ "rounds": 9,
+ "summary": {
+  "seq": {
+   "lucia_net": {
+    "ops_per_s": {
+     "min": 14503.052892633901,
+     "median": 14955.798138601363,
+     "max": 15203.31006466728
+    },
+    "cpu_us_per_op": {
+     "min": 32.0,
+     "median": 32.5,
+     "max": 33.0
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "ops_per_s": {
+     "min": 13505.346429017587,
+     "median": 13705.069642311388,
+     "max": 14152.999586732412
+    },
+    "cpu_us_per_op": {
+     "min": 51.0,
+     "median": 52.0,
+     "max": 52.5
+    },
+    "n": 9
+   },
+   "http": {
+    "ops_per_s": {
+     "min": 11148.30930315263,
+     "median": 11480.272013565089,
+     "max": 11611.003515811864
+    },
+    "cpu_us_per_op": {
+     "min": 79.5,
+     "median": 80.5,
+     "max": 82.0
+    },
+    "n": 9
+   },
+   "dio": {
+    "ops_per_s": {
+     "min": 10032.01718283903,
+     "median": 10375.623510125311,
+     "max": 10446.335347212682
+    },
+    "cpu_us_per_op": {
+     "min": 93.5,
+     "median": 94.0,
+     "max": 96.0
+    },
+    "n": 9
+   }
+  },
+  "par16": {
+   "lucia_net": {
+    "ops_per_s": {
+     "min": 43901.96252747989,
+     "median": 47097.60979630284,
+     "max": 48435.00446207478
+    },
+    "cpu_us_per_op": {
+     "min": 24.75,
+     "median": 25.25,
+     "max": 27.0
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "ops_per_s": {
+     "min": 27237.621692586672,
+     "median": 27932.20017052608,
+     "max": 28458.691497823624
+    },
+    "cpu_us_per_op": {
+     "min": 44.0,
+     "median": 44.5,
+     "max": 47.25
+    },
+    "n": 9
+   },
+   "http": {
+    "ops_per_s": {
+     "min": 17594.157332233113,
+     "median": 17706.722667128222,
+     "max": 17924.897368759503
+    },
+    "cpu_us_per_op": {
+     "min": 70.75,
+     "median": 71.5,
+     "max": 72.5
+    },
+    "n": 9
+   },
+   "dio": {
+    "ops_per_s": {
+     "min": 21822.078051026565,
+     "median": 22114.74456364292,
+     "max": 22536.849156924643
+    },
+    "cpu_us_per_op": {
+     "min": 58.25,
+     "median": 59.5,
+     "max": 60.25
+    },
+    "n": 9
+   }
+  },
+  "par64": {
+   "lucia_net": {
+    "ops_per_s": {
+     "min": 45711.51690240477,
+     "median": 49028.56036212495,
+     "max": 50077.80839479341
+    },
+    "cpu_us_per_op": {
+     "min": 24.25,
+     "median": 24.75,
+     "max": 26.25
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "ops_per_s": {
+     "min": 27305.021666534692,
+     "median": 27661.101714020166,
+     "max": 28504.86970067749
+    },
+    "cpu_us_per_op": {
+     "min": 44.25,
+     "median": 46.0,
+     "max": 46.75
+    },
+    "n": 9
+   },
+   "http": {
+    "ops_per_s": {
+     "min": 17316.294676581398,
+     "median": 17645.98968415443,
+     "max": 17863.5386419602
+    },
+    "cpu_us_per_op": {
+     "min": 70.5,
+     "median": 72.0,
+     "max": 73.75
+    },
+    "n": 9
+   },
+   "dio": {
+    "ops_per_s": {
+     "min": 21654.993722758696,
+     "median": 22300.036962311264,
+     "max": 22677.099644309692
+    },
+    "cpu_us_per_op": {
+     "min": 57.0,
+     "median": 57.25,
+     "max": 59.0
+    },
+    "n": 9
+   }
+  },
+  "download": {
+   "lucia_net": {
+    "ms": {
+     "min": 1.257,
+     "median": 1.305,
+     "max": 1.368
+    },
+    "min_ms": {
+     "min": 1.011,
+     "median": 1.111,
+     "max": 1.208
+    },
+    "cpu_ms_per_op": {
+     "min": 1.75,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "ms": {
+     "min": 1.031,
+     "median": 1.12,
+     "max": 1.255
+    },
+    "min_ms": {
+     "min": 0.83,
+     "median": 0.877,
+     "max": 0.973
+    },
+    "cpu_ms_per_op": {
+     "min": 1.5,
+     "median": 1.75,
+     "max": 2.0
+    },
+    "n": 9
+   },
+   "http": {
+    "ms": {
+     "min": 2.14,
+     "median": 2.21,
+     "max": 2.48
+    },
+    "min_ms": {
+     "min": 1.878,
+     "median": 1.893,
+     "max": 2.02
+    },
+    "cpu_ms_per_op": {
+     "min": 2.75,
+     "median": 3.0,
+     "max": 3.5
+    },
+    "n": 9
+   },
+   "dio": {
+    "ms": {
+     "min": 1.462,
+     "median": 1.593,
+     "max": 1.665
+    },
+    "min_ms": {
+     "min": 1.064,
+     "median": 1.268,
+     "max": 1.35
+    },
+    "cpu_ms_per_op": {
+     "min": 2.0,
+     "median": 2.5,
+     "max": 2.5
+    },
+    "n": 9
+   }
+  },
+  "json": {
+   "lucia_net": {
+    "ms": {
+     "min": 15.749,
+     "median": 15.944,
+     "max": 16.15
+    },
+    "min_ms": {
+     "min": 15.041,
+     "median": 15.231,
+     "max": 15.376
+    },
+    "cpu_ms_per_op": {
+     "min": 16.666666666666668,
+     "median": 16.666666666666668,
+     "max": 16.666666666666668
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "ms": {
+     "min": 15.727,
+     "median": 15.838,
+     "max": 16.049
+    },
+    "min_ms": {
+     "min": 14.947,
+     "median": 15.039,
+     "max": 15.228
+    },
+    "cpu_ms_per_op": {
+     "min": 16.666666666666668,
+     "median": 16.666666666666668,
+     "max": 17.333333333333332
+    },
+    "n": 9
+   },
+   "http": {
+    "ms": {
+     "min": 19.219,
+     "median": 20.484,
+     "max": 21.568
+    },
+    "min_ms": {
+     "min": 16.1,
+     "median": 16.577,
+     "max": 17.286
+    },
+    "cpu_ms_per_op": {
+     "min": 24.666666666666668,
+     "median": 27.333333333333332,
+     "max": 30.0
+    },
+    "n": 9
+   },
+   "dio": {
+    "ms": {
+     "min": 20.613,
+     "median": 21.02,
+     "max": 21.564
+    },
+    "min_ms": {
+     "min": 15.503,
+     "median": 16.535,
+     "max": 19.944
+    },
+    "cpu_ms_per_op": {
+     "min": 29.333333333333332,
+     "median": 30.666666666666668,
+     "max": 31.333333333333332
+    },
+    "n": 9
+   }
+  },
+  "json_slow": {
+   "lucia_net": {
+    "ms": {
+     "min": 192.825,
+     "median": 196.727,
+     "max": 200.557
+    },
+    "min_ms": {
+     "min": 178.156,
+     "median": 186.96,
+     "max": 191.014
+    },
+    "cpu_ms_per_op": {
+     "min": 62.22222222222222,
+     "median": 73.33333333333333,
+     "max": 80.0
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "ms": {
+     "min": 196.106,
+     "median": 197.627,
+     "max": 201.282
+    },
+    "min_ms": {
+     "min": 178.005,
+     "median": 183.598,
+     "max": 192.063
+    },
+    "cpu_ms_per_op": {
+     "min": 58.888888888888886,
+     "median": 73.33333333333333,
+     "max": 80.0
+    },
+    "n": 9
+   },
+   "http": {
+    "ms": {
+     "min": 232.808,
+     "median": 235.057,
+     "max": 236.304
+    },
+    "min_ms": {
+     "min": 216.35,
+     "median": 222.01,
+     "max": 227.337
+    },
+    "cpu_ms_per_op": {
+     "min": 54.44444444444444,
+     "median": 57.77777777777778,
+     "max": 61.111111111111114
+    },
+    "n": 9
+   },
+   "dio": {
+    "ms": {
+     "min": 202.152,
+     "median": 203.262,
+     "max": 204.447
+    },
+    "min_ms": {
+     "min": 195.5,
+     "median": 197.304,
+     "max": 201.589
+    },
+    "cpu_ms_per_op": {
+     "min": 72.22222222222223,
+     "median": 82.22222222222223,
+     "max": 90.0
+    },
+    "n": 9
+   }
+  },
+  "upload": {
+   "lucia_net": {
+    "ms": {
+     "min": 1.863,
+     "median": 2.346,
+     "max": 3.28
+    },
+    "min_ms": {
+     "min": 1.697,
+     "median": 1.897,
+     "max": 3.003
+    },
+    "cpu_ms_per_op": {
+     "min": 1.5,
+     "median": 2.0,
+     "max": 3.0
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "ms": {
+     "min": 1.928,
+     "median": 2.109,
+     "max": 2.626
+    },
+    "min_ms": {
+     "min": 1.709,
+     "median": 1.858,
+     "max": 2.27
+    },
+    "cpu_ms_per_op": {
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "n": 9
+   },
+   "http": {
+    "ms": {
+     "min": 43.473,
+     "median": 44.182,
+     "max": 44.942
+    },
+    "min_ms": {
+     "min": 41.69,
+     "median": 42.19,
+     "max": 43.515
+    },
+    "cpu_ms_per_op": {
+     "min": 43.0,
+     "median": 43.5,
+     "max": 45.0
+    },
+    "n": 9
+   },
+   "dio": {
+    "ms": {
+     "min": 19.892,
+     "median": 20.462,
+     "max": 20.715
+    },
+    "min_ms": {
+     "min": 17.963,
+     "median": 19.408,
+     "max": 19.836
+    },
+    "cpu_ms_per_op": {
+     "min": 20.5,
+     "median": 20.5,
+     "max": 21.0
+    },
+    "n": 9
+   }
+  },
+  "mem_download": {
+   "lucia_net": {
+    "peak_rss_growth_mb": {
+     "min": 22.5625,
+     "median": 24.078125,
+     "max": 27.0625
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "peak_rss_growth_mb": {
+     "min": 23.25,
+     "median": 25.828125,
+     "max": 30.765625
+    },
+    "n": 9
+   },
+   "http": {
+    "peak_rss_growth_mb": {
+     "min": 49.890625,
+     "median": 57.765625,
+     "max": 113.046875
+    },
+    "n": 9
+   },
+   "dio": {
+    "peak_rss_growth_mb": {
+     "min": 37.21875,
+     "median": 50.359375,
+     "max": 52.78125
+    },
+    "n": 9
+   }
+  },
+  "mem_json": {
+   "lucia_net": {
+    "peak_rss_growth_mb": {
+     "min": 54.359375,
+     "median": 56.515625,
+     "max": 60.21875
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "peak_rss_growth_mb": {
+     "min": 63.375,
+     "median": 63.984375,
+     "max": 67.21875
+    },
+    "n": 9
+   },
+   "http": {
+    "peak_rss_growth_mb": {
+     "min": 77.578125,
+     "median": 124.390625,
+     "max": 171.234375
+    },
+    "n": 9
+   },
+   "dio": {
+    "peak_rss_growth_mb": {
+     "min": 72.453125,
+     "median": 76.40625,
+     "max": 105.25
+    },
+    "n": 9
+   }
+  },
+  "mem_upload": {
+   "lucia_net": {
+    "peak_rss_growth_mb": {
+     "min": 10.09375,
+     "median": 10.125,
+     "max": 10.15625
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "peak_rss_growth_mb": {
+     "min": 10.125,
+     "median": 10.171875,
+     "max": 10.21875
+    },
+    "n": 9
+   },
+   "http": {
+    "peak_rss_growth_mb": {
+     "min": 40.328125,
+     "median": 40.34375,
+     "max": 40.359375
+    },
+    "n": 9
+   },
+   "dio": {
+    "peak_rss_growth_mb": {
+     "min": 74.359375,
+     "median": 74.375,
+     "max": 74.421875
+    },
+    "n": 9
+   }
+  },
+  "cancel": {
+   "lucia_net": {
+    "fail_ms": {
+     "min": 0.024,
+     "median": 0.027,
+     "max": 0.031
+    },
+    "server_close_ms": {
+     "min": 0.267,
+     "median": 0.328,
+     "max": 0.36
+    },
+    "closed_all": true,
+    "n": 9
+   },
+   "lucia_net_io": {
+    "fail_ms": {
+     "min": 0.022,
+     "median": 0.027,
+     "max": 0.029
+    },
+    "server_close_ms": {
+     "min": 0.337,
+     "median": 0.391,
+     "max": 0.44
+    },
+    "closed_all": true,
+    "n": 9
+   },
+   "http": {
+    "fail_ms": {
+     "min": 0.068,
+     "median": 0.094,
+     "max": 0.097
+    },
+    "server_close_ms": {
+     "min": 0.255,
+     "median": 0.369,
+     "max": 0.407
+    },
+    "closed_all": true,
+    "n": 9
+   },
+   "dio": {
+    "fail_ms": {
+     "min": 0.151,
+     "median": 0.205,
+     "max": 0.213
+    },
+    "server_close_ms": {
+     "min": 0.328,
+     "median": 0.48,
+     "max": 0.489
+    },
+    "closed_all": true,
+    "n": 9
+   }
+  },
+  "retry": {
+   "lucia_net": {
+    "ms": {
+     "min": 152.737,
+     "median": 153.12,
+     "max": 153.449
+    },
+    "overhead_ms": {
+     "min": 2.7369999999999948,
+     "median": 3.1200000000000045,
+     "max": 3.4490000000000123
+    },
+    "n": 9
+   },
+   "lucia_net_io": {
+    "ms": {
+     "min": 152.657,
+     "median": 153.163,
+     "max": 153.635
+    },
+    "overhead_ms": {
+     "min": 2.6570000000000107,
+     "median": 3.163000000000011,
+     "max": 3.634999999999991
+    },
+    "n": 9
+   },
+   "http": {
+    "ms": {
+     "min": 158.606,
+     "median": 158.967,
+     "max": 160.12
+    },
+    "overhead_ms": {
+     "min": 8.605999999999995,
+     "median": 8.967000000000013,
+     "max": 10.120000000000005
+    },
+    "n": 9
+   },
+   "dio": {
+    "ms": {
+     "min": 158.332,
+     "median": 159.506,
+     "max": 160.144
+    },
+    "overhead_ms": {
+     "min": 8.331999999999994,
+     "median": 9.506,
+     "max": 10.144000000000005
+    },
+    "n": 9
+   }
+  },
+  "timeout": {
+   "lucia_net": {
+    "late_ms": {
+     "min": 2.2279999999999944,
+     "median": 2.3799999999999955,
+     "max": 2.424999999999997
+    },
+    "late_max_ms": {
+     "min": 2.5720000000000027,
+     "median": 3.334000000000003,
+     "max": 3.4080000000000013
+    },
+    "server_close_late_ms": {
+     "min": 2.299999999999997,
+     "median": 2.531000000000006,
+     "max": 2.596999999999994
+    },
+    "closed_all": true,
+    "n": 9
+   },
+   "lucia_net_io": {
+    "late_ms": {
+     "min": 1.8070000000000022,
+     "median": 2.122,
+     "max": 2.3329999999999984
+    },
+    "late_max_ms": {
+     "min": 2.727000000000004,
+     "median": 3.108000000000004,
+     "max": 4.033000000000001
+    },
+    "server_close_late_ms": {
+     "min": 2.111000000000004,
+     "median": 2.4000000000000057,
+     "max": 2.641999999999996
+    },
+    "closed_all": true,
+    "n": 9
+   },
+   "http": {
+    "late_ms": {
+     "min": 2.477000000000004,
+     "median": 3.0919999999999987,
+     "max": 3.5
+    },
+    "late_max_ms": {
+     "min": 3.6310000000000002,
+     "median": 3.9939999999999998,
+     "max": 4.052000000000007
+    },
+    "server_close_late_ms": {
+     "min": 2.6629999999999967,
+     "median": 3.3359999999999985,
+     "max": 3.7860000000000014
+    },
+    "closed_all": true,
+    "n": 9
+   },
+   "dio": {
+    "late_ms": {
+     "min": 4.292000000000002,
+     "median": 4.575000000000003,
+     "max": 4.7819999999999965
+    },
+    "late_max_ms": {
+     "min": 5.084999999999994,
+     "median": 5.325999999999993,
+     "max": 5.403000000000006
+    },
+    "server_close_late_ms": {
+     "min": 4.346000000000004,
+     "median": 4.6710000000000065,
+     "max": 4.876999999999995
+    },
+    "closed_all": true,
+    "n": 9
+   }
+  }
+ },
+ "runs": {
+  "seq": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 14720.711304770246,
+     "cpu_us_per_op": 32.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 15203.31006466728,
+     "cpu_us_per_op": 32.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 14937.445711720742,
+     "cpu_us_per_op": 32.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 15055.218778675486,
+     "cpu_us_per_op": 32.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 14943.997369856463,
+     "cpu_us_per_op": 32.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 14503.052892633901,
+     "cpu_us_per_op": 33.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 15148.887049140716,
+     "cpu_us_per_op": 32.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 14955.798138601363,
+     "cpu_us_per_op": 32.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "seq",
+     "ops_per_s": 15191.565642755144,
+     "cpu_us_per_op": 32.5
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 13705.069642311388,
+     "cpu_us_per_op": 52.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 13650.330406247484,
+     "cpu_us_per_op": 52.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 13675.166922506249,
+     "cpu_us_per_op": 52.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 14108.23271812033,
+     "cpu_us_per_op": 51.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 14152.999586732412,
+     "cpu_us_per_op": 51.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 13794.701730959174,
+     "cpu_us_per_op": 52.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 13777.188420273133,
+     "cpu_us_per_op": 52.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 13505.346429017587,
+     "cpu_us_per_op": 52.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "seq",
+     "ops_per_s": 13679.862490022251,
+     "cpu_us_per_op": 52.0
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11273.64576739425,
+     "cpu_us_per_op": 81.5
+    },
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11468.021422264017,
+     "cpu_us_per_op": 80.5
+    },
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11418.95992687298,
+     "cpu_us_per_op": 80.5
+    },
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11599.461321016252,
+     "cpu_us_per_op": 80.5
+    },
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11611.003515811864,
+     "cpu_us_per_op": 79.5
+    },
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11507.877141903633,
+     "cpu_us_per_op": 80.0
+    },
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11148.30930315263,
+     "cpu_us_per_op": 82.0
+    },
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11552.44666379781,
+     "cpu_us_per_op": 80.0
+    },
+    {
+     "client": "http",
+     "scenario": "seq",
+     "ops_per_s": 11480.272013565089,
+     "cpu_us_per_op": 80.5
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10387.565253386476,
+     "cpu_us_per_op": 94.5
+    },
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10446.335347212682,
+     "cpu_us_per_op": 94.0
+    },
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10424.017770865496,
+     "cpu_us_per_op": 93.5
+    },
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10344.235467900804,
+     "cpu_us_per_op": 94.0
+    },
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10392.946930495089,
+     "cpu_us_per_op": 93.5
+    },
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10312.042403118361,
+     "cpu_us_per_op": 94.0
+    },
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10145.213513627305,
+     "cpu_us_per_op": 95.0
+    },
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10375.623510125311,
+     "cpu_us_per_op": 94.5
+    },
+    {
+     "client": "dio",
+     "scenario": "seq",
+     "ops_per_s": 10032.01718283903,
+     "cpu_us_per_op": 96.0
+    }
+   ]
+  },
+  "par16": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 47199.14380753133,
+     "cpu_us_per_op": 25.25
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 48435.00446207478,
+     "cpu_us_per_op": 24.75
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 47097.60979630284,
+     "cpu_us_per_op": 25.25
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 45321.927314959066,
+     "cpu_us_per_op": 26.25
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 46014.14014526664,
+     "cpu_us_per_op": 25.75
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 48328.38168789289,
+     "cpu_us_per_op": 25.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 45048.748376837284,
+     "cpu_us_per_op": 26.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 47352.07212667626,
+     "cpu_us_per_op": 25.25
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par16",
+     "ops_per_s": 43901.96252747989,
+     "cpu_us_per_op": 27.0
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 27932.20017052608,
+     "cpu_us_per_op": 44.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 28360.99002543981,
+     "cpu_us_per_op": 44.25
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 27404.693327779318,
+     "cpu_us_per_op": 47.25
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 28376.68344674548,
+     "cpu_us_per_op": 44.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 27237.621692586672,
+     "cpu_us_per_op": 47.25
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 27837.163727062176,
+     "cpu_us_per_op": 45.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 28458.691497823624,
+     "cpu_us_per_op": 44.25
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 27745.19643945894,
+     "cpu_us_per_op": 45.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par16",
+     "ops_per_s": 28329.133539286133,
+     "cpu_us_per_op": 44.0
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17605.92826816646,
+     "cpu_us_per_op": 71.25
+    },
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17705.719434284558,
+     "cpu_us_per_op": 72.25
+    },
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17924.897368759503,
+     "cpu_us_per_op": 70.75
+    },
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17594.157332233113,
+     "cpu_us_per_op": 72.5
+    },
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17921.853549781532,
+     "cpu_us_per_op": 71.5
+    },
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17706.722667128222,
+     "cpu_us_per_op": 72.0
+    },
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17758.251593581102,
+     "cpu_us_per_op": 71.0
+    },
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17707.780887460853,
+     "cpu_us_per_op": 71.75
+    },
+    {
+     "client": "http",
+     "scenario": "par16",
+     "ops_per_s": 17697.846437556247,
+     "cpu_us_per_op": 71.5
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 21916.03091913642,
+     "cpu_us_per_op": 60.0
+    },
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 22536.849156924643,
+     "cpu_us_per_op": 58.25
+    },
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 22209.1681667109,
+     "cpu_us_per_op": 59.5
+    },
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 22114.74456364292,
+     "cpu_us_per_op": 59.5
+    },
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 21822.078051026565,
+     "cpu_us_per_op": 60.25
+    },
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 21873.031427171554,
+     "cpu_us_per_op": 60.25
+    },
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 21890.484097110566,
+     "cpu_us_per_op": 60.0
+    },
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 22260.151046254927,
+     "cpu_us_per_op": 58.75
+    },
+    {
+     "client": "dio",
+     "scenario": "par16",
+     "ops_per_s": 22249.651097658723,
+     "cpu_us_per_op": 59.0
+    }
+   ]
+  },
+  "par64": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 50077.80839479341,
+     "cpu_us_per_op": 24.25
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 48259.869746611555,
+     "cpu_us_per_op": 25.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 45711.51690240477,
+     "cpu_us_per_op": 26.25
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 49263.63186273182,
+     "cpu_us_per_op": 24.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 47276.79737519221,
+     "cpu_us_per_op": 25.25
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 47880.79597035221,
+     "cpu_us_per_op": 25.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 49289.18829332489,
+     "cpu_us_per_op": 24.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 49028.56036212495,
+     "cpu_us_per_op": 24.75
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "par64",
+     "ops_per_s": 49581.53187100869,
+     "cpu_us_per_op": 24.5
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 27823.125608196136,
+     "cpu_us_per_op": 45.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 27374.160981965902,
+     "cpu_us_per_op": 46.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 28029.675016940433,
+     "cpu_us_per_op": 45.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 27661.101714020166,
+     "cpu_us_per_op": 46.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 27491.805723656493,
+     "cpu_us_per_op": 46.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 28504.86970067749,
+     "cpu_us_per_op": 44.25
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 27305.021666534692,
+     "cpu_us_per_op": 46.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 28289.58349246224,
+     "cpu_us_per_op": 44.25
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "par64",
+     "ops_per_s": 27481.568455556462,
+     "cpu_us_per_op": 46.75
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17418.462002060605,
+     "cpu_us_per_op": 72.5
+    },
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17564.983853388596,
+     "cpu_us_per_op": 72.5
+    },
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17645.98968415443,
+     "cpu_us_per_op": 71.5
+    },
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17777.10619821029,
+     "cpu_us_per_op": 72.0
+    },
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17699.2951698181,
+     "cpu_us_per_op": 71.75
+    },
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17863.5386419602,
+     "cpu_us_per_op": 70.5
+    },
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17738.728922509694,
+     "cpu_us_per_op": 72.0
+    },
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17316.294676581398,
+     "cpu_us_per_op": 73.75
+    },
+    {
+     "client": "http",
+     "scenario": "par64",
+     "ops_per_s": 17428.685088496328,
+     "cpu_us_per_op": 71.75
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 22300.036962311264,
+     "cpu_us_per_op": 57.0
+    },
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 22121.960580878444,
+     "cpu_us_per_op": 58.25
+    },
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 22533.078559325088,
+     "cpu_us_per_op": 57.0
+    },
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 22160.848982124506,
+     "cpu_us_per_op": 57.75
+    },
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 22009.464069549907,
+     "cpu_us_per_op": 57.75
+    },
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 22300.72075929494,
+     "cpu_us_per_op": 57.25
+    },
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 22677.099644309692,
+     "cpu_us_per_op": 57.0
+    },
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 21654.993722758696,
+     "cpu_us_per_op": 59.0
+    },
+    {
+     "client": "dio",
+     "scenario": "par64",
+     "ops_per_s": 22497.28907666626,
+     "cpu_us_per_op": 57.0
+    }
+   ]
+  },
+  "download": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.304,
+     "min_ms": 1.011,
+     "cpu_ms_per_op": 1.75
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.346,
+     "min_ms": 1.108,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.305,
+     "min_ms": 1.208,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.291,
+     "min_ms": 1.011,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.257,
+     "min_ms": 1.111,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.368,
+     "min_ms": 1.173,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.298,
+     "min_ms": 1.141,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.315,
+     "min_ms": 1.163,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "download",
+     "ms": 1.357,
+     "min_ms": 1.108,
+     "cpu_ms_per_op": 2.0
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.049,
+     "min_ms": 0.84,
+     "cpu_ms_per_op": 1.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.12,
+     "min_ms": 0.906,
+     "cpu_ms_per_op": 1.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.255,
+     "min_ms": 0.973,
+     "cpu_ms_per_op": 1.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.201,
+     "min_ms": 0.894,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.166,
+     "min_ms": 0.867,
+     "cpu_ms_per_op": 1.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.056,
+     "min_ms": 0.83,
+     "cpu_ms_per_op": 1.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.056,
+     "min_ms": 0.912,
+     "cpu_ms_per_op": 1.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.031,
+     "min_ms": 0.877,
+     "cpu_ms_per_op": 1.5
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "download",
+     "ms": 1.244,
+     "min_ms": 0.87,
+     "cpu_ms_per_op": 1.75
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.163,
+     "min_ms": 1.889,
+     "cpu_ms_per_op": 3.0
+    },
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.258,
+     "min_ms": 1.948,
+     "cpu_ms_per_op": 3.25
+    },
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.21,
+     "min_ms": 1.893,
+     "cpu_ms_per_op": 3.0
+    },
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.195,
+     "min_ms": 1.878,
+     "cpu_ms_per_op": 3.0
+    },
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.14,
+     "min_ms": 1.925,
+     "cpu_ms_per_op": 3.0
+    },
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.18,
+     "min_ms": 1.879,
+     "cpu_ms_per_op": 2.75
+    },
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.251,
+     "min_ms": 1.893,
+     "cpu_ms_per_op": 3.5
+    },
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.222,
+     "min_ms": 1.967,
+     "cpu_ms_per_op": 3.25
+    },
+    {
+     "client": "http",
+     "scenario": "download",
+     "ms": 2.48,
+     "min_ms": 2.02,
+     "cpu_ms_per_op": 3.5
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.496,
+     "min_ms": 1.284,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.639,
+     "min_ms": 1.088,
+     "cpu_ms_per_op": 2.5
+    },
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.665,
+     "min_ms": 1.339,
+     "cpu_ms_per_op": 2.5
+    },
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.664,
+     "min_ms": 1.078,
+     "cpu_ms_per_op": 2.5
+    },
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.599,
+     "min_ms": 1.114,
+     "cpu_ms_per_op": 2.5
+    },
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.574,
+     "min_ms": 1.286,
+     "cpu_ms_per_op": 2.5
+    },
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.462,
+     "min_ms": 1.268,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.584,
+     "min_ms": 1.064,
+     "cpu_ms_per_op": 2.5
+    },
+    {
+     "client": "dio",
+     "scenario": "download",
+     "ms": 1.593,
+     "min_ms": 1.35,
+     "cpu_ms_per_op": 2.25
+    }
+   ]
+  },
+  "json": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 15.944,
+     "min_ms": 15.326,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 15.987,
+     "min_ms": 15.231,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 16.008,
+     "min_ms": 15.11,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 15.749,
+     "min_ms": 15.041,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 16.15,
+     "min_ms": 15.331,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 15.883,
+     "min_ms": 15.086,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 16.023,
+     "min_ms": 15.256,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 15.855,
+     "min_ms": 15.167,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json",
+     "ms": 15.795,
+     "min_ms": 15.376,
+     "cpu_ms_per_op": 16.666666666666668
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 15.727,
+     "min_ms": 15.186,
+     "cpu_ms_per_op": 17.333333333333332
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 15.838,
+     "min_ms": 15.223,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 15.893,
+     "min_ms": 15.011,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 15.855,
+     "min_ms": 15.039,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 16.049,
+     "min_ms": 15.21,
+     "cpu_ms_per_op": 17.333333333333332
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 15.917,
+     "min_ms": 15.038,
+     "cpu_ms_per_op": 17.333333333333332
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 15.815,
+     "min_ms": 15.039,
+     "cpu_ms_per_op": 16.666666666666668
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 15.825,
+     "min_ms": 15.228,
+     "cpu_ms_per_op": 17.333333333333332
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json",
+     "ms": 15.736,
+     "min_ms": 14.947,
+     "cpu_ms_per_op": 16.666666666666668
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 20.484,
+     "min_ms": 16.724,
+     "cpu_ms_per_op": 28.666666666666668
+    },
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 20.453,
+     "min_ms": 16.577,
+     "cpu_ms_per_op": 26.0
+    },
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 20.268,
+     "min_ms": 16.678,
+     "cpu_ms_per_op": 24.666666666666668
+    },
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 21.064,
+     "min_ms": 16.41,
+     "cpu_ms_per_op": 30.0
+    },
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 20.321,
+     "min_ms": 16.134,
+     "cpu_ms_per_op": 25.333333333333332
+    },
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 21.14,
+     "min_ms": 16.601,
+     "cpu_ms_per_op": 28.0
+    },
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 19.219,
+     "min_ms": 16.2,
+     "cpu_ms_per_op": 24.666666666666668
+    },
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 20.964,
+     "min_ms": 17.286,
+     "cpu_ms_per_op": 28.666666666666668
+    },
+    {
+     "client": "http",
+     "scenario": "json",
+     "ms": 21.568,
+     "min_ms": 16.1,
+     "cpu_ms_per_op": 27.333333333333332
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 20.767,
+     "min_ms": 16.535,
+     "cpu_ms_per_op": 30.0
+    },
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 21.02,
+     "min_ms": 19.944,
+     "cpu_ms_per_op": 30.666666666666668
+    },
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 21.564,
+     "min_ms": 16.416,
+     "cpu_ms_per_op": 30.0
+    },
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 21.035,
+     "min_ms": 15.503,
+     "cpu_ms_per_op": 30.666666666666668
+    },
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 20.758,
+     "min_ms": 15.879,
+     "cpu_ms_per_op": 30.0
+    },
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 21.107,
+     "min_ms": 19.872,
+     "cpu_ms_per_op": 31.333333333333332
+    },
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 20.613,
+     "min_ms": 17.1,
+     "cpu_ms_per_op": 30.666666666666668
+    },
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 21.031,
+     "min_ms": 19.831,
+     "cpu_ms_per_op": 30.666666666666668
+    },
+    {
+     "client": "dio",
+     "scenario": "json",
+     "ms": 20.644,
+     "min_ms": 15.825,
+     "cpu_ms_per_op": 29.333333333333332
+    }
+   ]
+  },
+  "json_slow": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 196.727,
+     "min_ms": 189.189,
+     "cpu_ms_per_op": 72.22222222222223
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 194.808,
+     "min_ms": 187.526,
+     "cpu_ms_per_op": 70.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 200.557,
+     "min_ms": 191.014,
+     "cpu_ms_per_op": 77.77777777777777
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 197.543,
+     "min_ms": 186.96,
+     "cpu_ms_per_op": 66.66666666666667
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 195.042,
+     "min_ms": 189.815,
+     "cpu_ms_per_op": 80.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 198.811,
+     "min_ms": 185.203,
+     "cpu_ms_per_op": 62.22222222222222
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 194.411,
+     "min_ms": 178.156,
+     "cpu_ms_per_op": 75.55555555555556
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 192.825,
+     "min_ms": 183.656,
+     "cpu_ms_per_op": 77.77777777777777
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "json_slow",
+     "ms": 198.843,
+     "min_ms": 185.976,
+     "cpu_ms_per_op": 73.33333333333333
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 201.282,
+     "min_ms": 192.063,
+     "cpu_ms_per_op": 72.22222222222223
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 196.682,
+     "min_ms": 183.598,
+     "cpu_ms_per_op": 77.77777777777777
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 196.106,
+     "min_ms": 182.792,
+     "cpu_ms_per_op": 73.33333333333333
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 197.627,
+     "min_ms": 178.005,
+     "cpu_ms_per_op": 77.77777777777777
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 199.306,
+     "min_ms": 186.802,
+     "cpu_ms_per_op": 75.55555555555556
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 197.507,
+     "min_ms": 181.982,
+     "cpu_ms_per_op": 80.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 197.824,
+     "min_ms": 185.942,
+     "cpu_ms_per_op": 58.888888888888886
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 198.339,
+     "min_ms": 183.044,
+     "cpu_ms_per_op": 67.77777777777777
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "json_slow",
+     "ms": 196.452,
+     "min_ms": 184.874,
+     "cpu_ms_per_op": 68.88888888888889
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 235.102,
+     "min_ms": 219.037,
+     "cpu_ms_per_op": 57.77777777777778
+    },
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 232.982,
+     "min_ms": 216.35,
+     "cpu_ms_per_op": 54.44444444444444
+    },
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 235.057,
+     "min_ms": 217.891,
+     "cpu_ms_per_op": 55.55555555555556
+    },
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 235.1,
+     "min_ms": 227.337,
+     "cpu_ms_per_op": 58.888888888888886
+    },
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 235.65,
+     "min_ms": 222.01,
+     "cpu_ms_per_op": 57.77777777777778
+    },
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 232.808,
+     "min_ms": 224.94,
+     "cpu_ms_per_op": 61.111111111111114
+    },
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 234.315,
+     "min_ms": 227.011,
+     "cpu_ms_per_op": 60.0
+    },
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 236.304,
+     "min_ms": 227.183,
+     "cpu_ms_per_op": 61.111111111111114
+    },
+    {
+     "client": "http",
+     "scenario": "json_slow",
+     "ms": 233.975,
+     "min_ms": 221.994,
+     "cpu_ms_per_op": 57.77777777777778
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 202.945,
+     "min_ms": 196.227,
+     "cpu_ms_per_op": 84.44444444444444
+    },
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 204.447,
+     "min_ms": 197.272,
+     "cpu_ms_per_op": 86.66666666666667
+    },
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 203.591,
+     "min_ms": 200.557,
+     "cpu_ms_per_op": 88.88888888888889
+    },
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 202.152,
+     "min_ms": 199.613,
+     "cpu_ms_per_op": 75.55555555555556
+    },
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 203.262,
+     "min_ms": 197.304,
+     "cpu_ms_per_op": 90.0
+    },
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 203.429,
+     "min_ms": 199.072,
+     "cpu_ms_per_op": 82.22222222222223
+    },
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 202.326,
+     "min_ms": 196.312,
+     "cpu_ms_per_op": 80.0
+    },
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 203.51,
+     "min_ms": 201.589,
+     "cpu_ms_per_op": 72.22222222222223
+    },
+    {
+     "client": "dio",
+     "scenario": "json_slow",
+     "ms": 202.989,
+     "min_ms": 195.5,
+     "cpu_ms_per_op": 78.88888888888889
+    }
+   ]
+  },
+  "upload": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 2.453,
+     "min_ms": 2.003,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 1.981,
+     "min_ms": 1.852,
+     "cpu_ms_per_op": 1.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 2.349,
+     "min_ms": 2.104,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 1.908,
+     "min_ms": 1.733,
+     "cpu_ms_per_op": 1.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 2.346,
+     "min_ms": 1.897,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 1.924,
+     "min_ms": 1.841,
+     "cpu_ms_per_op": 1.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 2.475,
+     "min_ms": 2.301,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 1.863,
+     "min_ms": 1.697,
+     "cpu_ms_per_op": 1.5
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "upload",
+     "ms": 3.28,
+     "min_ms": 3.003,
+     "cpu_ms_per_op": 3.0
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 2.102,
+     "min_ms": 1.927,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 2.109,
+     "min_ms": 1.858,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 2.129,
+     "min_ms": 1.857,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 1.946,
+     "min_ms": 1.761,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 2.19,
+     "min_ms": 2.047,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 1.928,
+     "min_ms": 1.709,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 2.538,
+     "min_ms": 2.167,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 1.986,
+     "min_ms": 1.764,
+     "cpu_ms_per_op": 2.0
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "upload",
+     "ms": 2.626,
+     "min_ms": 2.27,
+     "cpu_ms_per_op": 2.0
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 43.473,
+     "min_ms": 41.809,
+     "cpu_ms_per_op": 43.0
+    },
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 43.934,
+     "min_ms": 42.124,
+     "cpu_ms_per_op": 43.0
+    },
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 44.182,
+     "min_ms": 42.301,
+     "cpu_ms_per_op": 43.5
+    },
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 44.667,
+     "min_ms": 42.402,
+     "cpu_ms_per_op": 45.0
+    },
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 43.751,
+     "min_ms": 42.19,
+     "cpu_ms_per_op": 43.5
+    },
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 44.572,
+     "min_ms": 42.094,
+     "cpu_ms_per_op": 44.5
+    },
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 44.003,
+     "min_ms": 41.69,
+     "cpu_ms_per_op": 44.0
+    },
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 44.257,
+     "min_ms": 42.197,
+     "cpu_ms_per_op": 43.5
+    },
+    {
+     "client": "http",
+     "scenario": "upload",
+     "ms": 44.942,
+     "min_ms": 43.515,
+     "cpu_ms_per_op": 44.5
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 20.45,
+     "min_ms": 19.699,
+     "cpu_ms_per_op": 20.5
+    },
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 19.892,
+     "min_ms": 18.762,
+     "cpu_ms_per_op": 20.5
+    },
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 20.424,
+     "min_ms": 18.25,
+     "cpu_ms_per_op": 20.5
+    },
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 20.697,
+     "min_ms": 17.963,
+     "cpu_ms_per_op": 21.0
+    },
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 20.428,
+     "min_ms": 19.638,
+     "cpu_ms_per_op": 20.5
+    },
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 20.606,
+     "min_ms": 19.408,
+     "cpu_ms_per_op": 21.0
+    },
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 20.462,
+     "min_ms": 19.836,
+     "cpu_ms_per_op": 20.5
+    },
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 20.689,
+     "min_ms": 19.737,
+     "cpu_ms_per_op": 21.0
+    },
+    {
+     "client": "dio",
+     "scenario": "upload",
+     "ms": 20.715,
+     "min_ms": 18.698,
+     "cpu_ms_per_op": 20.5
+    }
+   ]
+  },
+  "mem_download": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 23.65625
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 22.5625
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 24.0
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 27.0625
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 24.921875
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 22.5625
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 26.75
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 24.078125
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 24.390625
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 23.25
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 27.046875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 25.1875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 30.765625
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 25.828125
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 24.234375
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 27.46875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 28.90625
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 23.640625
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 55.890625
+    },
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 74.625
+    },
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 106.203125
+    },
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 113.046875
+    },
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 57.765625
+    },
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 105.125
+    },
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 55.421875
+    },
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 52.25
+    },
+    {
+     "client": "http",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 49.890625
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 37.375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 50.359375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 52.25
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 50.546875
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 52.296875
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 37.21875
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 48.921875
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 39.109375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_download",
+     "peak_rss_growth_mb": 52.78125
+    }
+   ]
+  },
+  "mem_json": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 55.703125
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 56.515625
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 55.1875
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 58.59375
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 60.21875
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 58.0625
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 54.359375
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 58.734375
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 56.234375
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 63.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 63.75
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 65.484375
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 64.125
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 63.40625
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 63.984375
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 67.21875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 63.375
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 64.546875
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 97.734375
+    },
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 171.234375
+    },
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 124.390625
+    },
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 77.578125
+    },
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 136.453125
+    },
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 170.515625
+    },
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 78.171875
+    },
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 170.8125
+    },
+    {
+     "client": "http",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 82.03125
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 76.40625
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 76.265625
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 75.84375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 72.453125
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 103.265625
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 82.109375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 75.40625
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 80.921875
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_json",
+     "peak_rss_growth_mb": 105.25
+    }
+   ]
+  },
+  "mem_upload": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.15625
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.125
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.125
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.125
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.125
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.09375
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.125
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.109375
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.140625
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.171875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.140625
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.125
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.21875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.15625
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.21875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.21875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.1875
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 10.171875
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.328125
+    },
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.328125
+    },
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.328125
+    },
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.359375
+    },
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.34375
+    },
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.34375
+    },
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.359375
+    },
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.34375
+    },
+    {
+     "client": "http",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 40.34375
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.359375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.421875
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.40625
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.390625
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.359375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.375
+    },
+    {
+     "client": "dio",
+     "scenario": "mem_upload",
+     "peak_rss_growth_mb": 74.359375
+    }
+   ]
+  },
+  "cancel": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.027,
+     "server_close_ms": 0.309,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.027,
+     "server_close_ms": 0.325,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.027,
+     "server_close_ms": 0.328,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.024,
+     "server_close_ms": 0.267,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.026,
+     "server_close_ms": 0.33,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.027,
+     "server_close_ms": 0.336,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.025,
+     "server_close_ms": 0.339,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.031,
+     "server_close_ms": 0.36,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.028,
+     "server_close_ms": 0.316,
+     "closed_all": true
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.027,
+     "server_close_ms": 0.413,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.025,
+     "server_close_ms": 0.39,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.026,
+     "server_close_ms": 0.44,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.027,
+     "server_close_ms": 0.389,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.028,
+     "server_close_ms": 0.337,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.029,
+     "server_close_ms": 0.391,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.022,
+     "server_close_ms": 0.405,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.024,
+     "server_close_ms": 0.381,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.028,
+     "server_close_ms": 0.409,
+     "closed_all": true
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.094,
+     "server_close_ms": 0.37,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.096,
+     "server_close_ms": 0.369,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.094,
+     "server_close_ms": 0.349,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.068,
+     "server_close_ms": 0.255,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.088,
+     "server_close_ms": 0.358,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.097,
+     "server_close_ms": 0.407,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.093,
+     "server_close_ms": 0.391,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.096,
+     "server_close_ms": 0.387,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.087,
+     "server_close_ms": 0.355,
+     "closed_all": true
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.208,
+     "server_close_ms": 0.488,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.209,
+     "server_close_ms": 0.48,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.209,
+     "server_close_ms": 0.438,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.205,
+     "server_close_ms": 0.474,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.187,
+     "server_close_ms": 0.489,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.192,
+     "server_close_ms": 0.486,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.213,
+     "server_close_ms": 0.481,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.151,
+     "server_close_ms": 0.328,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.191,
+     "server_close_ms": 0.47,
+     "closed_all": true
+    }
+   ]
+  },
+  "retry": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 153.291,
+     "overhead_ms": 3.290999999999997
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 153.298,
+     "overhead_ms": 3.298000000000002
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 153.413,
+     "overhead_ms": 3.413000000000011
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 152.834,
+     "overhead_ms": 2.834000000000003
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 153.449,
+     "overhead_ms": 3.4490000000000123
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 152.762,
+     "overhead_ms": 2.7620000000000005
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 153.012,
+     "overhead_ms": 3.0120000000000005
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 152.737,
+     "overhead_ms": 2.7369999999999948
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 153.12,
+     "overhead_ms": 3.1200000000000045
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 153.449,
+     "overhead_ms": 3.4490000000000123
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 152.882,
+     "overhead_ms": 2.882000000000005
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 153.544,
+     "overhead_ms": 3.544000000000011
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 152.926,
+     "overhead_ms": 2.9259999999999877
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 153.163,
+     "overhead_ms": 3.163000000000011
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 152.657,
+     "overhead_ms": 2.6570000000000107
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 153.635,
+     "overhead_ms": 3.634999999999991
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 153.242,
+     "overhead_ms": 3.2419999999999902
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "retry",
+     "ms": 152.887,
+     "overhead_ms": 2.8870000000000005
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 158.77,
+     "overhead_ms": 8.77000000000001
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 158.606,
+     "overhead_ms": 8.605999999999995
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 158.967,
+     "overhead_ms": 8.967000000000013
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 159.73,
+     "overhead_ms": 9.72999999999999
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 159.338,
+     "overhead_ms": 9.337999999999994
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 160.12,
+     "overhead_ms": 10.120000000000005
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 159.139,
+     "overhead_ms": 9.13900000000001
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 158.687,
+     "overhead_ms": 8.687000000000012
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 158.798,
+     "overhead_ms": 8.798000000000002
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 159.556,
+     "overhead_ms": 9.556000000000012
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 159.488,
+     "overhead_ms": 9.488
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 160.144,
+     "overhead_ms": 10.144000000000005
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 158.332,
+     "overhead_ms": 8.331999999999994
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 159.695,
+     "overhead_ms": 9.694999999999993
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 159.593,
+     "overhead_ms": 9.59299999999999
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 159.175,
+     "overhead_ms": 9.175000000000011
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 159.18,
+     "overhead_ms": 9.180000000000007
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 159.506,
+     "overhead_ms": 9.506
+    }
+   ]
+  },
+  "timeout": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.2279999999999944,
+     "late_max_ms": 2.5720000000000027,
+     "server_close_late_ms": 2.299999999999997,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.364999999999995,
+     "late_max_ms": 2.668999999999997,
+     "server_close_late_ms": 2.4470000000000027,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.394999999999996,
+     "late_max_ms": 3.334000000000003,
+     "server_close_late_ms": 2.549999999999997,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.4009999999999962,
+     "late_max_ms": 3.2950000000000017,
+     "server_close_late_ms": 2.596999999999994,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.424999999999997,
+     "late_max_ms": 3.4080000000000013,
+     "server_close_late_ms": 2.5649999999999977,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.3799999999999955,
+     "late_max_ms": 3.391999999999996,
+     "server_close_late_ms": 2.531000000000006,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.296999999999997,
+     "late_max_ms": 3.3100000000000023,
+     "server_close_late_ms": 2.3499999999999943,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.337999999999994,
+     "late_max_ms": 3.3840000000000003,
+     "server_close_late_ms": 2.448999999999998,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "timeout",
+     "late_ms": 2.3859999999999957,
+     "late_max_ms": 3.364999999999995,
+     "server_close_late_ms": 2.569999999999993,
+     "closed_all": true
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 1.9399999999999977,
+     "late_max_ms": 2.727000000000004,
+     "server_close_late_ms": 2.239999999999995,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 2.122,
+     "late_max_ms": 3.2439999999999998,
+     "server_close_late_ms": 2.344999999999999,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 2.122,
+     "late_max_ms": 2.816999999999993,
+     "server_close_late_ms": 2.4000000000000057,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 1.8070000000000022,
+     "late_max_ms": 2.9609999999999985,
+     "server_close_late_ms": 2.111000000000004,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 2.2450000000000045,
+     "late_max_ms": 2.8289999999999935,
+     "server_close_late_ms": 2.620999999999995,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 2.096999999999994,
+     "late_max_ms": 3.9939999999999998,
+     "server_close_late_ms": 2.3319999999999936,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 2.2620000000000005,
+     "late_max_ms": 4.033000000000001,
+     "server_close_late_ms": 2.4849999999999994,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 2.1430000000000007,
+     "late_max_ms": 3.703000000000003,
+     "server_close_late_ms": 2.4000000000000057,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "timeout",
+     "late_ms": 2.3329999999999984,
+     "late_max_ms": 3.108000000000004,
+     "server_close_late_ms": 2.641999999999996,
+     "closed_all": true
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 3.5,
+     "late_max_ms": 4.049999999999997,
+     "server_close_late_ms": 3.7860000000000014,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 2.9920000000000044,
+     "late_max_ms": 3.6310000000000002,
+     "server_close_late_ms": 3.325000000000003,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 2.977000000000004,
+     "late_max_ms": 3.8730000000000047,
+     "server_close_late_ms": 3.236000000000004,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 2.9609999999999985,
+     "late_max_ms": 3.7249999999999943,
+     "server_close_late_ms": 3.277000000000001,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 3.0919999999999987,
+     "late_max_ms": 4.007999999999996,
+     "server_close_late_ms": 3.402000000000001,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 3.141999999999996,
+     "late_max_ms": 3.9939999999999998,
+     "server_close_late_ms": 3.3359999999999985,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 3.3020000000000067,
+     "late_max_ms": 3.7489999999999952,
+     "server_close_late_ms": 3.5180000000000007,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 3.2489999999999952,
+     "late_max_ms": 4.052000000000007,
+     "server_close_late_ms": 3.555000000000007,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "timeout",
+     "late_ms": 2.477000000000004,
+     "late_max_ms": 3.9939999999999998,
+     "server_close_late_ms": 2.6629999999999967,
+     "closed_all": true
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.292000000000002,
+     "late_max_ms": 5.111999999999995,
+     "server_close_late_ms": 4.346000000000004,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.7819999999999965,
+     "late_max_ms": 5.174000000000007,
+     "server_close_late_ms": 4.876999999999995,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.626999999999995,
+     "late_max_ms": 5.158000000000001,
+     "server_close_late_ms": 4.701999999999998,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.616,
+     "late_max_ms": 5.381,
+     "server_close_late_ms": 4.6839999999999975,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.670000000000002,
+     "late_max_ms": 5.084999999999994,
+     "server_close_late_ms": 4.728999999999999,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.3160000000000025,
+     "late_max_ms": 5.3629999999999995,
+     "server_close_late_ms": 4.430000000000007,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.558000000000007,
+     "late_max_ms": 5.403000000000006,
+     "server_close_late_ms": 4.6710000000000065,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.397000000000006,
+     "late_max_ms": 5.325999999999993,
+     "server_close_late_ms": 4.439999999999998,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "timeout",
+     "late_ms": 4.575000000000003,
+     "late_max_ms": 5.390000000000001,
+     "server_close_late_ms": 4.653000000000006,
+     "closed_all": true
+    }
+   ]
+  }
+ }
+}

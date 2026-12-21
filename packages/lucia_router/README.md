@@ -1,0 +1,80 @@
+# lucia_router
+
+lucia_router is the optional router for [Lucia](https://pub.dev/packages/lucia):
+typed screens, navigation from anywhere and guards that follow your stores,
+with no code generation and no `BuildContext` needed to move between screens.
+
+## Install
+
+```sh
+flutter pub add lucia_router flutter_lucia lucia
+```
+
+## Quick start
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:lucia_router/lucia_router.dart';
+
+final home = Screen('/', () => const Text('Home'));
+final about = Screen('/about', () => const Text('About'));
+final nav = Nav(screens: [home, about]);
+
+void main() => runApp(WidgetsApp.router(
+      color: const Color(0xFF6750A4),
+      routerConfig: nav,
+    ));
+```
+
+Open `/about` in the browser, or call `nav.go(about)` from anywhere. The
+guide is [doc/start.md](https://github.com/Manish1Pandey/Lucia/blob/main/doc/start.md); the routing guide is
+[doc/routing.md](https://github.com/Manish1Pandey/Lucia/blob/main/doc/routing.md). A small shop with a sign-in guard, a
+checkout flow and tabs is in [example/](example/).
+
+## What it does
+
+- typed screens and typed query parameters, without code generation, with one canonical URL per screen;
+- navigation from anywhere, without a `BuildContext`;
+- results from every pushed screen, dialog and sheet;
+- guards that re-run by themselves when your stores change, redirect by screen or URL, and return to the deep link after sign-in on their own;
+- leave guards that work with back gestures, browser back and `go`;
+- stores that belong to a screen;
+- tabs that keep their state, in an `IndexedStack` or any container, with tab roots that take parameters;
+- the whole stack, pushed screens included, in browser history and in restoration;
+- platform page transitions with the iOS edge swipe and Android predictive back gestures, plus GetX's transition names; every transition is painted by one render object, so no widget rebuilds while it runs;
+- observers (`RouteAware`, Sentry, Firebase), the root navigator key, and your own key for each shell and tab navigator;
+- guard priorities and page lifecycle callbacks (`onEnter`, `onBuilt`, `onLeave`, `onDispose`);
+- screens that open over the tab bar (`root: true`), `backUntil`, `pushAndClear`, `remove`, navigation by name, and `preventDuplicates`;
+- an error handler and error page, `extra` that survives a refresh (`extraCodec`), `*rest` paths, case and trailing-slash options, `#fragment`s, and `context.navState`;
+- your own `Page` classes (`pageBuilder`), see-through pages (`opaque`, `barrierColor`), and dialog and sheet queries (`isDialogOpen`, `closeOverlays`);
+- no dependencies outside the Flutter SDK: it is built on `package:flutter/widgets.dart` and works with any UI kit.
+
+## How it compares
+
+| | go_router 18 | GetX 4.7 | lucia_router |
+|---|---|---|---|
+| Typed path parameters | with code generation | no | yes, no code generation |
+| Navigate without `BuildContext` | through the router object | yes | yes |
+| Result from `push`, dialog, sheet | `push` | yes | yes |
+| Typed query parameters | with code generation | no | `Query<int>('page')` |
+| Guards re-run when state changes | through `refreshListenable` | no | yes, by themselves |
+| Back to the deep link after sign-in | the login page calls `go(from)` | by hand | by itself (`to.detour`) |
+| Leave guard | `onExit` | back only (`PopScope`) | `leave:` / `LeaveGuard` |
+| Custom tab container | `navigatorContainerBuilder` | by hand | `Tabs(container:)` |
+| Stores that belong to a screen | no | `Bindings` | `stores:` |
+| Tabs that keep their state | `StatefulShellRoute` + branches | by hand | `Tabs` |
+| Pushed screens after browser back, forward and refresh | its docs warn about it | no web history documented | the whole stack comes back |
+| Restoration | `restorationId` per shell and page | no | one `restorationScopeId` |
+| Dialogs, sheets, snack bars without context | no | yes | yes |
+| Navigator observers, root navigator key | yes | yes | yes |
+| Key for each shell and tab navigator | `navigatorKey` (a reused key is an error while the old shell animates out) | `Get.nestedKey(id)` | `navigatorKey`, `navigatorKeys`; a key is never in the tree twice |
+| Guard order, page lifecycle callbacks | fixed order; `onExit` | `priority`, `onPageCalled`, `onPageBuilt`, `onPageDispose` | `guardPriority`, `onEnter`, `onBuilt`, `onLeave`, `onDispose` |
+| Push over the tab bar | `parentNavigatorKey` | no | `root: true` |
+| `extra` after a refresh | `extraCodec` | no | `extraCodec` |
+| Back until, push and clear, remove any | no | yes | yes |
+| Error handler | `onException` | no | `onError` |
+| Widget rebuilds per transition frame | yes | yes | none |
+
+A typical routing task is a sign-in guard, a typed screen with a result, and two tabs. Lucia takes 53 lines and 15 library names to learn, go_router 70 lines and 16 names, and GetX 68 lines and 17 names.
+
+Full guide: [doc/routing.md](https://github.com/Manish1Pandey/Lucia/blob/main/doc/routing.md). Example app: [example/](example/).

@@ -1,0 +1,459 @@
+{
+ "rounds": 9,
+ "summary": {
+  "cancel": {
+   "lucia_net": {
+    "fail_ms": {
+     "min": 0.015,
+     "median": 0.018,
+     "max": 0.022
+    },
+    "server_close_ms": {
+     "min": 0.144,
+     "median": 0.201,
+     "max": 0.303
+    },
+    "closed_all": true,
+    "n": 9
+   },
+   "http": {
+    "fail_ms": {
+     "min": 0.029,
+     "median": 0.036,
+     "max": 0.065
+    },
+    "server_close_ms": {
+     "min": 0.144,
+     "median": 0.166,
+     "max": 0.26
+    },
+    "closed_all": true,
+    "n": 9
+   },
+   "dio": {
+    "fail_ms": {
+     "min": 0.056,
+     "median": 0.077,
+     "max": 0.107
+    },
+    "server_close_ms": {
+     "min": 0.169,
+     "median": 0.204,
+     "max": 0.351
+    },
+    "closed_all": true,
+    "n": 9
+   }
+  },
+  "retry": {
+   "lucia_net": {
+    "ms": {
+     "min": 154.765,
+     "median": 155.01,
+     "max": 155.631
+    },
+    "overhead_ms": {
+     "min": 4.764999999999986,
+     "median": 5.009999999999991,
+     "max": 5.631
+    },
+    "n": 9
+   },
+   "http": {
+    "ms": {
+     "min": 154.901,
+     "median": 155.067,
+     "max": 156.049
+    },
+    "overhead_ms": {
+     "min": 4.9010000000000105,
+     "median": 5.067000000000007,
+     "max": 6.049000000000007
+    },
+    "n": 9
+   },
+   "dio": {
+    "ms": {
+     "min": 155.083,
+     "median": 155.686,
+     "max": 157.055
+    },
+    "overhead_ms": {
+     "min": 5.082999999999998,
+     "median": 5.686000000000007,
+     "max": 7.055000000000007
+    },
+    "n": 9
+   }
+  }
+ },
+ "runs": {
+  "cancel": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.018,
+     "server_close_ms": 0.185,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.021,
+     "server_close_ms": 0.303,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.019,
+     "server_close_ms": 0.22,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.022,
+     "server_close_ms": 0.217,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.017,
+     "server_close_ms": 0.201,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.017,
+     "server_close_ms": 0.144,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.019,
+     "server_close_ms": 0.235,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.017,
+     "server_close_ms": 0.196,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.015,
+     "server_close_ms": 0.2,
+     "closed_all": true
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.036,
+     "server_close_ms": 0.147,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.059,
+     "server_close_ms": 0.26,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.047,
+     "server_close_ms": 0.21,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.044,
+     "server_close_ms": 0.166,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.065,
+     "server_close_ms": 0.243,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.029,
+     "server_close_ms": 0.167,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.033,
+     "server_close_ms": 0.158,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.031,
+     "server_close_ms": 0.148,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.03,
+     "server_close_ms": 0.144,
+     "closed_all": true
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.088,
+     "server_close_ms": 0.237,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.107,
+     "server_close_ms": 0.351,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.079,
+     "server_close_ms": 0.266,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.077,
+     "server_close_ms": 0.247,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.061,
+     "server_close_ms": 0.189,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.063,
+     "server_close_ms": 0.198,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.061,
+     "server_close_ms": 0.195,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.056,
+     "server_close_ms": 0.169,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.088,
+     "server_close_ms": 0.204,
+     "closed_all": true
+    }
+   ]
+  },
+  "retry": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 155.23,
+     "overhead_ms": 5.22999999999999
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 155.631,
+     "overhead_ms": 5.631
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 155.354,
+     "overhead_ms": 5.354000000000013
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 155.01,
+     "overhead_ms": 5.009999999999991
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 154.995,
+     "overhead_ms": 4.9950000000000045
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 155.243,
+     "overhead_ms": 5.242999999999995
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 154.765,
+     "overhead_ms": 4.764999999999986
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 154.875,
+     "overhead_ms": 4.875
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "retry",
+     "ms": 154.935,
+     "overhead_ms": 4.935000000000002
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 155.349,
+     "overhead_ms": 5.3489999999999895
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 156.049,
+     "overhead_ms": 6.049000000000007
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 155.365,
+     "overhead_ms": 5.365000000000009
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 154.901,
+     "overhead_ms": 4.9010000000000105
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 155.041,
+     "overhead_ms": 5.040999999999997
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 155.31,
+     "overhead_ms": 5.310000000000002
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 155.001,
+     "overhead_ms": 5.001000000000005
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 155.067,
+     "overhead_ms": 5.067000000000007
+    },
+    {
+     "client": "http",
+     "scenario": "retry",
+     "ms": 155.015,
+     "overhead_ms": 5.014999999999986
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 155.686,
+     "overhead_ms": 5.686000000000007
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 156.184,
+     "overhead_ms": 6.1839999999999975
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 155.767,
+     "overhead_ms": 5.766999999999996
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 155.709,
+     "overhead_ms": 5.709000000000003
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 155.159,
+     "overhead_ms": 5.158999999999992
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 155.161,
+     "overhead_ms": 5.161000000000001
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 157.055,
+     "overhead_ms": 7.055000000000007
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 155.088,
+     "overhead_ms": 5.087999999999994
+    },
+    {
+     "client": "dio",
+     "scenario": "retry",
+     "ms": 155.083,
+     "overhead_ms": 5.082999999999998
+    }
+   ]
+  }
+ }
+}

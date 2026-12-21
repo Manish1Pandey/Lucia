@@ -1,0 +1,60 @@
+--- a/test/testability/lucia_test.dart	2026-12-19 01:49:49.916672956 +0530
++++ b/test/testability/lucia_test.dart	2026-12-19 02:26:24.921238454 +0530
+@@ -1,6 +1,6 @@
+ // Testability: Lucia shop (lib/lucia_shop.dart).
+-// lucia_test (storeTest, whenStates) is not a dev dependency here, so it is
+-// not used. fake_async comes in through flutter_test (transitive).
++// lucia_test is a dev dependency (pumpWithStores). fake_async comes in
++// through flutter_test (transitive).
+ // --- setup
+ import 'package:fake_async/fake_async.dart';
+ import 'package:flutter/widgets.dart';
+@@ -8,6 +8,7 @@
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:lucia_comparison/lucia_shop.dart';
+ import 'package:lucia_comparison/shared.dart';
++import 'package:lucia_test/lucia_test.dart';
+ 
+ class StubApi extends FakeApi {
+   @override
+@@ -88,17 +89,12 @@
+   });
+ 
+   // --- seed
+-  // LuciaShop builds its own Scope(create: [.., Cart.new]); a Scope.value
+-  // above it is shadowed, so the cart cannot be given before the first
+-  // frame. Closest without refactoring: read the screen's own Cart from
+-  // inside it right after mounting, then rebuild.
+-  testWidgets('seeded cart (after mount, via context.of)', (tester) async {
+-    await tester.pumpWidget(app(LuciaShop(FakeApi())));
+-    tester.element(find.text('Cart: 0')).of<Cart>().addAll([
+-      catalog[0],
+-      catalog[3],
+-    ]);
+-    await tester.pump();
++  // LuciaShop builds its own Scope(create: [.., Cart.new]). pumpWithStores
++  // (Scope.override) makes that Scope use the given cart instead of calling
++  // Cart.new, from the first frame; the screen is unchanged.
++  testWidgets('seeded cart (pumpWithStores)', (tester) async {
++    final cart = Cart([catalog[0], catalog[3]]);
++    await tester.pumpWithStores(app(LuciaShop(FakeApi())), stores: [cart]);
+     expect(find.text('Cart: 2'), findsOneWidget);
+     expect(find.text('Total: 110'), findsOneWidget);
+     await tester.enterText(find.byType(EditableText), 'plum');
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -40,6 +40,8 @@
+   fast_immutable_collections: ^12.0.0
+ 
+ dev_dependencies:
++  lucia_test:
++    path: ../lucia/packages/lucia_test
+   build_runner: ^2.16.2+1
+   flutter_test:
+     sdk: flutter
+@@ -54,3 +56,5 @@
+     path: ../lucia/packages/lucia
+   flutter_lucia:
+     path: ../lucia/packages/flutter_lucia
++  lucia_test:
++    path: ../lucia/packages/lucia_test

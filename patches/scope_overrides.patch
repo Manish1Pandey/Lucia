@@ -1,0 +1,897 @@
+diff -ruN -x .dart_tool -x build -x _doc_snippets -x pubspec.lock -x '.flutter-plugins*' lucia_scope_base/packages/flutter_lucia/lib/flutter_lucia.dart lucia_scope/packages/flutter_lucia/lib/flutter_lucia.dart
+--- lucia_scope_base/packages/flutter_lucia/lib/flutter_lucia.dart	2026-12-18 23:20:53.000000000 +0530
++++ lucia_scope/packages/flutter_lucia/lib/flutter_lucia.dart	2026-12-19 02:18:05.966885475 +0530
+@@ -5,7 +5,8 @@
+ 
+ export 'package:lucia/lucia.dart';
+ 
+-export 'src/scope.dart' show LuciaContext, Scope, ScopeLink, StoreRefOf;
++export 'src/scope.dart'
++    show LuciaContext, RefOverride, Scope, ScopeLink, StoreRefOf;
+ export 'src/watch.dart' show React, ReadableListenable, Watch;
+ export 'src/services.dart'
+     show LuciaRouteObserver, catchErrors, debugResetCatchErrors;
+diff -ruN -x .dart_tool -x build -x _doc_snippets -x pubspec.lock -x '.flutter-plugins*' lucia_scope_base/packages/flutter_lucia/lib/src/scope.dart lucia_scope/packages/flutter_lucia/lib/src/scope.dart
+--- lucia_scope_base/packages/flutter_lucia/lib/src/scope.dart	2026-12-19 01:56:09.000000000 +0530
++++ lucia_scope/packages/flutter_lucia/lib/src/scope.dart	2026-12-19 02:22:21.349040408 +0530
+@@ -1,3 +1,7 @@
++import 'dart:core';
++import 'dart:core' as core show override;
++
++import 'package:flutter/foundation.dart';
+ import 'package:flutter/widgets.dart';
+ 
+ import 'package:lucia/src/core.dart';
+@@ -55,7 +59,8 @@
+     ScopeLink? link,
+   }) : _create = create,
+        _values = const [],
+-       _link = link;
++       _link = link,
++       _refOverrides = null;
+ 
+   /// Provides existing objects without owning them: they are not disposed
+   /// when this scope goes away (FR-21). Use it to hand a store to a pushed
+@@ -66,12 +71,66 @@
+     required this.child,
+   }) : _create = const [],
+        _values = values,
+-       _link = null;
++       _link = null,
++       _refOverrides = null;
++
++  const Scope._override({
++    super.key,
++    required List<Object> stores,
++    required List<RefOverride> refs,
++    required this.child,
++  }) : _create = const [],
++       _values = stores,
++       _link = null,
++       _refOverrides = refs;
+ 
+   final List<Function> _create;
+   final List<Object> _values;
+   final ScopeLink? _link;
+ 
++  /// Non-null only for [Scope.override].
++  final List<RefOverride>? _refOverrides;
++
++  /// For tests: replaces stores that scopes below would create, without
++  /// changing the screen under test.
++  ///
++  /// ```dart
++  /// await tester.pumpWidget(Scope.override(
++  ///   stores: [Cart()..add(tea)],          // used instead of Cart.new below
++  ///   refs: [productRef('p1').overrideWith(fakeP1)],
++  ///   child: const ShopPage(),             // has its own Scope(create: [Cart.new])
++  /// ));
++  /// ```
++  ///
++  /// - [stores]: when a `Scope` below is about to create a store for the
++  ///   type being read, it takes the store of that type from this list
++  ///   instead and never calls its own factory. The stores are also
++  ///   provided directly, like `Scope.value`, so `context.of<T>()` and
++  ///   `StoreRef<T>.of(context)` return them where no scope below creates
++  ///   one.
++  /// - [refs]: `ref.overrideWith(value)` for a `StoreRef` or one family
++  ///   member (`ref(key).overrideWith(value)`): used for `ref.of(context)`,
++  ///   `ref.read()` inside factories, and wherever a scope below registers
++  ///   `ref.create`.
++  ///
++  /// The test owns these stores: no scope disposes them. The nearest
++  /// override wins. Overrides only reach what is looked up through the
++  /// widget tree (not `StoreRef.instance` or `read()` outside a factory).
++  ///
++  /// Test-only: the analyzer flags uses outside tests, it throws when the
++  /// app is not running under a test binding, and in release builds it is
++  /// compiled away to [child].
++  @visibleForTesting
++  static Widget override({
++    Key? key,
++    List<Object> stores = const [],
++    List<RefOverride> refs = const [],
++    required Widget child,
++  }) {
++    if (kReleaseMode) return child;
++    return Scope._override(key: key, stores: stores, refs: refs, child: child);
++  }
++
+   /// Lets [child] read the stores of the scope created with [link], and
+   /// that scope's ancestors, though [child] is not inside it: for example
+   /// a screen pushed above the screen that owns the stores. The stores stay
+@@ -118,16 +177,25 @@
+     return creating.of<T>(key);
+   }
+ 
+-  @override
++  // `override` here names Scope.override, so the annotation is prefixed.
++  @core.override
+   State<Scope> createState() => _ScopeState();
+ }
+ 
+ class _ScopeState extends State<Scope> {
+   static _ScopeState? _creating;
+ 
++  /// Mounted `Scope.override` widgets. While 0 (always, outside tests),
++  /// creating a store costs one int comparison more than before.
++  static int _overrides = 0;
++
+   @override
+   void initState() {
+     super.initState();
++    if (widget._refOverrides != null) {
++      _checkTestBinding();
++      _overrides++;
++    }
+     widget._link?._state = this;
+     setStoreRefScopedLookup(_refLookup);
+   }
+@@ -141,10 +209,97 @@
+ 
+   /// What [ref] names in this scope or an ancestor, or null (FR-70, FR-74).
+   Object? _findRef(StoreRef<Object> ref) {
++    if (_overrides != 0) return _findRefOverridden(ref);
+     final (keyed, key) = storeRefKey(ref);
+     return ref.withType(<X extends Object>() => _find<X>(keyed ? key : _noKey));
+   }
+ 
++  /// [_findRef] while a `Scope.override` is mounted (tests only).
++  @pragma('vm:never-inline')
++  Object? _findRefOverridden(StoreRef<Object> ref) {
++    final (keyed, key) = storeRefKey(ref);
++    return ref.withType(<X extends Object>() {
++      for (_ScopeState? scope = this; scope != null; scope = scope._parent) {
++        final overrides = scope.widget._refOverrides;
++        if (overrides != null) {
++          for (final o in overrides) {
++            if (o.ref == ref) return o.value;
++          }
++        }
++        final found = keyed ? scope._member<X>(key) : scope._single<X>();
++        if (found != null) return found;
++      }
++      return null;
++    });
++  }
++
++  /// Throws unless a test binding runs the app: `Scope.override` must not
++  /// reach a real app run.
++  static void _checkTestBinding() {
++    final binding = WidgetsBinding.instance.runtimeType.toString();
++    if (!binding.contains('TestWidgetsFlutterBinding')) {
++      throw FlutterError(
++        'Lucia: Scope.override is for tests only, but this app runs with '
++        '$binding.\nRemove the Scope.override from app code.',
++      );
++    }
++  }
++
++  /// Puts the override for [entry] in place, if there is one. The test owns
++  /// it: it never goes into `_createdOrder`, so this scope never disposes it.
++  @pragma('vm:never-inline')
++  bool _useOverride<T extends Object>(_Entry entry) {
++    final override = _overrideFor<T>(entry);
++    if (override == null) return false;
++    entry.instance = override;
++    return true;
++  }
++
++  /// The override for the store this scope is about to create with [entry]
++  /// when [T] is read, from the nearest `Scope.override` above, or null.
++  T? _overrideFor<T extends Object>(_Entry entry) {
++    for (_ScopeState? scope = this; scope != null; scope = scope._parent) {
++      final refs = scope.widget._refOverrides;
++      if (refs == null) continue;
++      for (final o in refs) {
++        if (!storeRefKey(o.ref).$1 && identical(o.ref.create, entry.factory)) {
++          return o.value as T;
++        }
++      }
++      final matches = scope.widget._values.whereType<T>().toList();
++      if (matches.length == 1) return matches.single;
++      if (matches.length > 1) {
++        final exact = matches.where((m) => m.runtimeType == T).toList();
++        if (exact.length == 1) return exact.single;
++        throw FlutterError(
++          'Lucia: Scope.override has ${matches.length} stores that are $T; '
++          'keep one, or override a StoreRef with ref.overrideWith(value).',
++        );
++      }
++    }
++    return null;
++  }
++
++  /// The override for family member [key] that this scope's family [entry]
++  /// would create, from the nearest `Scope.override` above, or null.
++  T? _memberOverrideFor<T extends Object>(_Entry entry, Object? key) {
++    for (_ScopeState? scope = this; scope != null; scope = scope._parent) {
++      final refs = scope.widget._refOverrides;
++      if (refs == null) continue;
++      RefOverride? byType;
++      for (final o in refs) {
++        final (keyed, k) = storeRefKey(o.ref);
++        if (!keyed || k != key || o.value is! T) continue;
++        if (identical(storeRefFamilyCreate(o.ref), entry.factory)) {
++          return o.value as T;
++        }
++        byType ??= o;
++      }
++      if (byType != null) return byType.value as T;
++    }
++    return null;
++  }
++
+   /// The nearest [T] (or family member for [key]) from this scope or an
+   /// ancestor, or null.
+   T? _find<T extends Object>([Object? key = _noKey]) {
+@@ -202,6 +357,7 @@
+     if (entry == null) return null;
+     final existing = entry.instance;
+     if (existing != null) return existing as T;
++    if (_overrides != 0 && _useOverride<T>(entry)) return entry.instance as T;
+     if (_building.contains(entry)) {
+       throw FlutterError('Lucia: circular dependency while creating $T.');
+     }
+@@ -229,6 +385,10 @@
+       () => _entries.where((e) => e.providesFamily<T>()).firstOrNull,
+     );
+     if (entry == null) return null;
++    if (_overrides != 0) {
++      final override = _memberOverrideFor<T>(entry, key);
++      if (override != null) return override;
++    }
+     final family = entry.family ??= () {
+       _createdOrder.add(entry);
+       return Family<Object?, Object>(
+@@ -285,6 +445,7 @@
+     }
+     final link = widget._link;
+     if (link != null && identical(link._state, this)) link._state = null;
++    if (widget._refOverrides != null) _overrides--;
+     super.dispose();
+   }
+ 
+@@ -293,6 +454,18 @@
+       _ScopeMarker(state: this, child: widget.child);
+ }
+ 
++/// One `StoreRef` replaced in a test: made by `ref.overrideWith(value)`,
++/// passed to `Scope.override(refs: [...])`.
++final class RefOverride {
++  const RefOverride._(this.ref, this.value);
++
++  /// The reference (or family member) being replaced.
++  final StoreRef<Object> ref;
++
++  /// What [ref] gives instead, owned by the test.
++  final Object value;
++}
++
+ /// Connects a [Scope] to widgets outside its subtree ([Scope.linked]).
+ final class ScopeLink {
+   _ScopeState? _state;
+@@ -371,6 +544,11 @@
+     final scoped = (marker?.widget as _ScopeMarker?)?.state._findRef(this);
+     return scoped as T? ?? instance;
+   }
++
++  /// For tests: makes `Scope.override(refs: [...])` give [value] for this
++  /// reference (or family member). Type-safe: [value] must be a [T].
++  @visibleForTesting
++  RefOverride overrideWith(T value) => RefOverride._(this, value);
+ }
+ 
+ /// Store lookup from widgets.
+diff -ruN -x .dart_tool -x build -x _doc_snippets -x pubspec.lock -x '.flutter-plugins*' lucia_scope_base/packages/flutter_lucia/test/v09_scope_override_test.dart lucia_scope/packages/flutter_lucia/test/v09_scope_override_test.dart
+--- lucia_scope_base/packages/flutter_lucia/test/v09_scope_override_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia_scope/packages/flutter_lucia/test/v09_scope_override_test.dart	2026-12-19 02:18:05.970858925 +0530
+@@ -0,0 +1,346 @@
++// Scope.override: tests seed or fake the stores a screen creates itself.
++import 'package:flutter/widgets.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:flutter_lucia/flutter_lucia.dart';
++
++typedef Results = AsyncCell<List<String>>;
++typedef Cart = ListCell<String>;
++
++int resultsMade = 0;
++int cartsMade = 0;
++
++/// Like a real screen: creates its own stores; nothing is passed in.
++class Shop extends StatelessWidget {
++  const Shop({super.key});
++
++  @override
++  Widget build(BuildContext context) => Scope(
++    create: [
++      () {
++        resultsMade++;
++        return Results.data(const []);
++      },
++      () {
++        cartsMade++;
++        return Cart();
++      },
++    ],
++    child: Builder(
++      builder: (context) {
++        final results = context.of<Results>();
++        final cart = context.of<Cart>();
++        return Column(
++          children: [
++            Watch((_) => Text('Cart: ${cart.length}')),
++            Watch(
++              (_) => Text(switch (results.state) {
++                AsyncData(:final value) => 'Results: ${value.join(',')}',
++                AsyncError(:final error) => 'Error: $error',
++                AsyncLoading() => 'Loading',
++              }),
++            ),
++          ],
++        );
++      },
++    ),
++  );
++}
++
++class Auth extends Store<String> {
++  Auth([super.initial = 'real']);
++}
++
++class FakeAuth extends Auth {
++  FakeAuth() : super('subtype');
++}
++
++class Session extends Store<String> {
++  Session(this.auth) : super('session of ${auth.state}');
++  final Auth auth;
++}
++
++class Product extends Store<String> {
++  Product(this.id) : super('real $id');
++  final String id;
++}
++
++final authRef = StoreRef(Auth.new);
++final sessionRef = StoreRef(() => Session(authRef.read()));
++final productRef = StoreRef.family(Product.new);
++
++Widget _app(Widget child) =>
++    Directionality(textDirection: TextDirection.ltr, child: child);
++
++Widget _reader(void Function(BuildContext) read) => Builder(
++  builder: (context) {
++    read(context);
++    return const SizedBox();
++  },
++);
++
++void main() {
++  setUp(() => resultsMade = cartsMade = 0);
++  tearDown(StoreRef.resetAll);
++
++  testWidgets('a seeded cart shows on the first frame; no Cart is made', (
++    tester,
++  ) async {
++    final cart = Cart(['tea', 'plum']);
++    await tester.pumpWidget(
++      _app(Scope.override(stores: [cart], child: const Shop())),
++    );
++    expect(find.text('Cart: 2'), findsOneWidget);
++    expect(cartsMade, 0);
++    expect(resultsMade, 1); // not overridden: made as usual
++    cart.add('pear');
++    await tester.pump();
++    expect(find.text('Cart: 3'), findsOneWidget);
++  });
++
++  testWidgets('a fake replaces the results AsyncCell', (tester) async {
++    final fake = Results.data(const ['fake']);
++    await tester.pumpWidget(
++      _app(Scope.override(stores: [fake], child: const Shop())),
++    );
++    expect(find.text('Results: fake'), findsOneWidget);
++    expect(resultsMade, 0);
++    fake.set(AsyncError(StateError('offline'), StackTrace.empty));
++    await tester.pump();
++    expect(find.text('Error: Bad state: offline'), findsOneWidget);
++  });
++
++  testWidgets('overrides are not disposed by the scope; its own stores are', (
++    tester,
++  ) async {
++    final cart = Cart(['tea']);
++    late Results made;
++    await tester.pumpWidget(
++      _app(
++        Scope.override(
++          stores: [cart],
++          child: Scope(
++            create: [() => Results.data(const []), Cart.new],
++            child: _reader((c) {
++              c.of<Cart>();
++              made = c.of<Results>();
++            }),
++          ),
++        ),
++      ),
++    );
++    await tester.pumpWidget(_app(const SizedBox()));
++    expect(cart.isDisposed, isFalse);
++    expect(made.isDisposed, isTrue);
++    cart.dispose();
++  });
++
++  testWidgets('nested scopes: a dependency deep inside is replaced', (
++    tester,
++  ) async {
++    final fake = Auth('fake');
++    late Session session;
++    late Auth auth;
++    await tester.pumpWidget(
++      _app(
++        Scope.override(
++          stores: [fake],
++          child: Scope(
++            create: [Auth.new],
++            child: Scope(
++              create: [() => Session(Scope.read())],
++              child: _reader((c) {
++                session = c.of<Session>();
++                auth = c.of<Auth>();
++              }),
++            ),
++          ),
++        ),
++      ),
++    );
++    expect(auth, same(fake));
++    expect(session.auth, same(fake));
++    expect(session.state, 'session of fake');
++  });
++
++  testWidgets('the nearest override wins', (tester) async {
++    final outer = Auth('outer');
++    final inner = Auth('inner');
++    late Auth a, b;
++    await tester.pumpWidget(
++      _app(
++        Scope.override(
++          stores: [outer],
++          child: Column(
++            children: [
++              Scope(create: [Auth.new], child: _reader((c) => a = c.of())),
++              Scope.override(
++                stores: [inner],
++                child: Scope(
++                  create: [Auth.new],
++                  child: _reader((c) => b = c.of()),
++                ),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++    expect(a, same(outer));
++    expect(b, same(inner));
++  });
++
++  testWidgets('a StoreRef global is replaced by a store or by overrideWith', (
++    tester,
++  ) async {
++    final byStore = Auth('by store');
++    final byRef = Auth('by ref');
++    late Auth a, b;
++    await tester.pumpWidget(
++      _app(
++        Column(
++          children: [
++            Scope.override(
++              stores: [byStore],
++              child: _reader((c) => a = authRef.of(c)),
++            ),
++            Scope.override(
++              refs: [authRef.overrideWith(byRef)],
++              child: _reader((c) => b = authRef.of(c)),
++            ),
++          ],
++        ),
++      ),
++    );
++    expect(a, same(byStore));
++    expect(b, same(byRef));
++    expect(authRef.hasInstance, isFalse); // the app-wide one was never made
++  });
++
++  testWidgets('ref.read() in a factory and Scope(create: [ref.create])', (
++    tester,
++  ) async {
++    final fakeAuth = Auth('fake');
++    final fakeSession = Session(Auth('other'));
++    late Session viaFactory, viaCreate;
++    await tester.pumpWidget(
++      _app(
++        Column(
++          children: [
++            Scope.override(
++              refs: [authRef.overrideWith(fakeAuth)],
++              child: Scope(
++                create: [sessionRef.create],
++                child: _reader((c) => viaFactory = sessionRef.of(c)),
++              ),
++            ),
++            Scope.override(
++              refs: [sessionRef.overrideWith(fakeSession)],
++              child: Scope(
++                create: [sessionRef.create],
++                child: _reader((c) => viaCreate = c.of<Session>()),
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++    expect(viaFactory.auth, same(fakeAuth));
++    expect(viaCreate, same(fakeSession));
++  });
++
++  testWidgets('one family member is replaced; the others are made', (
++    tester,
++  ) async {
++    final p1 = Product('p1')..set('fake p1');
++    late Product global1, global2, scoped1, scoped2, typed1;
++    await tester.pumpWidget(
++      _app(
++        Scope.override(
++          refs: [productRef('p1').overrideWith(p1)],
++          child: Column(
++            children: [
++              _reader((c) {
++                global1 = productRef('p1').of(c);
++                global2 = productRef('p2').of(c);
++              }),
++              Scope(
++                create: [productRef.create],
++                child: _reader((c) {
++                  scoped1 = c.of<Product>('p1');
++                  scoped2 = productRef('p2').of(c);
++                }),
++              ),
++              Scope(
++                create: [Product.new], // not productRef.create: matched by type
++                child: _reader((c) => typed1 = c.of<Product>('p1')),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++    expect(global1, same(p1));
++    expect(scoped1, same(p1));
++    expect(typed1, same(p1));
++    expect(global2.state, 'real p2');
++    expect(scoped2.state, 'real p2');
++    expect(scoped2, isNot(same(global2)));
++    await tester.pumpWidget(_app(const SizedBox()));
++    expect(p1.isDisposed, isFalse);
++    expect(scoped2.isDisposed, isTrue);
++  });
++
++  testWidgets('without an override nothing changes', (tester) async {
++    late Cart first;
++    await tester.pumpWidget(_app(const Shop()));
++    expect(find.text('Cart: 0'), findsOneWidget);
++    expect((cartsMade, resultsMade), (1, 1));
++    first = tester.element(find.text('Cart: 0')).of<Cart>();
++    // An override that was mounted and removed leaves no trace.
++    await tester.pumpWidget(
++      _app(
++        Scope.override(
++          stores: [
++            Cart(['x']),
++          ],
++          child: const SizedBox(),
++        ),
++      ),
++    );
++    expect(first.isDisposed, isTrue);
++    await tester.pumpWidget(_app(const Shop()));
++    expect(find.text('Cart: 0'), findsOneWidget);
++    expect((cartsMade, resultsMade), (2, 2));
++  });
++
++  testWidgets('two stores of the read type are reported', (tester) async {
++    await tester.pumpWidget(
++      _app(
++        Scope.override(
++          stores: [Auth('a'), Auth('b')],
++          child: Scope(create: [Auth.new], child: _reader((c) => c.of<Auth>())),
++        ),
++      ),
++    );
++    final error = tester.takeException();
++    expect(error, isA<FlutterError>());
++    expect('$error', contains('2 stores that are Auth'));
++  });
++
++  testWidgets('the exact type wins over a subtype', (tester) async {
++    final auth = Auth('fake');
++    late Auth seen;
++    await tester.pumpWidget(
++      _app(
++        Scope.override(
++          stores: [FakeAuth(), auth],
++          child: Scope(
++            create: [Auth.new],
++            child: _reader((c) => seen = c.of()),
++          ),
++        ),
++      ),
++    );
++    expect(seen, same(auth));
++  });
++}
+diff -ruN -x .dart_tool -x build -x _doc_snippets -x pubspec.lock -x '.flutter-plugins*' lucia_scope_base/packages/lucia/lib/src/core/store_ref.dart lucia_scope/packages/lucia/lib/src/core/store_ref.dart
+--- lucia_scope_base/packages/lucia/lib/src/core/store_ref.dart	2026-12-19 02:07:28.000000000 +0530
++++ lucia_scope/packages/lucia/lib/src/core/store_ref.dart	2026-12-19 02:18:05.972276213 +0530
+@@ -163,6 +163,10 @@
+     key,
+   );
+ 
++  /// [create] without the type check its declared type `T Function(K)`
++  /// needs through a `StoreFamilyRef<Object?, T>` reference.
++  Function get _create => create;
++
+   /// Keys that currently have an app-wide member.
+   Iterable<K> get keys => _instances.keys.cast<K>();
+ 
+@@ -219,3 +223,8 @@
+ /// exported from `lucia.dart`.
+ (bool keyed, Object? key) storeRefKey(StoreRef<Object> ref) =>
+     (ref._family != null, ref._key);
++
++/// The `create` function of the family [ref] belongs to, or null for a
++/// plain reference. For `flutter_lucia` overrides; not exported from
++/// `lucia.dart`.
++Function? storeRefFamilyCreate(StoreRef<Object> ref) => ref._family?._create;
+diff -ruN -x .dart_tool -x build -x _doc_snippets -x pubspec.lock -x '.flutter-plugins*' lucia_scope_base/packages/lucia_test/README.md lucia_scope/packages/lucia_test/README.md
+--- lucia_scope_base/packages/lucia_test/README.md	2026-12-19 02:34:12.259766052 +0530
++++ lucia_scope/packages/lucia_test/README.md	2026-12-19 02:34:12.342399050 +0530
+@@ -2,8 +2,8 @@
+ 
+ Test helpers for [Lucia](https://pub.dev/packages/lucia) stores, for the
+ tests of Flutter projects (run with `flutter test`). Add it as a dev
+-dependency. It depends only on `lucia` and `flutter_test` from the Flutter
+-SDK: no other packages.
++dependency. It depends only on `lucia`, `flutter_lucia` and `flutter_test`
++from the Flutter SDK: no other packages.
+ 
+ ```yaml
+ dev_dependencies:
+diff -ruN -x .dart_tool -x build -x _doc_snippets -x pubspec.lock -x '.flutter-plugins*' lucia_scope_base/packages/lucia_test/lib/lucia_test.dart lucia_scope/packages/lucia_test/lib/lucia_test.dart
+--- lucia_scope_base/packages/lucia_test/lib/lucia_test.dart	2026-12-19 02:13:41.000000000 +0530
++++ lucia_scope/packages/lucia_test/lib/lucia_test.dart	2026-12-19 02:18:12.393158081 +0530
+@@ -11,6 +11,9 @@
+ import 'package:flutter_test/flutter_test.dart'
+     as t
+     show expect, setUp, tearDown, test;
++import 'package:flutter_test/flutter_test.dart' show WidgetTester, addTearDown;
++import 'package:flutter_lucia/flutter_lucia.dart' show RefOverride, Scope;
++import 'package:flutter/widgets.dart' show Widget;
+ 
+ // Lucia's in-memory storage: values go through a JSON round trip, reads
+ // are synchronous, writes and deletes complete at once. Re-exported (not
+@@ -291,3 +294,39 @@
+   @override
+   void user(String? id) => users.add(id);
+ }
++
++/// Seeds or fakes the stores a screen creates itself (`Scope.override`).
++extension LuciaWidgetTester on WidgetTester {
++  /// Pumps [widget] under `Scope.override(stores: stores, refs: refs)`:
++  /// any `Scope` inside [widget] that would create a store of a type in
++  /// [stores] (or a `StoreRef` in [refs]) uses the given one instead, from
++  /// the first frame.
++  ///
++  /// ```dart
++  /// await tester.pumpWithStores(const ShopPage(), stores: [Cart()..add(tea)]);
++  /// ```
++  ///
++  /// The given stores (and ref values) that are `Disposable` are disposed
++  /// when the test ends; pass `dispose: false` to keep them.
++  Future<void> pumpWithStores(
++    Widget widget, {
++    List<Object> stores = const [],
++    List<RefOverride> refs = const [],
++    bool dispose = true,
++    Duration? duration,
++  }) {
++    if (dispose) {
++      addTearDown(() {
++        for (final s in [...stores, for (final r in refs) r.value]) {
++          if (s is Disposable) s.dispose();
++        }
++      });
++    }
++    return pumpWidget(
++      // lucia_test is used from tests only.
++      // ignore: invalid_use_of_visible_for_testing_member
++      Scope.override(stores: stores, refs: refs, child: widget),
++      duration: duration,
++    );
++  }
++}
+diff -ruN -x .dart_tool -x build -x _doc_snippets -x pubspec.lock -x '.flutter-plugins*' lucia_scope_base/packages/lucia_test/pubspec.yaml lucia_scope/packages/lucia_test/pubspec.yaml
+--- lucia_scope_base/packages/lucia_test/pubspec.yaml	2026-12-19 01:52:42.000000000 +0530
++++ lucia_scope/packages/lucia_test/pubspec.yaml	2026-12-19 02:18:05.977034619 +0530
+@@ -1,7 +1,7 @@
+ name: lucia_test
+ description: >-
+   Test helpers for Lucia stores: storeTest (build, act, expect states,
+-  errors, seed, skip, wait) and whenStates for widget tests.
++  errors, seed, skip, wait), whenStates and pumpWithStores for widget tests.
+ version: 0.8.0
+ 
+ topics:
+@@ -17,6 +17,8 @@
+ dependencies:
+   # Only Lucia and the Flutter SDK: test() and expect() come from
+   # flutter_test, which ships with Flutter, so apps pull in nothing extra.
++  # flutter_lucia is for pumpWithStores (Scope.override).
++  flutter_lucia: ^0.8.0
+   flutter_test:
+     sdk: flutter
+   lucia: ^0.8.0
+diff -ruN -x .dart_tool -x build -x _doc_snippets -x pubspec.lock -x '.flutter-plugins*' lucia_scope_base/packages/lucia_test/test/pump_with_stores_test.dart lucia_scope/packages/lucia_test/test/pump_with_stores_test.dart
+--- lucia_scope_base/packages/lucia_test/test/pump_with_stores_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia_scope/packages/lucia_test/test/pump_with_stores_test.dart	2026-12-19 02:18:05.978628990 +0530
+@@ -0,0 +1,70 @@
++// pumpWithStores: Scope.override from lucia_test, disposing at test end.
++import 'package:flutter/widgets.dart';
++import 'package:flutter_lucia/flutter_lucia.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia_test/lucia_test.dart';
++
++typedef Cart = ListCell<String>;
++
++class Shop extends StatelessWidget {
++  const Shop({super.key});
++
++  @override
++  Widget build(BuildContext context) => Directionality(
++    textDirection: TextDirection.ltr,
++    child: Scope(
++      create: [Cart.new],
++      child: Watch((context) => Text('Cart: ${context.of<Cart>().length}')),
++    ),
++  );
++}
++
++class Auth extends Store<String> {
++  Auth([super.initial = 'real']);
++}
++
++final authRef = StoreRef(Auth.new);
++
++late Cart seeded;
++late Auth fakeAuth;
++late Cart kept;
++
++void main() {
++  testWidgets('seeds the cart the screen creates itself', (tester) async {
++    seeded = Cart(['tea', 'plum']);
++    await tester.pumpWithStores(const Shop(), stores: [seeded]);
++    expect(find.text('Cart: 2'), findsOneWidget);
++  });
++
++  test('the seeded store was disposed when that test ended', () {
++    expect(seeded.isDisposed, isTrue);
++  });
++
++  testWidgets('overrides a StoreRef', (tester) async {
++    fakeAuth = Auth('fake');
++    await tester.pumpWithStores(
++      Directionality(
++        textDirection: TextDirection.ltr,
++        child: Builder(builder: (c) => Text(authRef.of(c).state)),
++      ),
++      refs: [authRef.overrideWith(fakeAuth)],
++    );
++    expect(find.text('fake'), findsOneWidget);
++    expect(authRef.hasInstance, isFalse);
++  });
++
++  test('ref values are disposed too', () {
++    expect(fakeAuth.isDisposed, isTrue);
++  });
++
++  testWidgets('dispose: false keeps them', (tester) async {
++    kept = Cart(['tea']);
++    await tester.pumpWithStores(const Shop(), stores: [kept], dispose: false);
++    expect(find.text('Cart: 1'), findsOneWidget);
++  });
++
++  test('kept store is alive', () {
++    expect(kept.isDisposed, isFalse);
++    kept.dispose();
++  });
++}
+diff -ruN lucia_scope_base/doc/guide.md lucia_scope/doc/guide.md
+--- lucia_scope_base/doc/guide.md	2026-12-19 02:17:26.000000000 +0530
++++ lucia_scope/doc/guide.md	2026-12-19 02:25:53.793452824 +0530
+@@ -10,7 +10,7 @@
+ |---|---|
+ | `lucia` | The core: stores, async, derived values, persistence, undo. Pure Dart, so it works in Flutter, on a server or in a CLI. |
+ | `flutter_lucia` | Widgets: `Scope`, `Watch`, `React`, `listenable`. Re-exports `package:lucia/lucia.dart`. |
+-| `lucia_test` | `storeTest` and `whenStates` for tests (dev dependency). |
++| `lucia_test` | `storeTest`, `whenStates` and `pumpWithStores` for tests (dev dependency). |
+ 
+ ```yaml
+ dependencies:
+@@ -831,6 +831,64 @@
+ }
+ ```
+ 
++### Seeding and faking the stores a screen creates
++
++A screen usually creates its own stores: `Scope(create: [Cart.new], ...)`.
++A test does not have to change that screen to give it a starting cart or a
++fake: `pumpWithStores` (or the widget `Scope.override`) puts given stores in
++place of the ones any `Scope` inside would create, from the first frame.
++
++```dart
++import 'package:flutter/widgets.dart';
++import 'package:flutter_lucia/flutter_lucia.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia_test/lucia_test.dart';
++
++typedef Cart = ListCell<String>;
++
++class CartBadge extends StatelessWidget {
++  const CartBadge({super.key});
++
++  @override
++  Widget build(BuildContext context) => Directionality(
++        textDirection: TextDirection.ltr,
++        child: Scope(
++          create: [Cart.new], // the screen's own store
++          child: Watch((context) => Text('Cart: ${context.of<Cart>().length}')),
++        ),
++      );
++}
++
++void main() {
++  testWidgets('starts with two items', (tester) async {
++    await tester.pumpWithStores(const CartBadge(), stores: [Cart(['tea', 'plum'])]);
++    expect(find.text('Cart: 2'), findsOneWidget);
++  });
++}
++```
++
++- **Matching.** When a `Scope` below is about to create the type being read
++  (`context.of<Cart>()`, or `Scope.read()` in a factory), it takes the store
++  of that type from `stores` and never calls its own factory. At any depth,
++  through nested scopes; the nearest override wins. Where no scope below
++  creates the type, the stores are provided directly, like `Scope.value`.
++- **`StoreRef`.** `stores` also replaces a `StoreRef<T>`'s app-wide instance
++  for `ref.of(context)`. To replace one reference or one family member
++  exactly, use `refs: [cartRef.overrideWith(cart), productRef('p1').overrideWith(fake)]`
++  (type-checked: the value must be the reference's type). It is used for
++  `ref.of(context)`, `ref.read()` inside factories, and where a scope below
++  registers `ref.create`. Other family members are made as usual.
++- **Ownership.** The test owns the stores: no scope disposes them.
++  `pumpWithStores` disposes them when the test ends (`dispose: false` keeps
++  them).
++- **Tests only.** `Scope.override` and `overrideWith` are
++  `@visibleForTesting` (the analyzer warns in app code), `Scope.override`
++  throws when the app is not running under a test binding, and release
++  builds compile it away to its child.
++- Overrides reach what is looked up through the widget tree. Code that
++  reads `ref.instance`, or `ref.read()` outside a factory, still gets the
++  app-wide instance: reset it with `StoreRef.resetAll` in `tearDown`.
++
+ ## 10. Structuring an app
+ 
+ - **One store per feature**, named after it: `AuthStore`, `CartStore`.

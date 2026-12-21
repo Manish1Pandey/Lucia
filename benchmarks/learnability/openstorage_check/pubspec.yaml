@@ -1,0 +1,19 @@
+name: folder_check
+publish_to: 'none'
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  lucia: ^0.8.0
+  lucia_paths: ^0.8.0
+dev_dependencies:
+  integration_test:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+dependency_overrides:
+  lucia:
+    path: ../../../packages/lucia
+  lucia_paths:
+    path: ../../../packages/lucia_paths

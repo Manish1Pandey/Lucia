@@ -1,0 +1,19 @@
+name: lucia_router_example
+description: Example app for lucia_router.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lucia: ^0.8.0
+  flutter_web_plugins:
+    sdk: flutter
+  lucia_router: ^0.8.0
+  material_ui: ^1.14.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,50 @@
+name: lucia_observe_comparison
+description: Same logging / analytics / crash requirements implemented with Lucia and the usual Flutter choices.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  lucia:
+    path: ../../packages/lucia
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia_test:
+    path: ../../packages/lucia_test
+  bloc: any
+  flutter_bloc: 9.1.4
+  riverpod: 3.5.0
+  flutter_riverpod: 3.5.0
+  get: 4.7.3
+  logger: 2.8.0
+  logging: 1.3.0
+  talker: any
+  talker_flutter: any
+  talker_bloc_logger: any
+  talker_riverpod_logger: any
+  sentry_flutter: any
+  firebase_core: any
+  firebase_crashlytics: any
+  firebase_analytics: any
+  # test fakes for the platform layer (nothing reaches Firebase)
+  firebase_core_platform_interface: any
+  firebase_crashlytics_platform_interface: any
+  firebase_analytics_platform_interface: any
+  plugin_platform_interface: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+dependency_overrides:
+  lucia:
+    path: ../../packages/lucia
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia_test:
+    path: ../../packages/lucia_test

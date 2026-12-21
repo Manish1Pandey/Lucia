@@ -1,0 +1,90 @@
+{"platform": "macos", "lib": "provider", "round": 0, "first_frame_ms": 224.031, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1721}, "after_10k_footprint_kb": 74752, "ts": 1797693068.7137122}
+{"platform": "macos", "lib": "signals", "round": 0, "first_frame_ms": 231.071, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1735}, "after_10k_footprint_kb": 74752, "ts": 1797693090.354691}
+{"platform": "macos", "lib": "riverpod", "round": 0, "first_frame_ms": 226.42, "settled_footprint_kb": 62464, "stress": {"changes": 10000, "frames": 200, "ms": 1734}, "after_10k_footprint_kb": 75776, "ts": 1797693111.976429}
+{"platform": "macos", "lib": "redux", "round": 0, "first_frame_ms": 246.62, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1732}, "after_10k_footprint_kb": 74752, "ts": 1797693133.6011121}
+{"platform": "macos", "lib": "baseline", "round": 0, "first_frame_ms": 232.772, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1730}, "after_10k_footprint_kb": 74752, "ts": 1797693155.1926029}
+{"platform": "macos", "lib": "getx", "round": 0, "first_frame_ms": 222.53, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1723}, "after_10k_footprint_kb": 74752, "ts": 1797693176.788333}
+{"platform": "macos", "lib": "bloc", "round": 0, "first_frame_ms": 228.206, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1728}, "after_10k_footprint_kb": 73728, "ts": 1797693198.4005198}
+{"platform": "macos", "lib": "lucia", "round": 0, "first_frame_ms": 241.332, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1731}, "after_10k_footprint_kb": 78848, "ts": 1797693220.036192}
+{"platform": "macos", "lib": "mobx", "round": 0, "first_frame_ms": 241.633, "settled_footprint_kb": 59392, "stress": {"changes": 10000, "frames": 200, "ms": 1736}, "after_10k_footprint_kb": 74752, "ts": 1797693241.6746109}
+{"platform": "macos", "lib": "getx", "round": 1, "first_frame_ms": 234.965, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1672}, "after_10k_footprint_kb": 86016, "ts": 1797693263.2108219}
+{"platform": "macos", "lib": "lucia", "round": 1, "first_frame_ms": 241.495, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1675}, "after_10k_footprint_kb": 74752, "ts": 1797693284.792725}
+{"platform": "macos", "lib": "provider", "round": 1, "first_frame_ms": 238.855, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1676}, "after_10k_footprint_kb": 74752, "ts": 1797693306.3337789}
+{"platform": "macos", "lib": "signals", "round": 1, "first_frame_ms": 227.599, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1679}, "after_10k_footprint_kb": 74752, "ts": 1797693327.8515909}
+{"platform": "macos", "lib": "riverpod", "round": 1, "first_frame_ms": 239.226, "settled_footprint_kb": 59392, "stress": {"changes": 10000, "frames": 200, "ms": 1672}, "after_10k_footprint_kb": 77824, "ts": 1797693349.429445}
+{"platform": "macos", "lib": "redux", "round": 1, "first_frame_ms": 237.832, "settled_footprint_kb": 61440, "stress": {"changes": 10000, "frames": 200, "ms": 1669}, "after_10k_footprint_kb": 75776, "ts": 1797693370.9790158}
+{"platform": "macos", "lib": "mobx", "round": 1, "first_frame_ms": 251.414, "settled_footprint_kb": 59392, "stress": {"changes": 10000, "frames": 200, "ms": 1666}, "after_10k_footprint_kb": 74752, "ts": 1797693392.510844}
+{"platform": "macos", "lib": "bloc", "round": 1, "first_frame_ms": 241.446, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1670}, "after_10k_footprint_kb": 73728, "ts": 1797693414.04415}
+{"platform": "macos", "lib": "baseline", "round": 1, "first_frame_ms": 238.238, "settled_footprint_kb": 61440, "stress": {"changes": 10000, "frames": 200, "ms": 1669}, "after_10k_footprint_kb": 75776, "ts": 1797693435.5916722}
+{"platform": "macos", "lib": "bloc", "round": 2, "first_frame_ms": 246.272, "settled_footprint_kb": 59392, "stress": {"changes": 10000, "frames": 200, "ms": 1673}, "after_10k_footprint_kb": 78848, "ts": 1797693457.155313}
+{"platform": "macos", "lib": "baseline", "round": 2, "first_frame_ms": 239.8, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1670}, "after_10k_footprint_kb": 74752, "ts": 1797693478.7333288}
+{"platform": "macos", "lib": "riverpod", "round": 2, "first_frame_ms": 225.193, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1674}, "after_10k_footprint_kb": 74752, "ts": 1797693500.2590148}
+{"platform": "macos", "lib": "getx", "round": 2, "first_frame_ms": 237.727, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1669}, "after_10k_footprint_kb": 75776, "ts": 1797693521.8071418}
+{"platform": "macos", "lib": "provider", "round": 2, "first_frame_ms": 233.664, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1668}, "after_10k_footprint_kb": 74752, "ts": 1797693543.3626618}
+{"platform": "macos", "lib": "signals", "round": 2, "first_frame_ms": 233.129, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1668}, "after_10k_footprint_kb": 74752, "ts": 1797693564.902988}
+{"platform": "macos", "lib": "lucia", "round": 2, "first_frame_ms": 245.937, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1675}, "after_10k_footprint_kb": 75776, "ts": 1797693586.454821}
+{"platform": "macos", "lib": "mobx", "round": 2, "first_frame_ms": 246.112, "settled_footprint_kb": 59392, "stress": {"changes": 10000, "frames": 200, "ms": 1672}, "after_10k_footprint_kb": 74752, "ts": 1797693608.028607}
+{"platform": "macos", "lib": "redux", "round": 2, "first_frame_ms": 241.892, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1664}, "after_10k_footprint_kb": 74752, "ts": 1797693629.5782669}
+{"platform": "macos", "lib": "baseline", "round": 3, "first_frame_ms": 239.339, "settled_footprint_kb": 61440, "stress": {"changes": 10000, "frames": 200, "ms": 1678}, "after_10k_footprint_kb": 76800, "ts": 1797693651.117579}
+{"platform": "macos", "lib": "mobx", "round": 3, "first_frame_ms": 242.899, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1674}, "after_10k_footprint_kb": 74752, "ts": 1797693672.648659}
+{"platform": "macos", "lib": "getx", "round": 3, "first_frame_ms": 241.058, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1667}, "after_10k_footprint_kb": 74752, "ts": 1797693694.211652}
+{"platform": "macos", "lib": "riverpod", "round": 3, "first_frame_ms": 243.505, "settled_footprint_kb": 59392, "stress": {"changes": 10000, "frames": 200, "ms": 1676}, "after_10k_footprint_kb": 74752, "ts": 1797693715.739979}
+{"platform": "macos", "lib": "bloc", "round": 3, "first_frame_ms": 231.801, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1673}, "after_10k_footprint_kb": 77824, "ts": 1797693737.308115}
+{"platform": "macos", "lib": "redux", "round": 3, "first_frame_ms": 247.005, "settled_footprint_kb": 59392, "stress": {"changes": 10000, "frames": 200, "ms": 1672}, "after_10k_footprint_kb": 74752, "ts": 1797693758.853804}
+{"platform": "macos", "lib": "lucia", "round": 3, "first_frame_ms": 240.398, "settled_footprint_kb": 61440, "stress": {"changes": 10000, "frames": 200, "ms": 1668}, "after_10k_footprint_kb": 75776, "ts": 1797693780.3981361}
+{"platform": "macos", "lib": "provider", "round": 3, "first_frame_ms": 228.864, "settled_footprint_kb": 60416, "stress": {"changes": 10000, "frames": 200, "ms": 1671}, "after_10k_footprint_kb": 74752, "ts": 1797693801.968689}
+{"platform": "macos", "lib": "signals", "round": 3, "first_frame_ms": 236.743, "settled_footprint_kb": 59392, "stress": {"changes": 10000, "frames": 200, "ms": 1674}, "after_10k_footprint_kb": 74752, "ts": 1797693823.5043058}
+{"platform": "macos", "lib": "getx", "round": 4, "first_frame_ms": 239.611, "ts": 1797693825.255218}
+{"platform": "macos", "lib": "bloc", "round": 4, "first_frame_ms": 251.067, "ts": 1797693827.068449}
+{"platform": "macos", "lib": "baseline", "round": 4, "first_frame_ms": 247.728, "ts": 1797693828.8814669}
+{"platform": "macos", "lib": "signals", "round": 4, "first_frame_ms": 240.281, "ts": 1797693830.645479}
+{"platform": "macos", "lib": "redux", "round": 4, "first_frame_ms": 239.426, "ts": 1797693832.398175}
+{"platform": "macos", "lib": "riverpod", "round": 4, "first_frame_ms": 250.935, "ts": 1797693834.206068}
+{"platform": "macos", "lib": "provider", "round": 4, "first_frame_ms": 245.435, "ts": 1797693835.9693382}
+{"platform": "macos", "lib": "lucia", "round": 4, "first_frame_ms": 245.476, "ts": 1797693837.781569}
+{"platform": "macos", "lib": "mobx", "round": 4, "first_frame_ms": 242.634, "ts": 1797693839.5364559}
+{"platform": "macos", "lib": "provider", "round": 5, "first_frame_ms": 235.817, "ts": 1797693841.292866}
+{"platform": "macos", "lib": "baseline", "round": 5, "first_frame_ms": 230.1, "ts": 1797693843.044888}
+{"platform": "macos", "lib": "lucia", "round": 5, "first_frame_ms": 235.843, "ts": 1797693844.796919}
+{"platform": "macos", "lib": "getx", "round": 5, "first_frame_ms": 243.68, "ts": 1797693846.5553238}
+{"platform": "macos", "lib": "redux", "round": 5, "first_frame_ms": 234.85, "ts": 1797693848.3136508}
+{"platform": "macos", "lib": "bloc", "round": 5, "first_frame_ms": 240.811, "ts": 1797693850.072845}
+{"platform": "macos", "lib": "riverpod", "round": 5, "first_frame_ms": 248.604, "ts": 1797693851.838419}
+{"platform": "macos", "lib": "mobx", "round": 5, "first_frame_ms": 233.704, "ts": 1797693853.58052}
+{"platform": "macos", "lib": "signals", "round": 5, "first_frame_ms": 234.002, "ts": 1797693855.3372328}
+{"platform": "macos", "lib": "riverpod", "round": 6, "first_frame_ms": 235.791, "ts": 1797693857.101223}
+{"platform": "macos", "lib": "redux", "round": 6, "first_frame_ms": 233.458, "ts": 1797693858.863738}
+{"platform": "macos", "lib": "getx", "round": 6, "first_frame_ms": 253.185, "ts": 1797693860.6722162}
+{"platform": "macos", "lib": "mobx", "round": 6, "first_frame_ms": 237.9, "ts": 1797693862.420944}
+{"platform": "macos", "lib": "signals", "round": 6, "first_frame_ms": 260.049, "ts": 1797693864.234061}
+{"platform": "macos", "lib": "bloc", "round": 6, "first_frame_ms": 249.708, "ts": 1797693865.99261}
+{"platform": "macos", "lib": "lucia", "round": 6, "first_frame_ms": 225.432, "ts": 1797693867.7387671}
+{"platform": "macos", "lib": "baseline", "round": 6, "first_frame_ms": 234.83, "ts": 1797693869.492183}
+{"platform": "macos", "lib": "provider", "round": 6, "first_frame_ms": 247.521, "ts": 1797693871.2985668}
+{"platform": "macos", "lib": "bloc", "round": 7, "first_frame_ms": 257.331, "ts": 1797693873.1158159}
+{"platform": "macos", "lib": "redux", "round": 7, "first_frame_ms": 239.668, "ts": 1797693874.873426}
+{"platform": "macos", "lib": "mobx", "round": 7, "first_frame_ms": 240.55, "ts": 1797693876.630413}
+{"platform": "macos", "lib": "riverpod", "round": 7, "first_frame_ms": 249.514, "ts": 1797693878.455029}
+{"platform": "macos", "lib": "lucia", "round": 7, "first_frame_ms": 233.413, "ts": 1797693880.212381}
+{"platform": "macos", "lib": "provider", "round": 7, "first_frame_ms": 260.688, "ts": 1797693882.026992}
+{"platform": "macos", "lib": "signals", "round": 7, "first_frame_ms": 251.779, "ts": 1797693883.7876952}
+{"platform": "macos", "lib": "getx", "round": 7, "first_frame_ms": 241.413, "ts": 1797693885.590729}
+{"platform": "macos", "lib": "baseline", "round": 7, "first_frame_ms": 256.8, "ts": 1797693887.409817}
+{"platform": "macos", "lib": "lucia", "round": 8, "first_frame_ms": 244.674, "ts": 1797693889.1682181}
+{"platform": "macos", "lib": "bloc", "round": 8, "first_frame_ms": 255.768, "ts": 1797693890.988084}
+{"platform": "macos", "lib": "mobx", "round": 8, "first_frame_ms": 254.192, "ts": 1797693892.797392}
+{"platform": "macos", "lib": "riverpod", "round": 8, "first_frame_ms": 251.772, "ts": 1797693894.61968}
+{"platform": "macos", "lib": "provider", "round": 8, "first_frame_ms": 246.084, "ts": 1797693896.435227}
+{"platform": "macos", "lib": "baseline", "round": 8, "first_frame_ms": 244.98, "ts": 1797693898.19616}
+{"platform": "macos", "lib": "getx", "round": 8, "first_frame_ms": 254.518, "ts": 1797693900.010368}
+{"platform": "macos", "lib": "signals", "round": 8, "first_frame_ms": 262.969, "ts": 1797693901.8337998}
+{"platform": "macos", "lib": "redux", "round": 8, "first_frame_ms": 240.427, "ts": 1797693903.632759}
+{"platform": "macos", "lib": "lucia", "round": 9, "first_frame_ms": 241.224, "ts": 1797693905.395325}
+{"platform": "macos", "lib": "redux", "round": 9, "first_frame_ms": 253.813, "ts": 1797693907.21418}
+{"platform": "macos", "lib": "provider", "round": 9, "first_frame_ms": 237.238, "ts": 1797693908.968748}
+{"platform": "macos", "lib": "mobx", "round": 9, "first_frame_ms": 253.142, "ts": 1797693910.7948601}
+{"platform": "macos", "lib": "riverpod", "round": 9, "first_frame_ms": 232.326, "ts": 1797693912.551305}
+{"platform": "macos", "lib": "signals", "round": 9, "first_frame_ms": 239.773, "ts": 1797693914.3515992}
+{"platform": "macos", "lib": "bloc", "round": 9, "first_frame_ms": 237.299, "ts": 1797693916.114475}
+{"platform": "macos", "lib": "baseline", "round": 9, "first_frame_ms": 243.186, "ts": 1797693917.924025}
+{"platform": "macos", "lib": "getx", "round": 9, "first_frame_ms": 251.061, "ts": 1797693919.730638}

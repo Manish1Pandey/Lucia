@@ -1,0 +1,708 @@
+{
+  "meta": {
+    "started": "2026-12-21T02:04:59+05:30",
+    "finished": "2026-12-21T02:12:00+05:30",
+    "lucia_src_sha1_start": "9d4111758f7b",
+    "lucia_src_sha1_end": "9d4111758f7b",
+    "lucia_changed_during_run": false,
+    "processes_per_library_per_metric": 3,
+    "load_avg_1min_min_max": [
+      4.25732421875,
+      7.857421875
+    ],
+    "memory_method": "flutter test --enable-vmservice; in-process VM service: _collectAllGarbage then getMemoryUsage.heapUsage before/after creating 100000 holders (each with one listener), kept reachable; minus harness list slots (slot size measured with a 1,000,000-slot List); median of 3 processes.",
+    "ops_method": "10000 holders each with one listener; warm-up 20 runs or 0.5 s; median of 5 runs per process; median of 3 processes. change_one = 10000 sets of one holder among 10000; change_one_alone = same with a population of 1. Async listeners (streams) are flushed inside the timed region."
+  },
+  "memory": {
+    "Lucia": {
+      "heap_bytes_per_holder": 48.441103999999996,
+      "heap_bytes_per_holder_runs": [
+        48.4,
+        48.6,
+        48.4
+      ],
+      "heap_bytes_per_holder_raw": 56.1232,
+      "rss_bytes_per_holder_runs_unreliable": [
+        -297.4,
+        -312.9,
+        -296.2
+      ],
+      "slot_bytes": 7.682064,
+      "listener_ok": true,
+      "top_classes": [
+        {
+          "class": "Cell",
+          "bytes_per_holder": 48.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_OneByteString",
+          "bytes_per_holder": 7.8768,
+          "instances_per_holder": 0.19972
+        },
+        {
+          "class": "_Record",
+          "bytes_per_holder": 4.80144,
+          "instances_per_holder": 0.10003
+        },
+        {
+          "class": "_Uint32List",
+          "bytes_per_holder": 1.3264,
+          "instances_per_holder": 0.00027
+        }
+      ]
+    },
+    "Riverpod": {
+      "heap_bytes_per_holder": 2142.3967039999998,
+      "heap_bytes_per_holder_runs": [
+        2142.4,
+        2141.2,
+        2142.4
+      ],
+      "heap_bytes_per_holder_raw": 2157.75344,
+      "rss_bytes_per_holder_runs_unreliable": [
+        4699.4,
+        4721.5,
+        4723.5
+      ],
+      "slot_bytes": 7.678672,
+      "listener_ok": true,
+      "top_classes": [
+        {
+          "class": "_OneByteString",
+          "bytes_per_holder": 296.27248,
+          "instances_per_holder": 6.21134
+        },
+        {
+          "class": "$NotifierProviderElement",
+          "bytes_per_holder": 272.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_List",
+          "bytes_per_holder": 210.0392,
+          "instances_per_holder": 3.0346
+        },
+        {
+          "class": "$Observable",
+          "bytes_per_holder": 160.0,
+          "instances_per_holder": 2.0
+        },
+        {
+          "class": "ProviderProviderSubscription",
+          "bytes_per_holder": 128.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "$Ref",
+          "bytes_per_holder": 128.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_GrowableList",
+          "bytes_per_holder": 96.02624,
+          "instances_per_holder": 3.00082
+        },
+        {
+          "class": "NotifierProvider",
+          "bytes_per_holder": 96.0,
+          "instances_per_holder": 1.0
+        }
+      ]
+    },
+    "BLoC": {
+      "heap_bytes_per_holder": 2033.829216,
+      "heap_bytes_per_holder_runs": [
+        2033.8,
+        2033.8,
+        2032.0
+      ],
+      "heap_bytes_per_holder_raw": 2049.192,
+      "rss_bytes_per_holder_runs_unreliable": [
+        1597.6,
+        1597.9,
+        1587.8
+      ],
+      "slot_bytes": 7.681584,
+      "listener_ok": true,
+      "top_classes": [
+        {
+          "class": "_Uint64List",
+          "bytes_per_holder": 439.53552,
+          "instances_per_holder": 3.00004
+        },
+        {
+          "class": "_List",
+          "bytes_per_holder": 379.41472,
+          "instances_per_holder": 3.0232
+        },
+        {
+          "class": "Context",
+          "bytes_per_holder": 288.01008,
+          "instances_per_holder": 6.00022
+        },
+        {
+          "class": "_Closure",
+          "bytes_per_holder": 288.0096,
+          "instances_per_holder": 6.0002
+        },
+        {
+          "class": "_StackTrace",
+          "bytes_per_holder": 144.00192,
+          "instances_per_holder": 3.00004
+        },
+        {
+          "class": "_BroadcastSubscription",
+          "bytes_per_holder": 112.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "LazyTrace",
+          "bytes_per_holder": 96.00128,
+          "instances_per_holder": 3.00004
+        },
+        {
+          "class": "_Node",
+          "bytes_per_holder": 96.00128,
+          "instances_per_holder": 3.00004
+        }
+      ]
+    },
+    "GetX": {
+      "heap_bytes_per_holder": 609.041248,
+      "heap_bytes_per_holder_runs": [
+        608.7,
+        609.7,
+        609.0
+      ],
+      "heap_bytes_per_holder_raw": 624.40864,
+      "rss_bytes_per_holder_runs_unreliable": [
+        211.8,
+        212.0,
+        217.4
+      ],
+      "slot_bytes": 7.683776,
+      "listener_ok": true,
+      "top_classes": [
+        {
+          "class": "_Closure",
+          "bytes_per_holder": 144.00432,
+          "instances_per_holder": 3.00009
+        },
+        {
+          "class": "LightSubscription",
+          "bytes_per_holder": 96.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "GetStream",
+          "bytes_per_holder": 80.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_Map",
+          "bytes_per_holder": 64.00064,
+          "instances_per_holder": 1.00001
+        },
+        {
+          "class": "RxInt",
+          "bytes_per_holder": 64.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "Context",
+          "bytes_per_holder": 48.0048,
+          "instances_per_holder": 1.0001
+        },
+        {
+          "class": "_GrowableList",
+          "bytes_per_holder": 32.00032,
+          "instances_per_holder": 1.00001
+        },
+        {
+          "class": "Worker",
+          "bytes_per_holder": 32.0,
+          "instances_per_holder": 1.0
+        }
+      ]
+    },
+    "Provider": {
+      "heap_bytes_per_holder": 96.4084,
+      "heap_bytes_per_holder_runs": [
+        96.3,
+        96.4,
+        96.4
+      ],
+      "heap_bytes_per_holder_raw": 104.09056,
+      "rss_bytes_per_holder_runs_unreliable": [
+        -241.8,
+        -250.8,
+        -240.8
+      ],
+      "slot_bytes": 7.683104,
+      "listener_ok": true,
+      "top_classes": [
+        {
+          "class": "_ScaleModel",
+          "bytes_per_holder": 64.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_OneByteString",
+          "bytes_per_holder": 7.87488,
+          "instances_per_holder": 0.19967
+        },
+        {
+          "class": "_Record",
+          "bytes_per_holder": 4.80144,
+          "instances_per_holder": 0.10003
+        },
+        {
+          "class": "_Uint32List",
+          "bytes_per_holder": 1.3264,
+          "instances_per_holder": 0.00027
+        }
+      ]
+    },
+    "MobX": {
+      "heap_bytes_per_holder": 865.835808,
+      "heap_bytes_per_holder_runs": [
+        865.8,
+        865.8,
+        865.8
+      ],
+      "heap_bytes_per_holder_raw": 881.19072,
+      "rss_bytes_per_holder_runs_unreliable": [
+        532.2,
+        422.9,
+        472.0
+      ],
+      "slot_bytes": 7.677456,
+      "listener_ok": true,
+      "top_classes": [
+        {
+          "class": "_Closure",
+          "bytes_per_holder": 288.00672,
+          "instances_per_holder": 6.00014
+        },
+        {
+          "class": "Context",
+          "bytes_per_holder": 176.00768,
+          "instances_per_holder": 2.00017
+        },
+        {
+          "class": "Observable",
+          "bytes_per_holder": 144.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "ReactionImpl",
+          "bytes_per_holder": 128.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_OneByteString",
+          "bytes_per_holder": 39.87488,
+          "instances_per_holder": 1.19967
+        },
+        {
+          "class": "_GrowableList",
+          "bytes_per_holder": 32.00064,
+          "instances_per_holder": 1.00002
+        },
+        {
+          "class": "ReactionDisposer",
+          "bytes_per_holder": 32.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_Record",
+          "bytes_per_holder": 4.80144,
+          "instances_per_holder": 0.10003
+        }
+      ]
+    },
+    "signals": {
+      "heap_bytes_per_holder": 690.549728,
+      "heap_bytes_per_holder_runs": [
+        690.5,
+        255.1,
+        690.9
+      ],
+      "heap_bytes_per_holder_raw": 705.90496,
+      "rss_bytes_per_holder_runs_unreliable": [
+        3751.0,
+        4324.9,
+        4483.6
+      ],
+      "slot_bytes": 7.677616,
+      "listener_ok": true,
+      "top_classes": [
+        {
+          "class": "FlutterSignal",
+          "bytes_per_holder": 160.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_Set",
+          "bytes_per_holder": 128.0,
+          "instances_per_holder": 2.0
+        },
+        {
+          "class": "_Closure",
+          "bytes_per_holder": 96.0216,
+          "instances_per_holder": 2.00045
+        },
+        {
+          "class": "Effect",
+          "bytes_per_holder": 80.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "Node",
+          "bytes_per_holder": 80.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "_Map",
+          "bytes_per_holder": 64.00896,
+          "instances_per_holder": 1.00014
+        },
+        {
+          "class": "_WeakReference",
+          "bytes_per_holder": 64.0,
+          "instances_per_holder": 2.0
+        },
+        {
+          "class": "_Uint32List",
+          "bytes_per_holder": 32.5832,
+          "instances_per_holder": 0.00078
+        }
+      ]
+    },
+    "Redux": {
+      "heap_bytes_per_holder": 2225.539968,
+      "heap_bytes_per_holder_runs": [
+        2225.5,
+        2225.5,
+        2225.5
+      ],
+      "heap_bytes_per_holder_raw": 2240.90512,
+      "rss_bytes_per_holder_runs_unreliable": [
+        1746.4,
+        1767.2,
+        1766.0
+      ],
+      "slot_bytes": 7.680464,
+      "listener_ok": true,
+      "top_classes": [
+        {
+          "class": "_Uint64List",
+          "bytes_per_holder": 456.14656,
+          "instances_per_holder": 3.00002
+        },
+        {
+          "class": "_List",
+          "bytes_per_holder": 427.99488,
+          "instances_per_holder": 4.02179
+        },
+        {
+          "class": "Context",
+          "bytes_per_holder": 336.00688,
+          "instances_per_holder": 7.00015
+        },
+        {
+          "class": "_Closure",
+          "bytes_per_holder": 336.00624,
+          "instances_per_holder": 7.00013
+        },
+        {
+          "class": "_StackTrace",
+          "bytes_per_holder": 144.00096,
+          "instances_per_holder": 3.00002
+        },
+        {
+          "class": "_BroadcastSubscription",
+          "bytes_per_holder": 112.0,
+          "instances_per_holder": 1.0
+        },
+        {
+          "class": "LazyTrace",
+          "bytes_per_holder": 96.00064,
+          "instances_per_holder": 3.00002
+        },
+        {
+          "class": "_Node",
+          "bytes_per_holder": 96.00064,
+          "instances_per_holder": 3.00002
+        }
+      ]
+    }
+  },
+  "ops": {
+    "Lucia": {
+      "create_ns_per_holder": 9.7,
+      "change_one_ns": 9.5,
+      "change_one_alone_ns": 9.9,
+      "change_all_ns_per_holder": 11.6,
+      "dispose_ns_per_holder": 8.6,
+      "runs": [
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 11.2,
+          "change_one_ns": 10.9,
+          "change_one_alone_ns": 10.8,
+          "change_all_ns_per_holder": 13.0,
+          "dispose_ns_per_holder": 9.6
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 9.1,
+          "change_one_ns": 9.3,
+          "change_one_alone_ns": 9.3,
+          "change_all_ns_per_holder": 11.1,
+          "dispose_ns_per_holder": 8.2
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 9.7,
+          "change_one_ns": 9.5,
+          "change_one_alone_ns": 9.9,
+          "change_all_ns_per_holder": 11.6,
+          "dispose_ns_per_holder": 8.6
+        }
+      ]
+    },
+    "Riverpod": {
+      "create_ns_per_holder": 13562.5,
+      "change_one_ns": 3496.0,
+      "change_one_alone_ns": 4319.3,
+      "change_all_ns_per_holder": 4126.9,
+      "dispose_ns_per_holder": 2272.4,
+      "runs": [
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 13573.6,
+          "change_one_ns": 3496.0,
+          "change_one_alone_ns": 4319.3,
+          "change_all_ns_per_holder": 4043.7,
+          "dispose_ns_per_holder": 2060.9
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 13484.0,
+          "change_one_ns": 3371.2,
+          "change_one_alone_ns": 3685.4,
+          "change_all_ns_per_holder": 4458.0,
+          "dispose_ns_per_holder": 2272.4
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 13562.5,
+          "change_one_ns": 3549.3,
+          "change_one_alone_ns": 4352.7,
+          "change_all_ns_per_holder": 4126.9,
+          "dispose_ns_per_holder": 2363.9
+        }
+      ]
+    },
+    "BLoC": {
+      "create_ns_per_holder": 5471.1,
+      "change_one_ns": 2932.1,
+      "change_one_alone_ns": 2810.3,
+      "change_all_ns_per_holder": 4463.3,
+      "dispose_ns_per_holder": 14329.6,
+      "runs": [
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 5496.7,
+          "change_one_ns": 2932.1,
+          "change_one_alone_ns": 2781.6,
+          "change_all_ns_per_holder": 4463.3,
+          "dispose_ns_per_holder": 14329.6
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 5451.4,
+          "change_one_ns": 2992.0,
+          "change_one_alone_ns": 2835.1,
+          "change_all_ns_per_holder": 4509.1,
+          "dispose_ns_per_holder": 14112.0
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 5471.1,
+          "change_one_ns": 2912.3,
+          "change_one_alone_ns": 2810.3,
+          "change_all_ns_per_holder": 4456.1,
+          "dispose_ns_per_holder": 14592.7
+        }
+      ]
+    },
+    "GetX": {
+      "create_ns_per_holder": 68.0,
+      "change_one_ns": 16.3,
+      "change_one_alone_ns": 16.5,
+      "change_all_ns_per_holder": 29.5,
+      "dispose_ns_per_holder": 2483.1,
+      "runs": [
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 160.9,
+          "change_one_ns": 16.3,
+          "change_one_alone_ns": 15.8,
+          "change_all_ns_per_holder": 31.1,
+          "dispose_ns_per_holder": 2307.1
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 66.4,
+          "change_one_ns": 16.7,
+          "change_one_alone_ns": 16.5,
+          "change_all_ns_per_holder": 27.0,
+          "dispose_ns_per_holder": 2570.4
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 68.0,
+          "change_one_ns": 16.1,
+          "change_one_alone_ns": 18.9,
+          "change_all_ns_per_holder": 29.5,
+          "dispose_ns_per_holder": 2483.1
+        }
+      ]
+    },
+    "Provider": {
+      "create_ns_per_holder": 16.4,
+      "change_one_ns": 15.6,
+      "change_one_alone_ns": 15.2,
+      "change_all_ns_per_holder": 16.0,
+      "dispose_ns_per_holder": 14.7,
+      "runs": [
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 16.4,
+          "change_one_ns": 14.7,
+          "change_one_alone_ns": 15.2,
+          "change_all_ns_per_holder": 15.8,
+          "dispose_ns_per_holder": 14.7
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 16.4,
+          "change_one_ns": 16.0,
+          "change_one_alone_ns": 16.3,
+          "change_all_ns_per_holder": 16.3,
+          "dispose_ns_per_holder": 16.5
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 15.7,
+          "change_one_ns": 15.6,
+          "change_one_alone_ns": 14.3,
+          "change_all_ns_per_holder": 16.0,
+          "dispose_ns_per_holder": 14.6
+        }
+      ]
+    },
+    "MobX": {
+      "create_ns_per_holder": 347.1,
+      "change_one_ns": 155.7,
+      "change_one_alone_ns": 149.7,
+      "change_all_ns_per_holder": 351.8,
+      "dispose_ns_per_holder": 72.0,
+      "runs": [
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 340.8,
+          "change_one_ns": 164.6,
+          "change_one_alone_ns": 150.5,
+          "change_all_ns_per_holder": 373.4,
+          "dispose_ns_per_holder": 72.0
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 453.0,
+          "change_one_ns": 150.4,
+          "change_one_alone_ns": 149.7,
+          "change_all_ns_per_holder": 293.2,
+          "dispose_ns_per_holder": 101.2
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 347.1,
+          "change_one_ns": 155.7,
+          "change_one_alone_ns": 147.7,
+          "change_all_ns_per_holder": 351.8,
+          "dispose_ns_per_holder": 56.6
+        }
+      ]
+    },
+    "signals": {
+      "create_ns_per_holder": 5792.7,
+      "change_one_ns": 222.0,
+      "change_one_alone_ns": 236.7,
+      "change_all_ns_per_holder": 262.8,
+      "dispose_ns_per_holder": 24429.8,
+      "runs": [
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 5792.7,
+          "change_one_ns": 222.0,
+          "change_one_alone_ns": 240.9,
+          "change_all_ns_per_holder": 262.8,
+          "dispose_ns_per_holder": 24393.3
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 6092.0,
+          "change_one_ns": 227.3,
+          "change_one_alone_ns": 236.7,
+          "change_all_ns_per_holder": 270.3,
+          "dispose_ns_per_holder": 25741.3
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 5790.0,
+          "change_one_ns": 221.0,
+          "change_one_alone_ns": 224.1,
+          "change_all_ns_per_holder": 262.4,
+          "dispose_ns_per_holder": 24429.8
+        }
+      ]
+    },
+    "Redux": {
+      "create_ns_per_holder": 5953.7,
+      "change_one_ns": 43.9,
+      "change_one_alone_ns": 45.1,
+      "change_all_ns_per_holder": 126.4,
+      "dispose_ns_per_holder": 10148.8,
+      "runs": [
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 5946.6,
+          "change_one_ns": 43.9,
+          "change_one_alone_ns": 45.1,
+          "change_all_ns_per_holder": 173.5,
+          "dispose_ns_per_holder": 10148.8
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 5953.7,
+          "change_one_ns": 44.3,
+          "change_one_alone_ns": 45.8,
+          "change_all_ns_per_holder": 120.5,
+          "dispose_ns_per_holder": 10414.5
+        },
+        {
+          "holders": 10000,
+          "create_ns_per_holder": 5973.8,
+          "change_one_ns": 40.2,
+          "change_one_alone_ns": 44.8,
+          "change_all_ns_per_holder": 126.4,
+          "dispose_ns_per_holder": 9898.4
+        }
+      ]
+    }
+  }
+}

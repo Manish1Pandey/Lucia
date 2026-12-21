@@ -1,0 +1,21 @@
+name: lucia
+description: >-
+  State management in pure Dart: plain store classes, change history,
+  async states, concurrency control and derived values. No code generation.
+version: 0.8.0
+homepage: https://github.com/Manish1Pandey/Lucia
+repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia
+issue_tracker: https://github.com/Manish1Pandey/Lucia/issues
+
+topics:
+  - state-management
+  - state
+  - reactive-programming
+  - async
+
+environment:
+  sdk: ^3.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

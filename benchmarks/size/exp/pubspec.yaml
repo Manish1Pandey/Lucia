@@ -1,0 +1,4 @@
+name: lucia_size_exp
+publish_to: none
+environment:
+  sdk: ^3.8.0

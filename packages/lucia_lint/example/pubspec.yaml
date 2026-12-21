@@ -1,0 +1,10 @@
+name: lucia_lint_example
+description: "Example for lucia_lint: a Lucia store written to pass every rule."
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  lucia:
+    path: ../../lucia

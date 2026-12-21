@@ -1,0 +1,21 @@
+name: row7_bench
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lucia:
+    path: ../flutter_lucia
+  flutter_riverpod: 3.5.0
+  flutter_bloc: 9.1.4
+  get: 4.7.3
+  mobx: ^2.8.1
+  signals_flutter: ^7.1.0
+  redux: ^5.0.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+dependency_overrides:
+  lucia:
+    path: ../lucia

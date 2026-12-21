@@ -1,0 +1,1938 @@
+--- a/SPEC.md
++++ b/SPEC.md
+@@ -243,6 +243,7 @@
+ - **FR-32 Transition log and time travel.** Opt-in `Lucia.log = TransitionLog(limit: 500)`: ring buffer of transitions, `toJson()` export, `jumpTo(i)` restores every store to that point (debug only), `resume()` returns to live.
+   *Accept:* 3 changes on 2 stores, jumpTo(1) shows the states after change 1 in all stores, resume restores the latest.
+ - **FR-33 DevTools panel.** Extension under `extension/devtools/`: list of live stores with their state, transition timeline with method names and diffs, time-travel slider (uses FR-32). Lucia talks to it through `dart:developer` service extensions; no runtime cost when DevTools is closed.
++  *As built:* stores keep no registry (no memory per store): the panel finds them on the heap through the VM service (`getInstancesAsList` of `_StoreCore`, then `invoke` of its static `devToolsStores`), so stores made before DevTools connected are listed; works in debug and profile builds. Web apps (DWDS cannot list instances) use `ext.lucia.track`, which keeps weak references only to stores made after the panel asked. Stores take an optional `label`, shown in the panel; a `Cell` changed from app code is named `set` / `update`.
+   *Accept:* panel shows a store, its transitions, and jumping moves the running app's state.
+ - **FR-34 Test helper parity.** `storeTest(seed:, skip:, wait:)`, plus `fakeStore<T>(states)` for widget tests that need a store emitting fixed states.
+   *As built:* the fake is `whenStates(store, states, {interval})`: it drives a real store of the app's own type through fixed states (BLoC's `whenListen` idea) instead of a separate fake class, so widgets keep reading the type they expect.
+--- a/doc/guide.md
++++ b/doc/guide.md
+@@ -772,6 +772,28 @@
+ live** returns. Nothing runs until the panel is opened, and the tab is not
+ part of release builds.
+ 
++Stores hold nothing for DevTools: the panel finds them on the app's heap
++through the VM service, so stores made before DevTools connected are
++listed too. (Web apps are the exception: their VM service cannot list
++objects, so the panel shows the stores made since it connected.) A cell
++changed from app code shows up as `set` or `update`.
++
++Give a store a `label` to name it in the panel instead of its type, handy
++when several stores share one (two `Cell<int>`s):
++
++```dart
++import 'package:lucia/lucia.dart';
++
++final count = Cell(0, label: 'count');
++final ids = ListCell<int>()..label = 'ids';
++
++class CartStore extends Store<List<String>> {
++  CartStore() : super(const [], label: 'cart');
++}
++```
++
++A store without a label holds nothing for it.
++
+ ## 9. Testing
+ 
+ Stores are plain classes, so tests need no widgets. `storeTest` builds a
+--- a/packages/lucia/CHANGELOG.md
++++ b/packages/lucia/CHANGELOG.md
+@@ -22,6 +22,11 @@
+   outside `action(...)`.
+ - `AsyncCell<T>`: async data without writing a store class.
+ - `RetryPolicy(when: ...)`: retry only the failures it accepts.
++- DevTools costs no memory per store: the panel finds stores on the heap
++  through the VM service (stores made before it connected included)
++  instead of the app keeping a weak reference to each store. Stores take an
++  optional `label`, shown in the panel. A `Cell` changed from app code is
++  logged as `set` / `update` instead of `<unknown>`.
+ 
+ Included from earlier versions:
+ 
+--- a/packages/lucia/lib/src/core/async.dart
++++ b/packages/lucia/lib/src/core/async.dart
+@@ -146,11 +146,13 @@
+ /// }
+ /// ```
+ abstract class AsyncStore<T> extends Store<Async<T>> {
+-  /// Starts in [AsyncLoading].
+-  AsyncStore() : super(AsyncLoading<T>());
++  /// Starts in [AsyncLoading]; [label] names the store in DevTools (see
++  /// [label]).
++  AsyncStore({String? label}) : super(AsyncLoading<T>(), label: label);
+ 
+   /// Starts with [value] already loaded.
+-  AsyncStore.data(T value) : super(AsyncData<T>(value));
++  AsyncStore.data(T value, {String? label})
++    : super(AsyncData<T>(value), label: label);
+ 
+   int _loadToken = 0;
+ 
+@@ -223,11 +225,12 @@
+ /// Button('Retry', onTap: results.reload);
+ /// ```
+ final class AsyncCell<T> extends AsyncStore<T> {
+-  /// Starts in [AsyncLoading].
+-  AsyncCell();
++  /// Starts in [AsyncLoading]; [label] names the cell in DevTools (see
++  /// [label]).
++  AsyncCell({super.label});
+ 
+   /// Starts with [value] already loaded.
+-  AsyncCell.data(super.value) : super.data();
++  AsyncCell.data(super.value, {super.label}) : super.data();
+ 
+   FutureOr<T> Function()? _lastFetch;
+   RetryPolicy? _lastRetry;
+--- a/packages/lucia/lib/src/core/devtools.dart
++++ b/packages/lucia/lib/src/core/devtools.dart
+@@ -3,30 +3,59 @@
+ // DevTools support (FR-33): service extensions the Lucia DevTools panel
+ // calls. Debug and profile builds only; nothing is registered in release
+ // builds. Nothing is sent until the panel asks.
++//
++// Stores keep no registry: a store costs no memory for DevTools. The panel
++// finds live stores on the heap through the VM service (`getInstancesAsList`
++// for `_StoreCore`, subclasses included), so stores made before DevTools
++// connected are listed too, and reads them by invoking
++// `_StoreCore.devToolsStores` on that list (`_devToolsStoresJson`).
++//
++// A VM service that cannot list instances (web apps, served by DWDS) asks
++// for `ext.lucia.track` instead: from that call on, and only then, new
++// stores are kept as weak references so the panel can list them.
+ 
+ const bool _isProduct = bool.fromEnvironment('dart.vm.product');
+ 
+-final List<WeakReference<_StoreCore<Object?>>> _liveStores = [];
+-int _sinceCleanup = 0;
++/// Whether a new store must call [_devToolsOnCreate]: until the extensions
++/// are registered (by the first store), and while DevTools tracks stores.
++/// Read once per store creation; a plain store holds nothing for DevTools.
++bool _devToolsHook = true;
++
+ bool _extensionsRegistered = false;
+ TransitionLog? _postingLog;
+ 
+-void _trackStore(_StoreCore<Object?> store) {
+-  if (_isProduct) return;
+-  _liveStores.add(WeakReference(store));
+-  if (++_sinceCleanup >= 256) {
+-    _sinceCleanup = 0;
+-    _liveStores.removeWhere((ref) {
+-      final store = ref.target;
+-      return store == null || store._disposed;
+-    });
+-  }
++/// Stores made since DevTools asked for tracking (`ext.lucia.track`), for
++/// VM services that cannot list instances. Null until then.
++List<WeakReference<_StoreCore<Object?>>>? _trackedStores;
++int _sinceCleanup = 0;
++
++/// Store labels (`_StoreCore.label`): only stores given a label have an
++/// entry.
++final Expando<String> _labels = Expando('lucia.label');
++
++@pragma('vm:never-inline')
++void _devToolsOnCreate(_StoreCore<Object?> store) {
+   if (!_extensionsRegistered) {
+     _extensionsRegistered = true;
+     _registerExtensions();
+   }
++  final tracked = _trackedStores;
++  if (tracked != null) {
++    tracked.add(WeakReference(store));
++    if (++_sinceCleanup >= 256) {
++      _sinceCleanup = 0;
++      _pruneTracked(tracked);
++    }
++  }
++  _devToolsHook = tracked != null;
+ }
+ 
++void _pruneTracked(List<WeakReference<_StoreCore<Object?>>> tracked) =>
++    tracked.removeWhere((ref) {
++      final store = ref.target;
++      return store == null || store._disposed;
++    });
++
+ void _registerExtensions() {
+   void register(
+     String name,
+@@ -46,7 +75,12 @@
+     });
+   }
+ 
+-  register('stores', (_) => _storesJson());
++  register('track', (_) {
++    final tracked = _trackedStores ??= [];
++    _devToolsHook = true;
++    _pruneTracked(tracked);
++    return _storesJson([for (final ref in tracked) ref.target]);
++  });
+   register('log', (_) => _logJson());
+   register('enable', (_) {
+     final log = Lucia.log ??= TransitionLog();
+@@ -81,17 +115,41 @@
+   });
+ }
+ 
+-Map<String, Object?> _storesJson() => {
+-  'stores': [
+-    for (final ref in _liveStores)
+-      if (ref.target case final _StoreCore<Object?> store when !store._disposed)
++/// [_StoreCore.devToolsStores]: the live stores among [instances] as JSON
++/// text.
++String _devToolsStoresJson(List<Object?> instances) =>
++    jsonEncode(_storesJson(instances));
++
++/// The live stores among [instances], each with its `id` (the one log
++/// entries carry as `storeId`), `type`, `state` and, when it has one,
++/// `label`. Sorted by type, then label, then id: instances found on the
++/// heap come in no particular order.
++Map<String, Object?> _storesJson(Iterable<Object?> instances) {
++  final stores = [
++    for (final object in instances)
++      if (object case final _StoreCore<Object?> store when !store._disposed)
++        store,
++  ];
++  final types = {for (final store in stores) store: '${store.runtimeType}'};
++  stores.sort((a, b) {
++    final byType = types[a]!.compareTo(types[b]!);
++    if (byType != 0) return byType;
++    final byLabel = (a.label ?? '').compareTo(b.label ?? '');
++    if (byLabel != 0) return byLabel;
++    return identityHashCode(a).compareTo(identityHashCode(b));
++  });
++  return {
++    'stores': [
++      for (final store in stores)
+         {
+           'id': identityHashCode(store),
+-          'type': store.runtimeType.toString(),
++          'type': types[store],
++          'label': ?store.label,
+           'state': _jsonValue(store, store.peek),
+         },
+-  ],
+-};
++    ],
++  };
++}
+ 
+ Map<String, Object?> _logJson() {
+   final log = Lucia.log;
+--- a/packages/lucia/lib/src/core/extras.dart
++++ b/packages/lucia/lib/src/core/extras.dart
+@@ -7,18 +7,22 @@
+ /// count.set(count.state + 1);
+ /// ```
+ final class Cell<T> extends Store<T> {
+-  /// Creates a cell holding [initial].
+-  Cell(super.initial);
+-
+-  /// Replaces the value. Public, unlike [Store.set] (FR-31).
++  /// Creates a cell holding [initial]; [label] names it in DevTools (see
++  /// [label]).
++  Cell(super.initial, {super.label});
++
++  /// Replaces the value. Public, unlike [Store.set] (FR-31). A change
++  /// made outside any store method (app code, a test) is reported with
++  /// the method name `set`.
+   @override
+   @pragma('vm:prefer-inline')
+-  void set(T value) => super.set(value);
++  void set(T value) => _set(value, null, 'set');
+ 
+   /// Replaces the value with `change(value)`. Public, unlike
+-  /// [Store.update] (FR-31).
++  /// [Store.update] (FR-31). Made outside any store method, the change is
++  /// reported with the method name `update`.
+   @override
+-  void update(T Function(T state) change) => super.update(change);
++  void update(T Function(T state) change) => _updateCell(change);
+ 
+   /// The value: reading subscribes like [state], writing is [set]
+   /// (FR-38), so `count.value++` works.
+@@ -49,8 +53,8 @@
+ final class Mutation<T> extends Store<Async<T>?> {
+   /// Creates an idle mutation. With [event], each run sends the analytics
+   /// events `<event>_started`, `<event>_done` and `<event>_failed` (with
+-  /// the error type) (FR-47).
+-  Mutation({this.event}) : super(null);
++  /// the error type) (FR-47). [label] names it in DevTools (see [label]).
++  Mutation({this.event, super.label}) : super(null);
+ 
+   /// The analytics event name, or null for none.
+   final String? event;
+--- a/packages/lucia/lib/src/core/naming.dart
++++ b/packages/lucia/lib/src/core/naming.dart
+@@ -126,7 +126,7 @@
+   '_isEmpty', '_jsonSafe', '_jsonValue', '_logJson', '_noop', //
+   '_postChanged', '_postFrom', '_refreshSlowSet', '_registerExtensions', //
+   '_serviceError', '_serviceTransition', '_settled', '_storesJson', //
+-  '_trackStore', '_untracked', '_unwindTo', '_updateReporting', 'batch', //
++  '_untracked', '_unwindTo', '_updateReporting', 'batch', //
+   'debugListenerCount', 'debugReplaceState', 'inCancelledRun', //
+   'isLuciaStore', 'markStoreReady', 'onRunCancel', //
+   'setStoreRefScopedLookup', '_callerNameIn', '_vmMethod', '_methodOf', //
+@@ -136,6 +136,7 @@
+   '_reportActionError', '_markReported', '_wasReported', '_isDisposed', //
+   'storeRefFamilyCreate', '_expandable', 'debugReassembleDerived', '_brief', //
+   '_typedMethod', '_wasmMethod', '_bareMethod', '_afterAsyncBody', //
++  '_devToolsOnCreate', '_pruneTracked', '_devToolsStoresJson', //
+ };
+ 
+ /// Members an app's store inherits from `_Base`, `_StoreCore` and `Store`
+@@ -148,7 +149,7 @@
+   '_notifyNow', '_notifyUnbatched', '_onChanged', '_onFirstListener', //
+   '_onNoListeners', '_prepare', '_read', '_removeObserver', //
+   '_replaceForTest', '_report', '_reportError', '_restart', '_select', //
+-  '_crumb', //
++  '_crumb', '_updateCell', 'devToolsStores', //
+   '_set', '_setSlow', '_start', '_travelTo', '_unwatched', 'action', //
+   'addListener', 'debounced', 'droppable', 'effect', 'once', //
+   'removeListener', 'restartable', 'select', 'sequential', 'set', //
+--- a/packages/lucia/lib/src/core/store.dart
++++ b/packages/lucia/lib/src/core/store.dart
+@@ -85,19 +85,39 @@
+ /// Everything a store has except `update`: shared by [Store] and
+ /// [MapCell], whose `update` is `Map.update` (FR-73).
+ abstract class _StoreCore<T> extends _Base<T> {
+-  /// Creates a store holding [initial].
+-  _StoreCore(T initial) : _value = initial {
++  /// Creates a store holding [initial], named [label] in DevTools.
++  _StoreCore(T initial, {String? label}) : _value = initial {
+     // A store mixes in Persist / Undo for its own T, so the raw type
+     // checks are exact and cheaper than `is Persist<T>`.
+     if (this is Persist) _flags |= _persistFlag;
+     if (this is Undo) _flags |= _undoFlag;
+-    if (!_isProduct) _trackStore(this);
++    if (label != null) _labels[this] = label;
++    if (!_isProduct && _devToolsHook) _devToolsOnCreate(this);
+     if (!_servicesReady) _updateReporting();
+     if (_observing) _guardObserver((o) => o.onCreate(this));
+   }
+ 
+   T _value;
+ 
++  /// A name for this store in the Lucia DevTools panel, shown instead of
++  /// its type; null for none. Useful when several stores share a type
++  /// (two `Cell<int>`s). Give it in the constructor (`Cell(0, label:
++  /// 'count')`, `super(0, label: 'cart')`) or set it later (`ListCell<int>()
++  /// ..label = 'ids'`); a store class may also override this getter. Kept
++  /// outside the store: a store without a label holds nothing for it.
++  String? get label => _labels[this];
++  set label(String? value) => _labels[this] = value;
++
++  /// The live stores among [instances], as JSON text, for the Lucia
++  /// DevTools panel (FR-33). Not for app code: the panel finds every
++  /// store on the heap through the VM service (`getInstancesAsList`) and
++  /// calls this through the VM service `invoke` RPC, so stores need no
++  /// registry and cost no memory for DevTools. Kept in debug and profile
++  /// AOT builds for `invoke`; tree-shaken from release builds.
++  @pragma('vm:entry-point', !_isProduct)
++  static String devToolsStores(List<Object?> instances) =>
++      _devToolsStoresJson(instances);
++
+   /// Task bookkeeping, owned effects and the cached logger: created on
+   /// first use, so a plain store carries one null field for them.
+   _StoreExtras? _extras;
+@@ -351,11 +371,14 @@
+ 
+   // Inlined into callers: rare work (cancelled runs, hooks, observer) is
+   // kept in separate functions so the common path stays small.
++  //
++  // [fallback] names the change when nothing else does (no action, no
++  // given name, no store method on the stack, no task): `set` / `update`
++  // for a [Cell] changed from app code.
+   @pragma('vm:prefer-inline')
+-  @pragma('vm:prefer-inline')
+-  void _set(T value, String? name) {
++  void _set(T value, String? name, [String fallback = '<unknown>']) {
+     if (_slowSet || _flags != 0) {
+-      _setSlow(value, name);
++      _setSlow(value, name, fallback);
+       return;
+     }
+     final previous = _value;
+@@ -372,7 +395,7 @@
+   }
+ 
+   @pragma('vm:never-inline')
+-  void _setSlow(T value, String? name) {
++  void _setSlow(T value, String? name, [String fallback = '<unknown>']) {
+     if (_disposed) return;
+     if (_cancelledLive > 0 && _inCancelledRun()) return;
+     if (_traveling) return;
+@@ -385,9 +408,9 @@
+     _clock.now++;
+     if (_flags & (_persistFlag | _undoFlag) != 0) _onChanged(previous, value);
+     if (_reporting) {
+-      _report(previous, value, name);
++      _report(previous, value, name, fallback);
+     } else if (_crumbing) {
+-      _crumb(name);
++      _crumb(name, fallback);
+     }
+     _notify();
+   }
+@@ -426,11 +449,16 @@
+   /// Reports a change with its states: a [Transition] for observers and
+   /// the log (only when one is set), a `trace` line (only when written).
+   @pragma('vm:never-inline')
+-  void _report(T previous, T next, String? name) {
++  void _report(
++    T previous,
++    T next,
++    String? name, [
++    String fallback = '<unknown>',
++  ]) {
+     final action = Zone.current[_actionKey];
+     final method = action is _Action
+         ? action.name
+-        : _methodName(name, Zone.current[_runKey]);
++        : _methodName(name, Zone.current[_runKey], fallback);
+     if (_transitions) {
+       final transition = Transition<T>(
+         store: this,
+@@ -455,13 +483,13 @@
+   /// Keeps a change filtered out of the log as a crash breadcrumb: its
+   /// name only, no states, no text (FR-48).
+   @pragma('vm:never-inline')
+-  void _crumb(String? name) {
++  void _crumb(String? name, [String fallback = '<unknown>']) {
+     final action = Zone.current[_actionKey];
+     _serviceCrumb(
+       this,
+       action is _Action
+           ? action.name
+-          : _methodName(name, Zone.current[_runKey]),
++          : _methodName(name, Zone.current[_runKey], fallback),
+     );
+   }
+ 
+@@ -490,17 +518,26 @@
+     _notify();
+   }
+ 
+-  String _methodName(String? given, Object? run) {
++  String _methodName(
++    String? given,
++    Object? run, [
++    String fallback = '<unknown>',
++  ]) {
+     if (given != null) return given;
+     if (!Lucia.captureMethodNames) return '<off>';
+-    return _callerName(this) ?? (run is _Run ? run.name : null) ?? '<unknown>';
++    return _callerName(this) ?? (run is _Run ? run.name : null) ?? fallback;
+   }
+ 
+-  void _reportError(Object error, StackTrace stackTrace, String? name) {
++  void _reportError(
++    Object error,
++    StackTrace stackTrace,
++    String? name, [
++    String fallback = '<unknown>',
++  ]) {
+     final action = Zone.current[_actionKey];
+     final method = action is _Action
+         ? action.name
+-        : _methodName(name, Zone.current[_runKey]);
++        : _methodName(name, Zone.current[_runKey], fallback);
+     _markReported(error);
+     _guardObserver(
+       (observer) => observer.onError(this, method, error, stackTrace),
+@@ -567,8 +604,9 @@
+ /// only from the store's own methods. For a value anyone may set, use
+ /// [Cell].
+ abstract class Store<T> extends _StoreCore<T> {
+-  /// Creates a store holding [initial].
+-  Store(super.initial);
++  /// Creates a store holding [initial]; [label] names it in DevTools (see
++  /// [label]).
++  Store(super.initial, {super.label});
+ 
+   /// Replaces the state with `change(state)`. If [change] throws, the error
+   /// is reported to the observer and rethrown; the state is unchanged (FR-04).
+@@ -584,4 +622,17 @@
+     }
+     set(next);
+   }
++
++  /// [update] for [Cell]: unnamed changes are reported as `update`.
++  void _updateCell(T Function(T state) change) {
++    _prepare();
++    final T next;
++    try {
++      next = change(_value);
++    } catch (error, stackTrace) {
++      _reportError(error, stackTrace, null, 'update');
++      rethrow;
++    }
++    _set(next, null, 'update');
++  }
+ }
+--- a/packages/lucia/test/devtools_label_test.dart
++++ b/packages/lucia/test/devtools_label_test.dart
+@@ -0,0 +1,121 @@
++// FR-33: store labels (shown in DevTools) and the method names a Cell
++// changed from app code is reported with.
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
++
++import 'support.dart';
++
++class CartStore extends Store<List<String>> {
++  CartStore() : super(const [], label: 'cart');
++  void add(String item) => set([...state, item]);
++}
++
++class PlainStore extends Store<int> {
++  PlainStore() : super(0);
++}
++
++class NamedStore extends Store<int> {
++  NamedStore() : super(0);
++
++  @override
++  String? get label => 'named';
++}
++
++/// A store whose method changes a cell: the method's name wins.
++class FormStore extends Store<int> {
++  FormStore(this.field) : super(0);
++  final Cell<String> field;
++  void clear() => field.set('');
++}
++
++void main() {
++  late RecordingObserver observer;
++
++  setUp(() => Lucia.observer = observer = RecordingObserver());
++  tearDown(() => Lucia.observer = null);
++
++  group('label', () {
++    test('null unless given', () {
++      expect(PlainStore().label, isNull);
++      expect(Cell(0).label, isNull);
++    });
++
++    test('given in the constructor: Store, Cell, async stores, Mutation', () {
++      expect(CartStore().label, 'cart');
++      expect(Cell(0, label: 'count').label, 'count');
++      expect(AsyncCell<int>(label: 'user').label, 'user');
++      expect(AsyncCell<int>.data(1, label: 'data').label, 'data');
++      expect(Mutation<int>(label: 'pay').label, 'pay');
++    });
++
++    test('set later, changed and cleared; collection cells too', () {
++      final ids = ListCell<int>()..label = 'ids';
++      final tags = SetCell<String>()..label = 'tags';
++      final prices = MapCell<String, int>()..label = 'prices';
++      expect([ids.label, tags.label, prices.label], ['ids', 'tags', 'prices']);
++      ids.label = 'other';
++      expect(ids.label, 'other');
++      ids.label = null;
++      expect(ids.label, isNull);
++    });
++
++    test('a store class may override the getter', () {
++      expect(NamedStore().label, 'named');
++    });
++
++    test('a label is per store, not per type', () {
++      final a = Cell(0, label: 'a');
++      final b = Cell(0, label: 'b');
++      final c = Cell(0);
++      expect([a.label, b.label, c.label], ['a', 'b', null]);
++    });
++  });
++
++  group('Cell changed from app code', () {
++    test('set and value= are reported as set, update as update', () {
++      final count = Cell(1);
++      count.set(2);
++      count.value = 3;
++      count.value++;
++      count.update((v) => v * 10);
++      expect(observer.methods, ['set', 'set', 'set', 'update']);
++      expect(count.state, 40);
++    });
++
++    test('a store method changing the cell is reported under its name', () {
++      final field = Cell('x');
++      FormStore(field).clear();
++      expect(observer.methods, ['clear']);
++    });
++
++    test('an action name wins', () {
++      final count = Cell(0);
++      Lucia.action('reset', () => count.set(5));
++      expect(observer.methods, ['reset']);
++    });
++
++    test('an error in update is reported as update', () {
++      final count = Cell(0);
++      expect(
++        () => count.update((_) => throw StateError('boom')),
++        throwsStateError,
++      );
++      expect(observer.errors.single.$1, 'update');
++    });
++
++    test('names off: <off>, as for every store', () {
++      final saved = Lucia.captureMethodNames;
++      addTearDown(() => Lucia.captureMethodNames = saved);
++      Lucia.captureMethodNames = false;
++      Cell(0).set(1);
++      expect(observer.methods, ['<off>']);
++    });
++
++    test('a plain store changed from outside any method stays <unknown>', () {
++      final cart = CartStore();
++      // ignore: lucia_protected_member, invalid_use_of_protected_member
++      cart.set(['x']);
++      expect(observer.methods, ['<unknown>']);
++    });
++  });
++}
+--- a/packages/lucia/test/fixtures/devtools_app.dart
++++ b/packages/lucia/test/fixtures/devtools_app.dart
+@@ -1,5 +1,7 @@
+-// A tiny app for fr33_devtools_test.dart: makes two stores, changes them,
+-// then waits (with the VM service on) until stdin closes.
++// A tiny app for fr33_devtools_test.dart: makes stores, changes them, then
++// waits (with the VM service on) until stdin closes. Every store here is
++// made before the test connects to the VM service, unless a command makes
++// it later.
+ import 'dart:io';
+ 
+ import 'package:lucia/lucia.dart';
+@@ -14,14 +16,21 @@
+ }
+ 
+ class NameStore extends Store<String> {
+-  NameStore() : super('ana');
++  NameStore() : super('ana', label: 'name');
+   void rename(String value) => set(value);
+ }
+ 
++class LateStore extends Store<int> {
++  LateStore() : super(1);
++}
++
+ Future<void> main() async {
+   final counter = CounterStore();
+   final name = NameStore();
++  final count = Cell(5, label: 'count');
++  final ids = ListCell<int>([1])..label = 'ids';
+   TempStore? temp;
++  final kept = <Object>[];
+   stdout.writeln('READY');
+   await for (final line in stdin.transform(const SystemEncoding().decoder)) {
+     for (final command in line.trim().split(RegExp(r'\s+'))) {
+@@ -29,8 +38,18 @@
+       if (command == 'rename') name.rename('bo');
+       if (command == 'temp') temp = TempStore();
+       if (command == 'dispose-temp') temp?.dispose();
+-      if (command == 'print')
+-        stdout.writeln('STATE ${counter.state} ${name.state}');
++      if (command == 'late') kept.add(LateStore());
++      if (command == 'cell-set') count.set(count.state + 1);
++      if (command == 'cell-value') count.value++;
++      if (command == 'cell-update') count.update((v) => v * 2);
++      if (command == 'many') {
++        for (var i = 0; i < 1000; i++) {
++          kept.add(Cell(i));
++        }
++      }
++      if (command == 'print') {
++        stdout.writeln('STATE ${counter.state} ${name.state} ${ids.length}');
++      }
+     }
+   }
+ }
+--- a/packages/lucia/test/fr33_devtools_test.dart
++++ b/packages/lucia/test/fr33_devtools_test.dart
+@@ -1,5 +1,7 @@
+-// FR-33: the service extensions the DevTools panel uses, called over a real
+-// VM service connection, as DevTools does.
++// FR-33: what the DevTools panel uses, over a real VM service connection,
++// as the panel does: stores found on the heap (`getInstancesAsList`, then
++// `invoke`; the app keeps no store registry) and the `ext.lucia.*` service
++// extensions.
+ @TestOn('vm')
+ library;
+ 
+@@ -15,10 +17,22 @@
+   late Process app;
+   late Uri service;
+   String? isolateId;
++  // Every line the app printed, read in order: a line printed before
++  // anyone waits for it (READY right after the VM service line) is kept.
++  final seen = <String>[];
++  var read = 0;
+   final lines = StreamController<String>.broadcast();
+ 
+-  Future<String> nextLine(bool Function(String) match) =>
+-      lines.stream.firstWhere(match).timeout(const Duration(seconds: 30));
++  Future<String> nextLine(bool Function(String) match) async {
++    final deadline = DateTime.now().add(const Duration(seconds: 30));
++    while (true) {
++      while (read < seen.length) {
++        final line = seen[read++];
++        if (match(line)) return line;
++      }
++      await lines.stream.first.timeout(deadline.difference(DateTime.now()));
++    }
++  }
+ 
+   Future<Map<String, dynamic>> call(
+     String method, [
+@@ -49,10 +63,12 @@
+       '--disable-service-auth-codes',
+       'test/fixtures/devtools_app.dart',
+     ]);
+-    app.stdout
+-        .transform(utf8.decoder)
+-        .transform(const LineSplitter())
+-        .listen(lines.add);
++    app.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((
++      line,
++    ) {
++      seen.add(line);
++      lines.add(line);
++    });
+     app.stderr.transform(utf8.decoder).listen(stderr.write);
+     final listening = await nextLine((l) => l.contains('listening on'));
+     service = Uri.parse(RegExp(r'http://\S+').firstMatch(listening)![0]!);
+@@ -71,25 +87,122 @@
+     return nextLine((l) => l.startsWith('STATE'));
+   }
+ 
+-  test('FR-33 lists live stores with their state', () async {
+-    final stores = (await call('ext.lucia.stores'))['stores'] as List;
+-    final types = stores.map((s) => (s as Map)['type']).toList();
+-    expect(types, containsAll(['CounterStore', 'NameStore']));
++  // JSON-RPC over the VM service WebSocket, for calls with list params.
++  Future<Map<String, dynamic>> rpc(
++    String method,
++    Map<String, Object?> params,
++  ) async {
++    final socket = await WebSocket.connect(
++      service.replace(scheme: 'ws', path: '${service.path}ws').toString(),
++    );
++    try {
++      socket.add(
++        jsonEncode({
++          'jsonrpc': '2.0',
++          'id': '1',
++          'method': method,
++          'params': {'isolateId': isolateId, ...params},
++        }),
++      );
++      final reply = await socket
++          .map((m) => jsonDecode(m as String) as Map<String, dynamic>)
++          .firstWhere((m) => m['id'] == '1')
++          .timeout(const Duration(seconds: 30));
++      if (reply['error'] != null) throw StateError('${reply['error']}');
++      return reply['result'] as Map<String, dynamic>;
++    } finally {
++      await socket.close();
++    }
++  }
++
++  // The stores as the panel finds them: Lucia's store base class on the
++  // heap, then `_StoreCore.devToolsStores` invoked on the instance list.
++  Future<List<Map<String, dynamic>>> heapStores() async {
++    final isolate = await call('getIsolate');
++    final library = (isolate['libraries'] as List)
++        .cast<Map<String, dynamic>>()
++        .firstWhere((l) => l['uri'] == 'package:lucia/src/core.dart');
++    final classes =
++        (await call('getObject', {
++              'objectId': library['id'] as String,
++            }))['classes']
++            as List;
++    final base = classes.cast<Map<String, dynamic>>().firstWhere(
++      (c) => c['name'] == '_StoreCore',
++    );
++    final list = await rpc('getInstancesAsList', {
++      'objectId': base['id'],
++      'includeSubclasses': true,
++      'includeImplementers': false,
++    });
++    var text = await rpc('invoke', {
++      'targetId': base['id'],
++      'selector': 'devToolsStores',
++      'argumentIds': [list['id']],
++      'disableBreakpoints': true,
++    });
++    if (text['valueAsStringIsTruncated'] == true) {
++      text = await call('getObject', {'objectId': text['id'] as String});
++    }
++    final json = jsonDecode(text['valueAsString'] as String) as Map;
++    return (json['stores'] as List).cast<Map<String, dynamic>>();
++  }
++
++  Future<List<Object?>> types() async =>
++      (await heapStores()).map((s) => s['type']).toList();
++
++  test('FR-33 lists every live store found on the heap, made before '
++      'DevTools connected, with its state and label', () async {
++    final stores = await heapStores();
++    expect(stores.map((s) => s['type']), [
++      'Cell<int>',
++      'CounterStore',
++      'ListCell<int>',
++      'NameStore',
++    ]);
++    final byType = {for (final s in stores) s['type']: s};
++    expect(byType['CounterStore']!['state'], 0);
++    expect(byType['CounterStore']!['id'], isA<int>());
++    expect(byType['CounterStore']!.containsKey('label'), isFalse);
++    expect(byType['NameStore']!['state'], 'ana');
++    expect(byType['NameStore']!['label'], 'name');
++    expect(byType['Cell<int>']!['state'], 5);
++    expect(byType['Cell<int>']!['label'], 'count');
++    expect(byType['ListCell<int>']!['state'], [1]);
++    expect(byType['ListCell<int>']!['label'], 'ids');
+   });
+ 
+-  test('FR-33 disposed stores leave the list', () async {
+-    Future<List<Object?>> types() async =>
+-        ((await call('ext.lucia.stores'))['stores'] as List)
+-            .map((s) => (s as Map)['type'])
+-            .toList();
+-    app.stdin.writeln('temp print');
++  test('FR-33 stores made later are listed; disposed stores leave the '
++      'list', () async {
++    app.stdin.writeln('temp late print');
+     await nextLine((l) => l.startsWith('STATE'));
+-    expect(await types(), contains('TempStore'));
++    expect(await types(), containsAll(['TempStore', 'LateStore']));
+     app.stdin.writeln('dispose-temp print');
+     await nextLine((l) => l.startsWith('STATE'));
+     expect(await types(), isNot(contains('TempStore')));
+   });
+ 
++  test('FR-33 a store holds nothing for DevTools: no weak reference per '
++      'store', () async {
++    Future<int> weakRefs() async {
++      final profile = await call('getAllocationProfile', {'gc': 'true'});
++      var count = 0;
++      for (final member
++          in (profile['members'] as List).cast<Map<String, dynamic>>()) {
++        if ((member['class'] as Map)['name'] == '_WeakReference') {
++          count += (member['instancesCurrent'] as num? ?? 0).toInt();
++        }
++      }
++      return count;
++    }
++
++    final before = await weakRefs();
++    app.stdin.writeln('many print');
++    await nextLine((l) => l.startsWith('STATE'));
++    expect(await weakRefs() - before, lessThan(10));
++    expect((await types()).where((t) => t == 'Cell<int>'), hasLength(1001));
++  });
++
+   test(
+     'FR-33 enable starts a log; changes show up with method names',
+     () async {
+@@ -111,10 +224,10 @@
+ 
+   test('FR-33 jumping moves the running app; resume returns live', () async {
+     await call('ext.lucia.jumpTo', {'index': '0'});
+-    expect(await state(), 'STATE 1 ana');
++    expect(await state(), 'STATE 1 ana 1');
+     expect((await call('ext.lucia.log'))['traveling'], isTrue);
+     await call('ext.lucia.resume');
+-    expect(await state(), 'STATE 2 bo');
++    expect(await state(), 'STATE 2 bo 1');
+   });
+ 
+   test(
+@@ -148,7 +261,7 @@
+       app.stdin.writeln('inc');
+       await changed.future.timeout(const Duration(seconds: 10));
+       expect(events.last, {'length': 4, 'dropped': 0, 'traveling': false});
+-      expect(await state(), 'STATE 3 bo');
++      expect(await state(), 'STATE 3 bo 1');
+     },
+   );
+ 
+@@ -157,6 +270,36 @@
+       () => call('ext.lucia.jumpTo', {'index': '99'}),
+       throwsA(isA<StateError>()),
+     );
+-    expect(await state(), 'STATE 3 bo');
++    expect(await state(), 'STATE 3 bo 1');
++  });
++
++  test('FR-33 a Cell changed from app code is logged as set / update, '
++      'not <unknown>', () async {
++    final before = ((await call('ext.lucia.log'))['entries'] as List).length;
++    app.stdin.writeln('cell-set cell-value cell-update print');
++    await nextLine((l) => l.startsWith('STATE'));
++    final entries = ((await call('ext.lucia.log'))['entries'] as List)
++        .cast<Map<String, dynamic>>()
++        .skip(before);
++    expect(entries.map((e) => '${e['store']}.${e['method']}'), [
++      'Cell<int>.set',
++      'Cell<int>.set',
++      'Cell<int>.update',
++    ]);
++    expect(entries.map((e) => e['next']), [6, 7, 14]);
++  });
++
++  test('FR-33 ext.lucia.track (for VM services that cannot list instances, '
++      'such as web) lists only stores made after it was called', () async {
++    expect((await call('ext.lucia.track'))['stores'], isEmpty);
++    app.stdin.writeln('temp print');
++    await nextLine((l) => l.startsWith('STATE'));
++    final stores = ((await call('ext.lucia.track'))['stores'] as List)
++        .cast<Map<String, dynamic>>();
++    expect(stores.map((s) => s['type']), ['TempStore']);
++    expect(stores.single['state'], 7);
++    app.stdin.writeln('dispose-temp print');
++    await nextLine((l) => l.startsWith('STATE'));
++    expect((await call('ext.lucia.track'))['stores'], isEmpty);
+   });
+ }
+--- a/devtools_extension/README.md
++++ b/devtools_extension/README.md
+@@ -3,10 +3,12 @@
+ The **Lucia** tab in Dart DevTools (FR-33). It shows, for the app DevTools is
+ connected to:
+ 
+-- **Stores**: every live Lucia store, its type and its current state. When two
+-  live stores share a type (two `Cell<int>`s) each name gets the store's id, so
+-  they can be told apart. A store label, when `package:lucia` reports one
+-  (`label` in `ext.lucia.stores`), is shown instead.
++- **Stores**: every live Lucia store, its type and its current state,
++  including stores the app made before DevTools connected. When two live
++  stores share a type (two `Cell<int>`s) each name gets the store's id, so
++  they can be told apart. A store's `label` (`Cell(0, label: 'count')`,
++  `super(0, label: 'cart')`, `ListCell<int>()..label = 'ids'`), when it has
++  one, is shown instead.
+ - **Changes**: the change timeline (store, method, previous -> next state,
+   time). Press **Record changes** to start it; older changes beyond the log's
+   limit are counted as dropped.
+@@ -25,10 +27,28 @@
+ 3. The first time, DevTools asks whether to enable the `lucia` extension: allow
+    it. The **Lucia** tab then appears in the DevTools tab bar.
+ 
+-Lucia registers its service extensions (`ext.lucia.stores`, `log`, `enable`,
+-`jumpTo`, `resume`) when the app creates its first store, and never in release
++Lucia registers its service extensions (`ext.lucia.log`, `enable`, `jumpTo`,
++`resume`, `track`) when the app creates its first store, and never in release
+ builds. Until then the panel says Lucia is not running in the app yet.
+ 
++### How stores are found
++
++The app keeps no list of its stores: a store costs no memory for DevTools,
++whether DevTools is open or not. The panel finds the stores on the app's
++heap through the VM service instead:
++
++1. `getIsolate`, then `getObject` on `package:lucia/src/core.dart`, finds
++   Lucia's store base class `_StoreCore` (once per isolate).
++2. `getInstancesAsList` lists its live instances, subclasses included.
++3. `invoke` of the class's static `devToolsStores` on that list returns the
++   stores JSON (`id`, `type`, `state`, `label`), read by `package:lucia` in
++   the app; a long reply is fetched in full with `getObject`.
++
++The VM service of a web app (DWDS) cannot list instances. There the panel
++calls `ext.lucia.track`: from that call on, and only then, Lucia keeps weak
++references to the stores the app makes, so the panel lists the stores made
++since it connected, and says so above the list.
++
+ ## How it is built
+ 
+ Only the Flutter SDK is used, with no pub packages:
+@@ -36,7 +56,7 @@
+ | Part | Files | What it does |
+ | --- | --- | --- |
+ | DevTools host protocol | `lib/src/host/` | The `postMessage` events DevTools and an extension iframe exchange: `vmServiceConnection`, `themeUpdate`, `ping`/`pong`, `forceReload` in; `showNotification`, `showBannerMessage`, `copyToClipboard` out. Same message formats and origin checks as DevTools' own extension framework. Browser access through `dart:js_interop`. |
+-| VM service client | `lib/src/vm/` | JSON-RPC 2.0 over a browser WebSocket (or SSE for Dart web apps served by DWDS): `getVersion`, `getVM`, `getIsolate`, `streamListen` (`Isolate`, `Extension`), service extension calls on the main isolate, error and sentinel mapping, main isolate tracking across hot restarts. |
++| VM service client | `lib/src/vm/` | JSON-RPC 2.0 over a browser WebSocket (or SSE for Dart web apps served by DWDS): `getVersion`, `getVM`, `getIsolate`, `streamListen` (`Isolate`, `Extension`), service extension calls on the main isolate, the store list from the heap (`store_finder.dart`: `getObject`, `getInstancesAsList`, `invoke`), error and sentinel mapping, main isolate tracking across hot restarts. |
+ | Connection | `lib/src/service_connection.dart` | Connects to the URI DevTools passes in, reconnects with back-off, turns `lucia:changed` events into panel refreshes. |
+ | UI | `lib/src/panel.dart`, `lib/src/ui/` | Built with `package:flutter/widgets.dart` only: DevTools' color palettes, drawn icons (no icon font), its own slider, hints and progress line. |
+ 
+--- a/devtools_extension/lib/src/connection.dart
++++ b/devtools_extension/lib/src/connection.dart
+@@ -7,7 +7,7 @@
+ 
+ /// What the panel needs from the running app.
+ abstract interface class LuciaConnection {
+-  Future<List<StoreInfo>> stores();
++  Future<StoreList> stores();
+   Future<LogInfo> log();
+   Future<LogInfo> enable();
+   Future<LogInfo> jumpTo(int index);
+--- a/devtools_extension/lib/src/model.dart
++++ b/devtools_extension/lib/src/model.dart
+@@ -1,7 +1,30 @@
+-/// Data shown by the panel, parsed from the `ext.lucia.*` service
+-/// extensions of `package:lucia`.
++/// Data shown by the panel, parsed from what `package:lucia` reports: the
++/// stores JSON (from `_StoreCore.devToolsStores` or `ext.lucia.track`) and
++/// the `ext.lucia.*` log extensions.
+ library;
+ 
++/// The live stores of the app.
++class StoreList {
++  const StoreList(this.stores, {this.complete = true});
++
++  factory StoreList.fromJson(Map<String, Object?> json, {bool complete = true}) =>
++      StoreList(
++        [
++          for (final s in json['stores'] as List<Object?>? ?? const [])
++            StoreInfo.fromJson((s! as Map).cast<String, Object?>()),
++        ],
++        complete: complete,
++      );
++
++  static const empty = StoreList([]);
++
++  final List<StoreInfo> stores;
++
++  /// False when the app's VM service cannot list objects (web apps): then
++  /// [stores] holds only the stores made since the panel connected.
++  final bool complete;
++}
++
+ class StoreInfo {
+   const StoreInfo({
+     required this.id,
+@@ -21,7 +44,7 @@
+   final String type;
+   final Object? state;
+ 
+-  /// A name the app gave the store, when `package:lucia` reports one.
++  /// The store's `label`, when the app gave it one.
+   final String? label;
+ }
+ 
+--- a/devtools_extension/lib/src/panel.dart
++++ b/devtools_extension/lib/src/panel.dart
+@@ -18,7 +18,7 @@
+ }
+ 
+ class _LuciaPanelState extends State<LuciaPanel> {
+-  List<StoreInfo> _stores = const [];
++  StoreList _storeList = StoreList.empty;
+   LogInfo _log = LogInfo.off;
+   String? _error;
+   bool _loading = true;
+@@ -55,7 +55,7 @@
+       if (_connected) _loading = true;
+       if (!_connected) {
+         // What was shown belongs to an app that is gone.
+-        _stores = const [];
++        _storeList = StoreList.empty;
+         _log = LogInfo.off;
+         _error = null;
+         _loading = false;
+@@ -74,7 +74,7 @@
+       if (!mounted) return;
+       setState(() {
+         if (log != null) _log = log;
+-        _stores = stores;
++        _storeList = stores;
+         _error = null;
+         _loading = false;
+       });
+@@ -94,7 +94,8 @@
+     final colors = LuciaTheme.of(context);
+     final status = widget.connection.status.value;
+     final entries = _log.entries;
+-    final names = _StoreNames(_stores);
++    final stores = _storeList.stores;
++    final names = _StoreNames(stores);
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
+@@ -126,12 +127,15 @@
+               Expanded(
+                 flex: 2,
+                 child: _Section(
+-                  title: 'Stores (${_stores.length})',
+-                  child: _stores.isEmpty
++                  title: 'Stores (${stores.length})',
++                  // Web apps: the VM service cannot list instances, so
++                  // only stores made since the panel connected are known.
++                  note: _storeList.complete ? null : 'made since DevTools connected',
++                  child: stores.isEmpty
+                       ? const _Empty('No live stores.')
+                       : ListView(
+                           children: [
+-                            for (final store in _stores)
++                            for (final store in stores)
+                               _Row(
+                                 key: ValueKey(store.id),
+                                 title: names.ofStore(store),
+@@ -331,9 +335,13 @@
+               ),
+               if (note != null) ...[
+                 const SizedBox(width: 8),
+-                Text(
+-                  note!,
+-                  style: TextStyle(fontSize: LuciaText.small, color: colors.outline),
++                Flexible(
++                  child: Text(
++                    note!,
++                    maxLines: 1,
++                    overflow: TextOverflow.ellipsis,
++                    style: TextStyle(fontSize: LuciaText.small, color: colors.outline),
++                  ),
+                 ),
+               ],
+             ],
+--- a/devtools_extension/lib/src/service_connection.dart
++++ b/devtools_extension/lib/src/service_connection.dart
+@@ -6,6 +6,7 @@
+ import 'host/host.dart';
+ import 'model.dart';
+ import 'vm/rpc.dart';
++import 'vm/store_finder.dart';
+ import 'vm/vm_client.dart';
+ 
+ /// Lucia is not (yet) running in the app: its service extensions are
+@@ -47,6 +48,11 @@
+   final _status = ValueNotifier<LinkStatus>(const LinkStatus(LinkState.waiting));
+   final _changes = StreamController<void>.broadcast();
+   VmClient? _client;
++  StoreFinder? _finder;
++
++  /// The connected VM service cannot list instances (web): stores come
++  /// from `ext.lucia.track` instead.
++  bool _heapNotListable = false;
+   StreamSubscription<VmChange>? _clientChanges;
+   Uri? _target;
+   int _generation = 0;
+@@ -99,10 +105,13 @@
+       return;
+     }
+     _client = client;
++    _finder = StoreFinder(client);
++    _heapNotListable = false;
+     _clientChanges = client.changes.listen((_) => _notify());
+     unawaited(client.done.then((_) {
+       if (generation != _generation || _disposed || !identical(_client, client)) return;
+       _client = null;
++      _finder = null;
+       unawaited(_clientChanges?.cancel());
+       _clientChanges = null;
+       _scheduleRetry(uri, generation, -1, 'The connection to the app was lost.');
+@@ -134,6 +143,7 @@
+   Future<void> _drop() async {
+     final client = _client;
+     _client = null;
++    _finder = null;
+     await _clientChanges?.cancel();
+     _clientChanges = null;
+     await client?.close();
+@@ -162,13 +172,29 @@
+     }
+   }
+ 
++  /// Every live store, found on the app's heap (the app keeps no store
++  /// registry), including stores made before the panel connected. Where
++  /// the VM service cannot list instances (web), the stores made since the
++  /// panel first asked, from `ext.lucia.track`.
+   @override
+-  Future<List<StoreInfo>> stores() async {
+-    final json = await _call('stores');
+-    return [
+-      for (final s in json['stores'] as List<Object?>? ?? const [])
+-        StoreInfo.fromJson((s! as Map).cast<String, Object?>()),
+-    ];
++  Future<StoreList> stores() async {
++    final finder = _finder;
++    if (finder == null) throw StateError(_status.value.message);
++    if (!_heapNotListable) {
++      try {
++        final json = await finder.find();
++        return json == null ? StoreList.empty : StoreList.fromJson(json);
++      } on HeapNotListable {
++        _heapNotListable = true;
++      } on RpcError catch (e) {
++        throw StateError('Listing the stores failed: ${e.details}');
++      } on SentinelError {
++        throw StateError('The app is restarting; try again in a moment.');
++      } on ConnectionClosed {
++        throw StateError('The connection to the app was lost.');
++      }
++    }
++    return StoreList.fromJson(await _call('track'), complete: false);
+   }
+ 
+   @override
+--- a/devtools_extension/lib/src/vm/store_finder.dart
++++ b/devtools_extension/lib/src/vm/store_finder.dart
+@@ -0,0 +1,130 @@
++/// Finds the app's live Lucia stores on the heap through the VM service, so
++/// the app keeps no store registry: a store costs no memory for DevTools,
++/// and stores made before the panel connected are found too.
++///
++/// `getInstancesAsList` lists the instances of Lucia's store base class
++/// (`_StoreCore`, subclasses included); invoking the base class's static
++/// `devToolsStores` on that list returns the stores JSON (`id`, `type`,
++/// `state`, `label`), read in the app by `package:lucia` itself.
++library;
++
++import 'dart:convert';
++
++import 'rpc.dart';
++import 'vm_client.dart';
++
++/// The VM service cannot list instances (web apps, served by DWDS).
++final class HeapNotListable implements Exception {
++  const HeapNotListable();
++
++  @override
++  String toString() => 'The VM service cannot list instances.';
++}
++
++/// Reads the stores JSON from the main isolate's heap.
++final class StoreFinder {
++  StoreFinder(this._client);
++
++  /// The library declaring Lucia's store base class.
++  static const library = 'package:lucia/src/core.dart';
++
++  /// Lucia's store base class: every store extends it.
++  static const baseClass = '_StoreCore';
++
++  /// The base class's static method that turns a list of instances into
++  /// the stores JSON.
++  static const reader = 'devToolsStores';
++
++  final VmClient _client;
++
++  // The base class, looked up once per isolate (a hot restart starts a new
++  // isolate; a hot reload keeps class ids).
++  String? _isolateId;
++  String? _classId;
++
++  /// The stores JSON, or null when Lucia is not loaded in the main isolate.
++  /// Throws [HeapNotListable] when the VM service cannot list instances.
++  Future<Map<String, Object?>?> find() async {
++    for (var attempt = 0; ; attempt++) {
++      final isolate = await _client.waitForMainIsolate();
++      try {
++        return await _find(isolate.id);
++      } on SentinelError {
++        // An id expired or the isolate is gone (hot restart): look the
++        // class up again, once.
++        _classId = null;
++        if (attempt > 0) rethrow;
++      }
++    }
++  }
++
++  Future<Map<String, Object?>?> _find(String isolateId) async {
++    var classId = _isolateId == isolateId ? _classId : null;
++    if (classId == null) {
++      classId = await _lookUpClass(isolateId);
++      if (classId == null) return null;
++      _isolateId = isolateId;
++      _classId = classId;
++    }
++    final Map<String, Object?> list;
++    try {
++      list = await _client.call('getInstancesAsList', {
++        'isolateId': isolateId,
++        'objectId': classId,
++        'includeSubclasses': true,
++        'includeImplementers': false,
++      });
++    } on RpcError catch (e) {
++      if (e.code == RpcError.methodNotFound) throw const HeapNotListable();
++      rethrow;
++    }
++    var text = await _client.call('invoke', {
++      'isolateId': isolateId,
++      'targetId': classId,
++      'selector': reader,
++      'argumentIds': [list['id']],
++      'disableBreakpoints': true,
++    });
++    if (text['type'] == '@Error' || text['type'] == 'Error') {
++      throw StateError(
++        'Reading the stores failed: ${text['message'] ?? 'unknown error'}',
++      );
++    }
++    if (text['kind'] != 'String') {
++      throw StateError('Reading the stores returned ${text['kind']}, not text.');
++    }
++    if (text['valueAsStringIsTruncated'] == true) {
++      text = await _client.call('getObject', {
++        'isolateId': isolateId,
++        'objectId': text['id'],
++      });
++    }
++    final json = jsonDecode(text['valueAsString']! as String);
++    return (json as Map).cast<String, Object?>();
++  }
++
++  /// The id of [baseClass] in [isolateId], or null when [library] is not
++  /// loaded there.
++  Future<String?> _lookUpClass(String isolateId) async {
++    final isolate = await _client.call('getIsolate', {'isolateId': isolateId});
++    String? libraryId;
++    for (final ref in isolate['libraries'] as List<Object?>? ?? const []) {
++      if (ref is Map && ref['uri'] == library) {
++        libraryId = ref['id'] as String?;
++        break;
++      }
++    }
++    if (libraryId == null) return null;
++    final lib = await _client.call('getObject', {
++      'isolateId': isolateId,
++      'objectId': libraryId,
++    });
++    for (final ref in lib['classes'] as List<Object?>? ?? const []) {
++      if (ref is Map && ref['name'] == baseClass) return ref['id'] as String?;
++    }
++    throw StateError(
++      'This version of package:lucia has no $baseClass class; update '
++      'package:lucia to match the DevTools extension.',
++    );
++  }
++}
+--- a/devtools_extension/lib/src/vm/vm_client.dart
++++ b/devtools_extension/lib/src/vm/vm_client.dart
+@@ -1,6 +1,7 @@
+ /// The part of the VM service the Lucia panel uses: connect, find the app's
+ /// main isolate (and find it again after a hot restart), call service
+-/// extensions, listen to extension events.
++/// extensions and other isolate methods (the store list reads the heap),
++/// listen to extension events.
+ library;
+ 
+ import 'dart:async';
+@@ -171,6 +172,12 @@
+     String method, {
+     Map<String, String> args = const {},
+     Duration wait = const Duration(seconds: 5),
++  }) => callOnMainIsolate(method, args, wait: wait);
++
++  /// The main isolate; waits up to [wait] for one (during a hot restart
++  /// there is none for a moment).
++  Future<IsolateInfo> waitForMainIsolate({
++    Duration wait = const Duration(seconds: 5),
+   }) async {
+     if (_main == null) {
+       await _mainReady.future.timeout(wait, onTimeout: () {
+@@ -179,9 +186,20 @@
+         if (_main == null) throw StateError('The app has no running isolate.');
+       });
+     }
+-    final isolate = _main!;
++    return _main!;
++  }
++
++  /// Calls the VM service method [method] with [params] on the main
++  /// isolate. Waits up to [wait] for a main isolate, as
++  /// [callServiceExtension] does.
++  Future<Map<String, Object?>> callOnMainIsolate(
++    String method,
++    Map<String, Object?> params, {
++    Duration wait = const Duration(seconds: 5),
++  }) async {
++    final isolate = await waitForMainIsolate(wait: wait);
+     try {
+-      return await _rpc.call(method, {...args, 'isolateId': isolate.id});
++      return await _rpc.call(method, {...params, 'isolateId': isolate.id});
+     } on SentinelError {
+       // Collected between the check and the call: a restart is under way.
+       if (_main == isolate) {
+--- a/devtools_extension/test/app_test.dart
++++ b/devtools_extension/test/app_test.dart
+@@ -12,15 +12,16 @@
+     await tester.binding.setSurfaceSize(const Size(1200, 800));
+     final window = FakeWindow();
+     var position = -1;
+-    final vm = FakeVm(isolates: {'isolates/1': ['ext.lucia.stores', 'ext.lucia.log', 'ext.lucia.jumpTo']})
+-      ..onExtension = (method, params) {
+-        if (method == 'ext.lucia.jumpTo') position = int.parse(params['index']! as String);
+-        return switch (method) {
+-          'ext.lucia.stores' => {
++    final vm = FakeVm(isolates: {'isolates/1': ['ext.lucia.log', 'ext.lucia.jumpTo']})
++      ..heapStores = (() => {
+             'stores': [
+               {'id': 1, 'type': 'CounterStore', 'state': position < 0 ? 2 : position + 1},
++              {'id': 2, 'type': 'Cell<int>', 'label': 'count', 'state': 5},
+             ],
+-          },
++          })
++      ..onExtension = (method, params) {
++        if (method == 'ext.lucia.jumpTo') position = int.parse(params['index']! as String);
++        return switch (method) {
+           _ => {
+             'enabled': true,
+             'traveling': position >= 0,
+@@ -50,7 +51,10 @@
+     await tester.pump(const Duration(milliseconds: 150));
+     await tester.pumpAndSettle();
+     expect(find.text('CounterStore'), findsOneWidget);
++    expect(find.text('count'), findsOneWidget); // the label, not Cell<int>
++    expect(find.text('Stores (2)'), findsOneWidget);
+     expect(find.text('Changes (2)'), findsOneWidget);
++    expect(vm.heapCalls, containsAll(['getInstancesAsList@isolates/1', 'invoke@isolates/1']));
+ 
+     await tester.tap(find.text('#0'));
+     await tester.pumpAndSettle();
+--- a/devtools_extension/test/live_app_test.dart
++++ b/devtools_extension/test/live_app_test.dart
+@@ -0,0 +1,170 @@
++// FR-33 end to end against a real running app: the panel's own connection
++// code (ServiceConnection, StoreFinder, the dart:io WebSocket transport)
++// talks to the VM service of `packages/lucia/test/fixtures/devtools_app.dart`
++// started with `dart --enable-vm-service`. Every store there is made before
++// the panel connects; the app keeps no store registry.
++@TestOn('vm')
++library;
++
++import 'dart:async';
++import 'dart:convert';
++import 'dart:io';
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia_devtools_extension/src/connection.dart';
++import 'package:lucia_devtools_extension/src/host/host.dart';
++import 'package:lucia_devtools_extension/src/model.dart';
++import 'package:lucia_devtools_extension/src/service_connection.dart';
++import 'package:lucia_devtools_extension/src/vm/transport.dart';
++
++import 'host_test.dart' show FakeWindow;
++
++/// The `dart` executable: under `flutter test` the running executable is
++/// the Flutter tester, which must not be started as `dart`.
++String _dart() {
++  final root = Platform.environment['FLUTTER_ROOT'];
++  if (root != null && root.isNotEmpty) return '$root/bin/dart';
++  final exe = Platform.resolvedExecutable;
++  final cache = exe.indexOf(
++    '${Platform.pathSeparator}bin'
++    '${Platform.pathSeparator}cache${Platform.pathSeparator}',
++  );
++  if (cache >= 0) return '${exe.substring(0, cache)}/bin/dart';
++  return exe;
++}
++
++void main() {
++  late Process app;
++  late Uri service;
++  late FakeWindow window;
++  late DevToolsHost host;
++  late ServiceConnection connection;
++  var panelStarted = false;
++  // Every line the app printed, read in order: a line printed before
++  // anyone waits for it (READY right after the VM service line) is kept.
++  final seen = <String>[];
++  var read = 0;
++  final lines = StreamController<String>.broadcast();
++
++  Future<String> nextLine(bool Function(String) match) async {
++    final deadline = DateTime.now().add(const Duration(seconds: 60));
++    while (true) {
++      while (read < seen.length) {
++        final line = seen[read++];
++        if (match(line)) return line;
++      }
++      await lines.stream.first.timeout(deadline.difference(DateTime.now()));
++    }
++  }
++
++  Future<void> send(String commands) async {
++    app.stdin.writeln('$commands print');
++    await nextLine((l) => l.startsWith('STATE'));
++  }
++
++  setUpAll(() async {
++    final lucia = Directory('../packages/lucia').absolute.path;
++    app = await Process.start(_dart(), [
++      '--enable-vm-service=0',
++      '--disable-service-auth-codes',
++      'test/fixtures/devtools_app.dart',
++    ], workingDirectory: lucia);
++    app.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((
++      line,
++    ) {
++      seen.add(line);
++      lines.add(line);
++    });
++    app.stderr.transform(utf8.decoder).listen(stderr.write);
++    final listening = await nextLine((l) => l.contains('listening on'));
++    service = Uri.parse(RegExp(r'http://\S+').firstMatch(listening)![0]!);
++    await nextLine((l) => l == 'READY');
++
++    window = FakeWindow();
++    host = DevToolsHost(window)..start();
++    connection = ServiceConnection(host, openTransport);
++    panelStarted = true;
++    final connected = Completer<void>();
++    void onStatus() {
++      if (connection.status.value.state == LinkState.connected &&
++          !connected.isCompleted) {
++        connected.complete();
++      }
++    }
++
++    connection.status.addListener(onStatus);
++    window.receive({
++      'type': 'vmServiceConnection',
++      'data': {'uri': '$service'},
++    });
++    await connected.future.timeout(const Duration(seconds: 30));
++    connection.status.removeListener(onStatus);
++  });
++
++  tearDownAll(() async {
++    if (panelStarted) {
++      await connection.dispose();
++      host.dispose();
++    }
++    await app.stdin.close();
++    app.kill();
++    await app.exitCode;
++  });
++
++  Map<String, StoreInfo> byName(StoreList list) => {
++    for (final s in list.stores) s.label ?? s.type: s,
++  };
++
++  test(
++    'lists the stores the app made before the panel connected, with state and labels',
++    () async {
++      final list = await connection.stores();
++      expect(list.complete, isTrue);
++      final stores = byName(list);
++      expect(
++        stores.keys,
++        containsAll(['CounterStore', 'name', 'count', 'ids']),
++      );
++      expect(stores['CounterStore']!.state, 0);
++      expect(stores['CounterStore']!.label, isNull);
++      expect(stores['name']!.type, 'NameStore');
++      expect(stores['name']!.state, 'ana');
++      expect(stores['count']!.type, 'Cell<int>');
++      expect(stores['count']!.state, 5);
++      expect(stores['ids']!.type, 'ListCell<int>');
++      expect(stores['ids']!.state, [1]);
++    },
++  );
++
++  test('stores made later appear; disposed ones leave', () async {
++    await send('late temp');
++    expect(
++      byName(await connection.stores()).keys,
++      containsAll(['LateStore', 'TempStore']),
++    );
++    await send('dispose-temp');
++    expect(
++      byName(await connection.stores()).keys,
++      isNot(contains('TempStore')),
++    );
++  });
++
++  test('a long store list (1000 more cells) is read in full', () async {
++    await send('many');
++    final list = await connection.stores();
++    expect(list.stores.where((s) => s.type == 'Cell<int>'), hasLength(1001));
++  });
++
++  test('the timeline names a Cell change from app code set / update', () async {
++    await connection.enable();
++    await send('inc cell-set cell-update');
++    final log = await connection.log();
++    expect(log.entries.map((e) => '${e.store}.${e.method}'), [
++      'CounterStore.increment',
++      'Cell<int>.set',
++      'Cell<int>.update',
++    ]);
++    final ids = {for (final s in (await connection.stores()).stores) s.id};
++    expect(log.entries.map((e) => e.storeId), everyElement(isIn(ids)));
++  });
++}
+--- a/devtools_extension/test/panel_test.dart
++++ b/devtools_extension/test/panel_test.dart
+@@ -47,18 +47,21 @@
+   final ValueNotifier<LinkStatus> status = ValueNotifier(LinkStatus.connected);
+ 
+   @override
+-  Future<List<StoreInfo>> stores() async {
++  Future<StoreList> stores() async {
+     if (failNext) {
+       failNext = false;
+       throw StateError('app went away');
+     }
+     final shown = position == null ? counter : entries[position!].next;
+-    return [
++    return StoreList([
+       StoreInfo(id: 1, type: 'CounterStore', state: shown),
+       const StoreInfo(id: 2, type: 'NameStore', state: 'ana'),
+-    ];
++    ], complete: complete);
+   }
+ 
++  /// False: as for a web app, only stores made since connect are listed.
++  bool complete = true;
++
+   @override
+   Future<LogInfo> log() async => _log;
+ 
+@@ -108,6 +111,17 @@
+     expect(find.text('Record changes'), findsNothing);
+   });
+ 
++  testWidgets('FR-33 a store list that may miss stores says so (web apps)', (tester) async {
++    final app = FakeApp();
++    await show(tester, app);
++    expect(find.text('made since DevTools connected'), findsNothing);
++    app.complete = false;
++    await tester.tap(find.byKey(const Key('refresh')));
++    await tester.pumpAndSettle();
++    expect(find.text('Stores (2)'), findsOneWidget);
++    expect(find.text('made since DevTools connected'), findsOneWidget);
++  });
++
+   testWidgets('FR-33 app changes appear in the timeline (bursts refresh once)',
+       (tester) async {
+     final app = FakeApp()..enabled = true;
+@@ -232,11 +246,11 @@
+   }
+ 
+   @override
+-  Future<List<StoreInfo>> stores() async => const [
++  Future<StoreList> stores() async => const StoreList([
+         StoreInfo(id: 10, type: 'Cell<int>', state: 1),
+         StoreInfo(id: 11, type: 'Cell<int>', state: 5),
+         StoreInfo(id: 12, type: 'Cell<int>', state: 2, label: 'total'),
+-      ];
++      ]);
+ }
+ 
+ class _Dropped extends FakeApp {
+--- a/devtools_extension/test/rpc_test.dart
++++ b/devtools_extension/test/rpc_test.dart
+@@ -49,7 +49,7 @@
+   });
+ 
+   test('an error without details falls back to the message', () async {
+-    final call = client.call('ext.lucia.stores');
++    final call = client.call('ext.lucia.log');
+     transport.reply('0', error: {'code': -32601, 'message': 'Method not found'});
+     await expectLater(call, throwsA(isA<RpcError>()
+         .having((e) => e.code, 'code', RpcError.methodNotFound)
+--- a/devtools_extension/test/service_connection_test.dart
++++ b/devtools_extension/test/service_connection_test.dart
+@@ -9,9 +9,9 @@
+ const _ws = 'ws://127.0.0.1:8181/abc=/ws';
+ 
+ Map<String, Object?> _lucia(String method, Map<String, Object?> params) => switch (method) {
+-  'ext.lucia.stores' => {
++  'ext.lucia.track' => {
+     'stores': [
+-      {'id': 7, 'type': 'Cell<int>', 'state': 1},
++      {'id': 9, 'type': 'LateStore', 'state': 3},
+     ],
+   },
+   'ext.lucia.jumpTo' => {'enabled': true, 'traveling': true, 'position': int.parse(params['index']! as String), 'entries': <Object?>[]},
+@@ -27,7 +27,13 @@
+   setUp(() {
+     window = FakeWindow();
+     host = DevToolsHost(window)..start();
+-    vm = FakeVm()..onExtension = _lucia;
++    vm = FakeVm()
++      ..onExtension = _lucia
++      ..heapStores = () => {
++            'stores': [
++              {'id': 7, 'type': 'Cell<int>', 'state': 1, 'label': 'count'},
++            ],
++          };
+     connection = ServiceConnection(host, vm.open, retryDelays: const [Duration(milliseconds: 5), Duration(milliseconds: 5)]);
+   });
+ 
+@@ -41,7 +47,7 @@
+     await pumpEventQueue();
+   }
+ 
+-  test('waits for DevTools, then connects and calls ext.lucia.*', () async {
++  test('waits for DevTools, then connects, lists stores from the heap and calls ext.lucia.*', () async {
+     expect(connection.status.value.state, LinkState.waiting);
+     await expectLater(connection.stores(), throwsA(isA<StateError>()));
+     final changes = <void>[];
+@@ -53,18 +59,96 @@
+     expect(window.location.queryParameters['uri'], _ws);
+ 
+     final stores = await connection.stores();
+-    expect(stores.single.type, 'Cell<int>');
++    expect(stores.complete, isTrue);
++    expect(stores.stores.single.type, 'Cell<int>');
++    expect(stores.stores.single.label, 'count');
++    expect(stores.stores.single.id, 7);
++    expect(vm.heapCalls, [
++      'getIsolate@isolates/1', // during connect: the isolate's extensions
++      'getIsolate@isolates/1',
++      'getObject:libraries/@7@isolates/1',
++      'getInstancesAsList@isolates/1',
++      'invoke@isolates/1',
++    ]);
++    // The store class is looked up once per isolate.
++    vm.heapCalls.clear();
++    await connection.stores();
++    expect(vm.heapCalls, ['getInstancesAsList@isolates/1', 'invoke@isolates/1']);
+     expect((await connection.enable()).enabled, isTrue);
+     expect((await connection.jumpTo(3)).position, 3);
+     expect((await connection.resume()).enabled, isFalse);
+     expect(vm.calls, [
+-      'ext.lucia.stores@isolates/1',
+       'ext.lucia.enable@isolates/1',
+       'ext.lucia.jumpTo@isolates/1',
+       'ext.lucia.resume@isolates/1',
+     ]);
+   });
+ 
++  test('a long stores text truncated in the reply is read in full', () async {
++    vm.heapStores = () => {
++          'stores': [
++            for (var i = 0; i < 20; i++) {'id': i, 'type': 'Cell<int>', 'state': i},
++          ],
++        };
++    await devToolsSends(_ws);
++    final stores = await connection.stores();
++    expect(stores.stores, hasLength(20));
++    expect(stores.stores.last.state, 19);
++    expect(vm.heapCalls, contains('getObject:objects/text@isolates/1'));
++  });
++
++  test('no Lucia in the app: no stores; Lucia not started for the log', () async {
++    vm
++      ..luciaLoaded = false
++      ..isolates['isolates/1'] = ['ext.flutter.reassemble'];
++    await devToolsSends(_ws);
++    expect((await connection.stores()).stores, isEmpty);
++    expect(vm.heapCalls, isNot(contains('getInstancesAsList@isolates/1')));
++    await expectLater(connection.log(), throwsA(isA<LuciaNotStarted>()));
++  });
++
++  test('a VM service that cannot list instances (web) uses ext.lucia.track; '
++      'the list says it may miss stores', () async {
++    vm.heapListable = false;
++    await devToolsSends(_ws);
++    final stores = await connection.stores();
++    expect(stores.complete, isFalse);
++    expect(stores.stores.single.type, 'LateStore');
++    expect(vm.calls, ['ext.lucia.track@isolates/1']);
++    // Not asked again on this connection.
++    vm.heapCalls.clear();
++    await connection.stores();
++    expect(vm.heapCalls, isNot(contains('getInstancesAsList@isolates/1')));
++  });
++
++  test('a failed store read is a readable error', () async {
++    vm.invokeResult = {'type': '@Error', 'kind': 'UnhandledException', 'message': 'NoSuchMethodError: devToolsStores'};
++    await devToolsSends(_ws);
++    await expectLater(
++      connection.stores(),
++      throwsA(isA<StateError>().having((e) => e.message, 'message', contains('NoSuchMethodError'))),
++    );
++  });
++
++  test('a hot restart (new isolate) looks the store class up again', () async {
++    await devToolsSends(_ws);
++    await connection.stores();
++    vm.isolates
++      ..remove('isolates/1')
++      ..['isolates/2'] = ['ext.lucia.log'];
++    vm.transport!.event('Isolate', {'kind': 'IsolateExit', 'isolate': isolateRef('isolates/1')});
++    vm.transport!.event('Isolate', {'kind': 'IsolateStart', 'isolate': isolateRef('isolates/2')});
++    await pumpEventQueue();
++    vm.heapCalls.clear();
++    expect((await connection.stores()).stores.single.type, 'Cell<int>');
++    expect(vm.heapCalls, [
++      'getIsolate@isolates/2',
++      'getObject:libraries/@7@isolates/2',
++      'getInstancesAsList@isolates/2',
++      'invoke@isolates/2',
++    ]);
++  });
++
+   test('lucia:changed reaches the panel', () async {
+     await devToolsSends(_ws);
+     final changes = <void>[];
+--- a/devtools_extension/test/support/fake_vm.dart
++++ b/devtools_extension/test/support/fake_vm.dart
+@@ -1,6 +1,7 @@
+ import 'dart:async';
+ import 'dart:convert';
+ 
++import 'package:flutter_test/flutter_test.dart';
+ import 'package:lucia_devtools_extension/src/vm/rpc.dart';
+ 
+ /// An in-memory transport: records what is sent, lets the test answer.
+@@ -79,14 +80,38 @@
+ };
+ 
+ /// A VM with isolates and their extensions, and Lucia's handlers.
++///
++/// The heap holds Lucia's stores the way the real VM service shows them:
++/// `package:lucia/src/core.dart` among the isolate's libraries, its
++/// `_StoreCore` class, `getInstancesAsList` for it, and `invoke` of
++/// `devToolsStores` on that list returning the stores JSON as a string
++/// (truncated to 128 characters in the reference, as the VM does).
+ class FakeVm {
+   FakeVm({Map<String, List<String>>? isolates})
+-      : isolates = isolates ?? {'isolates/1': ['ext.flutter.reassemble', 'ext.lucia.stores']};
++      : isolates = isolates ?? {'isolates/1': ['ext.flutter.reassemble', 'ext.lucia.log']};
+ 
+   /// Isolate id -> registered extensions.
+   final Map<String, List<String>> isolates;
+   final names = <String, String>{};
+   final calls = <String>[];
++
++  /// Heap requests, as `method@isolateId`.
++  final heapCalls = <String>[];
++
++  /// Whether `package:lucia` is loaded in the app.
++  bool luciaLoaded = true;
++
++  /// False for a VM service that cannot list instances (DWDS, web).
++  bool heapListable = true;
++
++  /// The stores on the heap, as `devToolsStores` reports them.
++  Map<String, Object?> Function() heapStores = () => {'stores': <Object?>[]};
++
++  /// What `invoke` returns instead of the stores text, when set.
++  Map<String, Object?>? invokeResult;
++
++  int _lists = 0;
++  String? _storesText;
+   final listened = <String>[];
+   Map<String, Object?> Function(String method, Map<String, Object?> params)? onExtension;
+   FakeTransport? transport;
+@@ -116,7 +141,60 @@
+         final id = params['isolateId']! as String;
+         final ext = isolates[id];
+         if (ext == null) return {'type': 'Sentinel', 'kind': 'Collected', 'valueAsString': '<collected>'};
+-        return {'type': 'Isolate', 'id': id, 'name': names[id] ?? 'main', 'extensionRPCs': ext};
++        heapCalls.add('getIsolate@$id');
++        return {
++          'type': 'Isolate',
++          'id': id,
++          'name': names[id] ?? 'main',
++          'extensionRPCs': ext,
++          'libraries': [
++            {'type': '@Library', 'id': 'libraries/@0', 'uri': 'dart:core'},
++            if (luciaLoaded) {'type': '@Library', 'id': 'libraries/@7', 'uri': 'package:lucia/src/core.dart'},
++          ],
++        };
++      case 'getObject':
++        final id = params['isolateId']! as String;
++        final objectId = params['objectId']! as String;
++        heapCalls.add('getObject:$objectId@$id');
++        if (objectId == 'libraries/@7') {
++          return {
++            'type': 'Library',
++            'id': objectId,
++            'uri': 'package:lucia/src/core.dart',
++            'classes': [
++              {'type': '@Class', 'id': 'classes/20', 'name': 'Store'},
++              {'type': '@Class', 'id': 'classes/21', 'name': '_StoreCore'},
++            ],
++          };
++        }
++        if (objectId == 'objects/text' && _storesText != null) {
++          return {'type': 'Instance', 'kind': 'String', 'id': objectId, 'length': _storesText!.length, 'valueAsString': _storesText};
++        }
++        return {'type': 'Sentinel', 'kind': 'Expired', 'valueAsString': '<expired>'};
++      case 'getInstancesAsList':
++        final id = params['isolateId']! as String;
++        heapCalls.add('getInstancesAsList@$id');
++        if (!heapListable) throw FakeRpcError(-32601, 'getInstancesAsList: Not supported on web devices');
++        expect(params, containsPair('objectId', 'classes/21'));
++        expect(params, containsPair('includeSubclasses', true));
++        return {'type': '@Instance', 'kind': 'List', 'id': 'objects/list${++_lists}', 'length': 0};
++      case 'invoke':
++        final id = params['isolateId']! as String;
++        heapCalls.add('invoke@$id');
++        expect(params, containsPair('targetId', 'classes/21'));
++        expect(params, containsPair('selector', 'devToolsStores'));
++        expect(params['argumentIds'], ['objects/list$_lists']);
++        if (invokeResult != null) return invokeResult;
++        final text = _storesText = jsonEncode(heapStores());
++        final truncated = text.length > 128;
++        return {
++          'type': '@Instance',
++          'kind': 'String',
++          'id': 'objects/text',
++          'length': text.length,
++          'valueAsString': truncated ? text.substring(0, 128) : text,
++          'valueAsStringIsTruncated': ?(truncated ? true : null),
++        };
+     }
+     if (method.startsWith('ext.')) {
+       final id = params['isolateId'] as String?;
+--- a/devtools_extension/test/vm_client_test.dart
++++ b/devtools_extension/test/vm_client_test.dart
+@@ -14,9 +14,9 @@
+     final client = await VmClient.connect(_uri, vm.open);
+     expect(vm.listened, ['Isolate', 'Extension']);
+     expect(client.mainIsolate?.id, 'isolates/1');
+-    final result = await client.callServiceExtension('ext.lucia.stores');
+-    expect(result['method'], 'ext.lucia.stores');
+-    expect(vm.calls, ['ext.lucia.stores@isolates/1']);
++    final result = await client.callServiceExtension('ext.lucia.log');
++    expect(result['method'], 'ext.lucia.log');
++    expect(vm.calls, ['ext.lucia.log@isolates/1']);
+     await client.close();
+   });
+ 
+@@ -24,7 +24,7 @@
+     final vm = FakeVm(isolates: {
+       'isolates/bg': [],
+       'isolates/ui': ['ext.flutter.reassemble'],
+-      'isolates/app': ['ext.lucia.stores'],
++      'isolates/app': ['ext.lucia.log'],
+     });
+     var client = await VmClient.connect(_uri, vm.open);
+     expect(client.mainIsolate?.id, 'isolates/app');
+@@ -87,10 +87,10 @@
+     final vm = FakeVm(isolates: {'isolates/ui': ['ext.flutter.reassemble']});
+     final client = await VmClient.connect(_uri, vm.open);
+     expect(client.mainIsolate?.id, 'isolates/ui');
+-    vm.isolates['isolates/ui']!.add('ext.lucia.stores');
++    vm.isolates['isolates/ui']!.add('ext.lucia.log');
+     vm.transport!.event('Isolate', {
+       'kind': 'ServiceExtensionAdded',
+-      'extensionRPC': 'ext.lucia.stores',
++      'extensionRPC': 'ext.lucia.log',
+       'isolate': isolateRef('isolates/ui'),
+     });
+     await pumpEventQueue();
+@@ -116,7 +116,7 @@
+     final vm = FakeVm(isolates: {'isolates/1': ['ext.flutter.reassemble']});
+     final client = await VmClient.connect(_uri, vm.open);
+     await expectLater(
+-      client.callServiceExtension('ext.lucia.stores'),
++      client.callServiceExtension('ext.lucia.log'),
+       throwsA(isA<RpcError>().having((e) => e.code, 'code', RpcError.methodNotFound)),
+     );
+ 
+@@ -124,7 +124,7 @@
+     await expectLater(client.callServiceExtension('ext.flutter.reassemble'), throwsA(isA<SentinelError>()));
+ 
+     await expectLater(
+-      client.callServiceExtension('ext.lucia.stores', wait: const Duration(milliseconds: 10)),
++      client.callServiceExtension('ext.lucia.log', wait: const Duration(milliseconds: 10)),
+       throwsA(isA<StateError>()),
+     );
+     await client.close();

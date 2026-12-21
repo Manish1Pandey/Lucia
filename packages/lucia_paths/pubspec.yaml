@@ -1,0 +1,45 @@
+name: lucia_paths
+description: >-
+  The app's own data and cache folders on Android, iOS, macOS, Linux and
+  Windows, with no dependencies beyond Flutter and Lucia. Opens Lucia's
+  FileStorage in one call.
+version: 0.8.0
+homepage: https://github.com/Manish1Pandey/Lucia
+repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths
+issue_tracker: https://github.com/Manish1Pandey/Lucia/issues
+
+topics:
+  - storage
+  - path
+  - state-management
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.35.0"
+
+resolution: workspace
+
+dependencies:
+  # Only the Flutter SDK and Lucia: the platform code is Lucia's own.
+  flutter:
+    sdk: flutter
+  lucia: ^0.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.lucia.lucia_paths
+        pluginClass: LuciaPathsPlugin
+      ios:
+        pluginClass: LuciaPathsPlugin
+      macos:
+        pluginClass: LuciaPathsPlugin
+      linux:
+        dartPluginClass: LuciaPathsLinux
+      windows:
+        dartPluginClass: LuciaPathsWindows

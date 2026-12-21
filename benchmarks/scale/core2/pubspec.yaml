@@ -1,0 +1,7 @@
+name: metal_bench
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  lucia:
+    path: ../../../../../lucia/packages/lucia

@@ -1,0 +1,355 @@
+{
+  "out": "device_intlist_20261220c",
+  "device": "intlist_20261220c",
+  "rounds": 3,
+  "samples": {
+    "Lucia": {
+      "us_per_add_wall": [
+        19606.506666666668,
+        16617.246666666666,
+        16615.98
+      ],
+      "us_build_median": [
+        898.0,
+        2245.0,
+        2268.0
+      ],
+      "us_raster_median": [
+        2351.0,
+        4374.0,
+        4296.0
+      ],
+      "ns_plain": [
+        33,
+        23,
+        23
+      ],
+      "ns_derived": [
+        66,
+        62,
+        64
+      ],
+      "ns_collection": [
+        35,
+        36,
+        34
+      ],
+      "ns_collection_int": [
+        27,
+        29,
+        28
+      ]
+    },
+    "Riverpod": {
+      "us_per_add_wall": [
+        16748.906666666666,
+        16604.47333333333,
+        16611.146666666667
+      ],
+      "us_build_median": [
+        1756.0,
+        2172.0,
+        2239.0
+      ],
+      "us_raster_median": [
+        4031.0,
+        4340.0,
+        4332.0
+      ],
+      "ns_plain": [
+        2864,
+        3712,
+        3619
+      ],
+      "ns_derived": [
+        7169,
+        9195,
+        10092
+      ],
+      "ns_collection": [
+        606646,
+        556937,
+        547965
+      ]
+    },
+    "Riverpod gen": {
+      "us_per_add_wall": [
+        18379.56,
+        16627.253333333334,
+        16623.846666666668
+      ],
+      "us_build_median": [
+        2252.0,
+        2186.0,
+        2214.0
+      ],
+      "us_raster_median": [
+        4221.0,
+        4361.0,
+        4298.0
+      ]
+    },
+    "BLoC": {
+      "us_per_add_wall": [
+        16825.646666666667,
+        16618.22,
+        16614.133333333335
+      ],
+      "us_build_median": [
+        2233.0,
+        2194.0,
+        2196.0
+      ],
+      "us_raster_median": [
+        4391.0,
+        4365.0,
+        4327.0
+      ],
+      "ns_plain": [
+        577,
+        535,
+        543
+      ],
+      "ns_collection": [
+        542400,
+        495163,
+        514861
+      ]
+    },
+    "BLoC Cubit": {
+      "us_per_add_wall": [
+        16616.68666666667,
+        16613.92,
+        16616.68666666667
+      ],
+      "us_build_median": [
+        2256.0,
+        2238.0,
+        2202.0
+      ],
+      "us_raster_median": [
+        4328.0,
+        4278.0,
+        4297.0
+      ]
+    },
+    "GetX": {
+      "us_per_add_wall": [
+        16601.78,
+        16607.273333333334,
+        16723.88
+      ],
+      "us_build_median": [
+        2141.0,
+        2188.0,
+        2240.0
+      ],
+      "us_raster_median": [
+        4329.0,
+        4343.0,
+        4349.0
+      ],
+      "ns_plain": [
+        72,
+        74,
+        71
+      ],
+      "ns_collection": [
+        104,
+        101,
+        113
+      ]
+    },
+    "Provider": {
+      "us_per_add_wall": [
+        16606.866666666665,
+        16613.933333333334,
+        16734.913333333334
+      ],
+      "us_build_median": [
+        2182.0,
+        2269.0,
+        2188.0
+      ],
+      "us_raster_median": [
+        4331.0,
+        4328.0,
+        4357.0
+      ],
+      "ns_plain": [
+        26,
+        25,
+        25
+      ],
+      "ns_collection": [
+        31,
+        29,
+        29
+      ]
+    },
+    "MobX": {
+      "us_per_add_wall": [
+        16616.266666666666,
+        16611.906666666666,
+        16616.133333333335
+      ],
+      "us_build_median": [
+        2158.0,
+        2189.0,
+        2176.0
+      ],
+      "us_raster_median": [
+        4340.0,
+        4350.0,
+        4369.0
+      ],
+      "ns_plain": [
+        1630,
+        1646,
+        1706
+      ],
+      "ns_derived": [
+        1957,
+        1960,
+        2043
+      ],
+      "ns_collection": [
+        1346,
+        1344,
+        1320
+      ]
+    },
+    "signals": {
+      "us_per_add_wall": [
+        16617.04,
+        16621.62,
+        16622.326666666668
+      ],
+      "us_build_median": [
+        2238.0,
+        2182.0,
+        2237.0
+      ],
+      "us_raster_median": [
+        4376.0,
+        4342.0,
+        4348.0
+      ],
+      "ns_plain": [
+        194,
+        199,
+        234
+      ],
+      "ns_derived": [
+        315,
+        322,
+        349
+      ],
+      "ns_collection": [
+        249,
+        246,
+        243
+      ]
+    },
+    "Redux": {
+      "us_per_add_wall": [
+        16616.48,
+        16616.906666666666,
+        16615.26
+      ],
+      "us_build_median": [
+        2128.0,
+        2173.0,
+        2157.0
+      ],
+      "us_raster_median": [
+        4376.0,
+        4380.0,
+        4370.0
+      ],
+      "ns_plain": [
+        100,
+        99,
+        120
+      ],
+      "ns_collection": [
+        91739,
+        90986,
+        130025
+      ]
+    }
+  },
+  "median": {
+    "Lucia": {
+      "us_per_add_wall": 16617.246666666666,
+      "us_build_median": 2245.0,
+      "us_raster_median": 4296.0,
+      "ns_plain": 23.0,
+      "ns_derived": 64.0,
+      "ns_collection": 35.0,
+      "ns_collection_int": 28.0
+    },
+    "Riverpod": {
+      "us_per_add_wall": 16611.146666666667,
+      "us_build_median": 2172.0,
+      "us_raster_median": 4332.0,
+      "ns_plain": 3619.0,
+      "ns_derived": 9195.0,
+      "ns_collection": 556937.0
+    },
+    "Riverpod gen": {
+      "us_per_add_wall": 16627.253333333334,
+      "us_build_median": 2214.0,
+      "us_raster_median": 4298.0
+    },
+    "BLoC": {
+      "us_per_add_wall": 16618.22,
+      "us_build_median": 2196.0,
+      "us_raster_median": 4365.0,
+      "ns_plain": 543.0,
+      "ns_collection": 514861.0
+    },
+    "BLoC Cubit": {
+      "us_per_add_wall": 16616.68666666667,
+      "us_build_median": 2238.0,
+      "us_raster_median": 4297.0
+    },
+    "GetX": {
+      "us_per_add_wall": 16607.273333333334,
+      "us_build_median": 2188.0,
+      "us_raster_median": 4343.0,
+      "ns_plain": 72.0,
+      "ns_collection": 104.0
+    },
+    "Provider": {
+      "us_per_add_wall": 16613.933333333334,
+      "us_build_median": 2188.0,
+      "us_raster_median": 4331.0,
+      "ns_plain": 25.0,
+      "ns_collection": 29.0
+    },
+    "MobX": {
+      "us_per_add_wall": 16616.133333333335,
+      "us_build_median": 2176.0,
+      "us_raster_median": 4350.0,
+      "ns_plain": 1646.0,
+      "ns_derived": 1960.0,
+      "ns_collection": 1344.0
+    },
+    "signals": {
+      "us_per_add_wall": 16621.62,
+      "us_build_median": 2237.0,
+      "us_raster_median": 4348.0,
+      "ns_plain": 199.0,
+      "ns_derived": 322.0,
+      "ns_collection": 246.0
+    },
+    "Redux": {
+      "us_per_add_wall": 16616.48,
+      "us_build_median": 2157.0,
+      "us_raster_median": 4376.0,
+      "ns_plain": 100.0,
+      "ns_collection": 91739.0
+    }
+  }
+}

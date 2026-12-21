@@ -1,0 +1,947 @@
+{
+ "rounds": 20,
+ "summary": {
+  "cancel": {
+   "lucia_net": {
+    "fail_ms": {
+     "min": 0.019,
+     "median": 0.025,
+     "max": 0.033
+    },
+    "server_close_ms": {
+     "min": 0.233,
+     "median": 0.299,
+     "max": 0.34
+    },
+    "closed_all": true,
+    "n": 20
+   },
+   "lucia_net_io": {
+    "fail_ms": {
+     "min": 0.014,
+     "median": 0.0265,
+     "max": 0.033
+    },
+    "server_close_ms": {
+     "min": 0.181,
+     "median": 0.34650000000000003,
+     "max": 0.444
+    },
+    "closed_all": true,
+    "n": 20
+   },
+   "http": {
+    "fail_ms": {
+     "min": 0.053,
+     "median": 0.0935,
+     "max": 0.108
+    },
+    "server_close_ms": {
+     "min": 0.18,
+     "median": 0.3145,
+     "max": 0.407
+    },
+    "closed_all": true,
+    "n": 20
+   },
+   "dio": {
+    "fail_ms": {
+     "min": 0.114,
+     "median": 0.1885,
+     "max": 0.249
+    },
+    "server_close_ms": {
+     "min": 0.302,
+     "median": 0.4165,
+     "max": 0.547
+    },
+    "closed_all": true,
+    "n": 20
+   },
+   "socket": {
+    "fail_ms": {
+     "min": 0.033,
+     "median": 0.043,
+     "max": 0.05
+    },
+    "server_close_ms": {
+     "min": 0.28,
+     "median": 0.314,
+     "max": 0.379
+    },
+    "closed_all": true,
+    "n": 20
+   },
+   "syncsocket": {
+    "fail_ms": {
+     "min": 0.038,
+     "median": 0.064,
+     "max": 0.084
+    },
+    "server_close_ms": {
+     "min": 0.239,
+     "median": 0.297,
+     "max": 0.367
+    },
+    "closed_all": true,
+    "n": 20
+   }
+  }
+ },
+ "runs": {
+  "cancel": {
+   "lucia_net": [
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.023,
+     "server_close_ms": 0.288,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.025,
+     "server_close_ms": 0.271,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.031,
+     "server_close_ms": 0.308,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.027,
+     "server_close_ms": 0.258,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.033,
+     "server_close_ms": 0.313,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.025,
+     "server_close_ms": 0.31,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.022,
+     "server_close_ms": 0.274,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.024,
+     "server_close_ms": 0.26,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.028,
+     "server_close_ms": 0.329,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.028,
+     "server_close_ms": 0.284,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.019,
+     "server_close_ms": 0.233,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.025,
+     "server_close_ms": 0.34,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.028,
+     "server_close_ms": 0.338,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.031,
+     "server_close_ms": 0.337,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.026,
+     "server_close_ms": 0.263,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.026,
+     "server_close_ms": 0.334,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.022,
+     "server_close_ms": 0.325,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.022,
+     "server_close_ms": 0.29,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.021,
+     "server_close_ms": 0.28,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net",
+     "scenario": "cancel",
+     "fail_ms": 0.021,
+     "server_close_ms": 0.322,
+     "closed_all": true
+    }
+   ],
+   "lucia_net_io": [
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.03,
+     "server_close_ms": 0.325,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.026,
+     "server_close_ms": 0.324,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.014,
+     "server_close_ms": 0.181,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.024,
+     "server_close_ms": 0.318,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.021,
+     "server_close_ms": 0.282,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.028,
+     "server_close_ms": 0.332,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.033,
+     "server_close_ms": 0.378,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.023,
+     "server_close_ms": 0.275,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.033,
+     "server_close_ms": 0.341,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.023,
+     "server_close_ms": 0.298,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.033,
+     "server_close_ms": 0.326,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.026,
+     "server_close_ms": 0.397,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.025,
+     "server_close_ms": 0.352,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.026,
+     "server_close_ms": 0.409,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.027,
+     "server_close_ms": 0.406,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.028,
+     "server_close_ms": 0.444,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.029,
+     "server_close_ms": 0.408,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.03,
+     "server_close_ms": 0.408,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.026,
+     "server_close_ms": 0.391,
+     "closed_all": true
+    },
+    {
+     "client": "lucia_net_io",
+     "scenario": "cancel",
+     "fail_ms": 0.03,
+     "server_close_ms": 0.363,
+     "closed_all": true
+    }
+   ],
+   "http": [
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.103,
+     "server_close_ms": 0.324,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.097,
+     "server_close_ms": 0.317,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.053,
+     "server_close_ms": 0.18,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.069,
+     "server_close_ms": 0.291,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.089,
+     "server_close_ms": 0.292,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.1,
+     "server_close_ms": 0.312,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.09,
+     "server_close_ms": 0.297,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.091,
+     "server_close_ms": 0.311,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.067,
+     "server_close_ms": 0.255,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.108,
+     "server_close_ms": 0.372,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.081,
+     "server_close_ms": 0.292,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.085,
+     "server_close_ms": 0.297,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.102,
+     "server_close_ms": 0.377,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.102,
+     "server_close_ms": 0.386,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.097,
+     "server_close_ms": 0.387,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.096,
+     "server_close_ms": 0.37,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.079,
+     "server_close_ms": 0.288,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.091,
+     "server_close_ms": 0.38,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.108,
+     "server_close_ms": 0.407,
+     "closed_all": true
+    },
+    {
+     "client": "http",
+     "scenario": "cancel",
+     "fail_ms": 0.103,
+     "server_close_ms": 0.334,
+     "closed_all": true
+    }
+   ],
+   "dio": [
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.151,
+     "server_close_ms": 0.355,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.175,
+     "server_close_ms": 0.418,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.193,
+     "server_close_ms": 0.409,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.211,
+     "server_close_ms": 0.477,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.212,
+     "server_close_ms": 0.427,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.15,
+     "server_close_ms": 0.366,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.146,
+     "server_close_ms": 0.365,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.147,
+     "server_close_ms": 0.377,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.114,
+     "server_close_ms": 0.302,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.202,
+     "server_close_ms": 0.411,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.249,
+     "server_close_ms": 0.547,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.213,
+     "server_close_ms": 0.497,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.199,
+     "server_close_ms": 0.42,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.186,
+     "server_close_ms": 0.475,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.191,
+     "server_close_ms": 0.44,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.197,
+     "server_close_ms": 0.45,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.181,
+     "server_close_ms": 0.415,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.171,
+     "server_close_ms": 0.373,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.206,
+     "server_close_ms": 0.468,
+     "closed_all": true
+    },
+    {
+     "client": "dio",
+     "scenario": "cancel",
+     "fail_ms": 0.15,
+     "server_close_ms": 0.321,
+     "closed_all": true
+    }
+   ],
+   "socket": [
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.039,
+     "server_close_ms": 0.281,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.036,
+     "server_close_ms": 0.28,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.043,
+     "server_close_ms": 0.287,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.039,
+     "server_close_ms": 0.293,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.044,
+     "server_close_ms": 0.318,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.039,
+     "server_close_ms": 0.303,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.033,
+     "server_close_ms": 0.31,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.037,
+     "server_close_ms": 0.28,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.04,
+     "server_close_ms": 0.285,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.042,
+     "server_close_ms": 0.299,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.05,
+     "server_close_ms": 0.374,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.043,
+     "server_close_ms": 0.352,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.046,
+     "server_close_ms": 0.347,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.047,
+     "server_close_ms": 0.375,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.047,
+     "server_close_ms": 0.354,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.033,
+     "server_close_ms": 0.285,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.044,
+     "server_close_ms": 0.319,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.046,
+     "server_close_ms": 0.347,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.046,
+     "server_close_ms": 0.379,
+     "closed_all": true
+    },
+    {
+     "client": "socket",
+     "scenario": "cancel",
+     "fail_ms": 0.044,
+     "server_close_ms": 0.356,
+     "closed_all": true
+    }
+   ],
+   "syncsocket": [
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.076,
+     "server_close_ms": 0.367,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.052,
+     "server_close_ms": 0.313,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.073,
+     "server_close_ms": 0.344,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.053,
+     "server_close_ms": 0.34,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.052,
+     "server_close_ms": 0.297,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.057,
+     "server_close_ms": 0.313,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.059,
+     "server_close_ms": 0.271,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.063,
+     "server_close_ms": 0.317,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.052,
+     "server_close_ms": 0.254,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.038,
+     "server_close_ms": 0.263,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.084,
+     "server_close_ms": 0.324,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.075,
+     "server_close_ms": 0.276,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.066,
+     "server_close_ms": 0.295,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.08,
+     "server_close_ms": 0.297,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.079,
+     "server_close_ms": 0.271,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.078,
+     "server_close_ms": 0.308,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.054,
+     "server_close_ms": 0.292,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.065,
+     "server_close_ms": 0.276,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.065,
+     "server_close_ms": 0.239,
+     "closed_all": true
+    },
+    {
+     "client": "syncsocket",
+     "scenario": "cancel",
+     "fail_ms": 0.063,
+     "server_close_ms": 0.299,
+     "closed_all": true
+    }
+   ]
+  }
+ }
+}

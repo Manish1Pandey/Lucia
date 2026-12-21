@@ -1,0 +1,31 @@
+name: lucia_net
+description: >-
+  Optional HTTP layer for Lucia. Typed JSON, retry, cancellation tied to
+  store tasks, interceptors, cache and progress, on a swappable transport.
+version: 0.8.0
+homepage: https://github.com/Manish1Pandey/Lucia
+repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_net
+issue_tracker: https://github.com/Manish1Pandey/Lucia/issues
+
+topics:
+  - http
+  - network
+  - state-management
+resolution: workspace
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  lucia: ^0.8.0
+
+dev_dependencies:
+  # One test builds a widget.
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+
+# A throwaway self-signed key for the local TLS tests, not a real secret.
+false_secrets:
+  - /test/tls_test_cert.dart

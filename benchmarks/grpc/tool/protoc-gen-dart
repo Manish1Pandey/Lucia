@@ -1,0 +1,3 @@
+#!/bin/sh
+# protoc plugin wrapper: runs protoc_plugin from this project's dev dependencies.
+cd "$(dirname "$0")/.." && exec dart run protoc_plugin:protoc_plugin "$@"

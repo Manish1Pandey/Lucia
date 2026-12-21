@@ -1,0 +1,64 @@
+{
+  "plain": {
+    "Lucia": {
+      "ns_per_op_median": 9,
+      "listener_calls": 200000
+    },
+    "get_it + watch_it": {
+      "ns_per_op_median": 529,
+      "listener_calls": 200000
+    },
+    "solidart": {
+      "ns_per_op_median": 242,
+      "listener_calls": 200000
+    },
+    "state_beacon": {
+      "ns_per_op_median": 20,
+      "listener_calls": 200000
+    },
+    "state_beacon (batched)": {
+      "ns_per_op_median": 11,
+      "listener_calls": 1
+    },
+    "Flutter (ValueNotifier)": {
+      "ns_per_op_median": 14,
+      "listener_calls": 200000
+    }
+  },
+  "derived": {
+    "Lucia": {
+      "ns_per_op_median": 23,
+      "listener_calls": 200000
+    },
+    "solidart": {
+      "ns_per_op_median": 348,
+      "listener_calls": 200000
+    },
+    "state_beacon": {
+      "ns_per_op_median": 67,
+      "listener_calls": 199999
+    }
+  },
+  "collection": {
+    "Lucia": {
+      "ns_per_op_median": 12,
+      "listener_calls": 10000
+    },
+    "get_it + watch_it": {
+      "ns_per_op_median": 49192,
+      "listener_calls": 10000
+    },
+    "solidart": {
+      "ns_per_op_median": 14745,
+      "listener_calls": 10000
+    },
+    "state_beacon": {
+      "ns_per_op_median": 28,
+      "listener_calls": 10000
+    },
+    "Flutter (ValueNotifier)": {
+      "ns_per_op_median": 43602,
+      "listener_calls": 10000
+    }
+  }
+}

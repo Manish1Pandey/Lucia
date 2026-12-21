@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- Replaced by the value of `flutter build web --base-href`. -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="The Lucia panel for Dart DevTools: live stores, the change timeline and time travel.">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <title>Lucia</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1B1B1F; }
+  </style>
+  <script>
+    // Paint DevTools' background before the first Flutter frame, so the
+    // panel does not flash: an IDE's backgroundColor=, else the theme.
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var ide = params.get('backgroundColor');
+      var theme = params.get('theme');
+      var dark = theme === null || theme === 'dark';
+      var color = ide ? '#' + ide.replace(/^#/, '').replace(/^%23/, '')
+        : dark ? '#1B1B1F' : '#FFFFFF';
+      document.documentElement.style.background = color;
+      document.addEventListener('DOMContentLoaded', function () {
+        document.body.style.background = color;
+      });
+    })();
+  </script>
+</head>
+<body>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

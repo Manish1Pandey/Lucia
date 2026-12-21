@@ -1,0 +1,569 @@
+--- a/packages/lucia/lib/src/core/readable.dart
++++ b/packages/lucia/lib/src/core/readable.dart
+@@ -68,34 +68,56 @@
+ final Expando<void Function()> _whenUnwatched = Expando('lucia.unwatched');
+ bool _anyWhenUnwatched = false;
+ 
+-// [_Base._flags] bits.
++// [_Base._bits]: the low [_flagBits] bits are flags, the rest counts
++// changes (the version). Flags are set once each, by adding them. One field instead of two keeps a store at 64
++// bytes, the size of a bare `ChangeNotifier`.
+ const int _disposedFlag = 1;
+ const int _persistFlag = 2;
+ const int _undoFlag = 4;
++const int _flagBits = 3;
++const int _flagMask = (1 << _flagBits) - 1;
++
++/// What one change adds to [_Base._bits].
++const int _versionStep = 1 << _flagBits;
++
++/// Listeners and observers of a source that has two or more of one kind.
++/// Allocated then, so a source with one of each carries one null field.
++final class _Many {
++  /// Two or more listeners, in the order they were added; else null.
++  List<void Function()>? listeners;
++
++  /// Two or more observers, in the order they were added; else null.
++  List<_Dep>? observers;
++}
+ 
+ /// Shared listener, version and tracking plumbing.
+ ///
+ /// Kept small: a store with one listener is one object. Listeners and
+ /// observers live in a field while there is one of each kind and move to
+-/// a list (allocated then) from the second on.
++/// a list (in [_Many], allocated then) from the second on.
+ abstract class _Base<T> implements Readable<T> {
+-  int _version = 0;
+-
+-  /// [_disposedFlag], and for stores [_persistFlag] / [_undoFlag]. Zero
+-  /// means a store change can take the fast path.
+-  int _flags = 0;
+-
+-  // Listeners in order: the one listener, or (two or more) the list.
++  /// The version (bits from [_flagBits] up) and the flags: [_disposedFlag],
++  /// and for stores [_persistFlag] / [_undoFlag]. Flags all clear means a
++  /// store change can take the fast path.
++  int _bits = 0;
++
++  // The one listener and the one observer (Derived, Watch, React, Effect),
++  // while there is one of a kind. Observers are called directly instead
++  // of through a closure, which keeps the change path short enough for
++  // the VM to optimize.
+   void Function()? _listener;
+-  List<void Function()>? _listenerList;
+-
+-  // Trackers (Derived, Watch, React, Effect) that read this source, held
+-  // like the listeners. Called directly instead of through a closure,
+-  // which keeps the change path short enough for the VM to optimize.
+   _Dep? _observer;
+-  List<_Dep>? _observerList;
+ 
+-  bool get _disposed => _flags & _disposedFlag != 0;
++  /// The lists, once a kind has two or more; null while neither has.
++  _Many? _many;
++
++  /// Counts accepted changes (in steps of [_versionStep]); trackers only
++  /// compare it for equality. Arithmetic rather than a shift: web numbers
++  /// keep all 53 bits that way, where bit operations keep only 32.
++  @pragma('vm:prefer-inline')
++  int get _version => _bits - (_bits & _flagMask);
++
++  bool get _disposed => _bits & _disposedFlag != 0;
+ 
+   /// The shared change counter.
+   @pragma('vm:prefer-inline')
+@@ -128,21 +150,18 @@
+   bool get isDisposed => _disposed;
+ 
+   bool get _hasListeners =>
+-      _listener != null ||
+-      _listenerList != null ||
+-      _observer != null ||
+-      _observerList != null;
++      _listener != null || _observer != null || _many != null;
+ 
+   /// How many listeners and observers follow this source.
+   int get _listenerCount =>
+-      (_listener != null ? 1 : (_listenerList?.length ?? 0)) +
+-      (_observer != null ? 1 : (_observerList?.length ?? 0));
++      (_listener != null ? 1 : (_many?.listeners?.length ?? 0)) +
++      (_observer != null ? 1 : (_many?.observers?.length ?? 0));
+ 
+   @override
+   void addListener(void Function() listener) {
+     if (_disposed) return;
+     final first = !_hasListeners;
+-    final list = _listenerList;
++    final list = _many?.listeners;
+     if (list != null) {
+       list.add(listener);
+     } else {
+@@ -151,7 +170,7 @@
+         _listener = listener;
+       } else {
+         _listener = null;
+-        _listenerList = [only, listener];
++        (_many ??= _Many()).listeners = [only, listener];
+       }
+     }
+     if (first) _onFirstListener();
+@@ -159,12 +178,14 @@
+ 
+   @override
+   void removeListener(void Function() listener) {
+-    final list = _listenerList;
++    final many = _many;
++    final list = many?.listeners;
+     if (list != null) {
+       if (!list.remove(listener)) return;
+       if (list.length == 1) {
+         _listener = list[0];
+-        _listenerList = null;
++        many!.listeners = null;
++        if (many.observers == null) _many = null;
+       }
+     } else if (_listener == listener) {
+       _listener = null;
+@@ -177,7 +198,7 @@
+   void _addObserver(_Dep dep) {
+     if (_disposed) return;
+     final first = !_hasListeners;
+-    final list = _observerList;
++    final list = _many?.observers;
+     if (list != null) {
+       list.add(dep);
+     } else {
+@@ -186,19 +207,21 @@
+         _observer = dep;
+       } else {
+         _observer = null;
+-        _observerList = [only, dep];
++        (_many ??= _Many()).observers = [only, dep];
+       }
+     }
+     if (first) _onFirstListener();
+   }
+ 
+   void _removeObserver(_Dep dep) {
+-    final list = _observerList;
++    final many = _many;
++    final list = many?.observers;
+     if (list != null) {
+       if (!list.remove(dep)) return;
+       if (list.length == 1) {
+         _observer = list[0];
+-        _observerList = null;
++        many!.observers = null;
++        if (many.listeners == null) _many = null;
+       }
+     } else if (identical(_observer, dep)) {
+       _observer = null;
+@@ -230,16 +253,18 @@
+     final listener = _listener;
+     final observer = _observer;
+     if (listener != null) {
+-      if (observer == null && _observerList == null) {
++      // With a listener in its field there is no listener list, so a
++      // holder means an observer list.
++      if (observer == null && _many == null) {
+         _callListener(listener);
+         return;
+       }
+     } else if (observer != null) {
+-      if (_listenerList == null) {
++      if (_many == null) {
+         _callObserver(observer);
+         return;
+       }
+-    } else if (_listenerList == null && _observerList == null) {
++    } else if (_many == null) {
+       return;
+     }
+     _notifyNow();
+@@ -254,7 +279,7 @@
+     final observer = _observer;
+     final observers = observer != null
+         ? [observer]
+-        : List.of(_observerList ?? const <_Dep>[]);
++        : List.of(_many?.observers ?? const <_Dep>[]);
+     for (final dep in observers) {
+       try {
+         dep._sourceChanged();
+@@ -266,7 +291,7 @@
+     final listener = _listener;
+     final listeners = listener != null
+         ? [listener]
+-        : List.of(_listenerList ?? const <void Function()>[]);
++        : List.of(_many?.listeners ?? const <void Function()>[]);
+     for (final listener in listeners) {
+       try {
+         listener();
+@@ -278,12 +303,13 @@
+   }
+ 
+   @override
++  @pragma('vm:prefer-inline')
+   void dispose() {
+-    _flags |= _disposedFlag;
++    // Added, not or-ed in: on the web `|` would drop the count's high bits.
++    if (_bits & _disposedFlag == 0) _bits += _disposedFlag;
+     _listener = null;
+-    _listenerList = null;
+     _observer = null;
+-    _observerList = null;
++    _many = null;
+   }
+ }
+ 
+--- a/packages/lucia/lib/src/core/store.dart
++++ b/packages/lucia/lib/src/core/store.dart
+@@ -86,15 +86,20 @@
+ /// [MapCell], whose `update` is `Map.update` (FR-73).
+ abstract class _StoreCore<T> extends _Base<T> {
+   /// Creates a store holding [initial], named [label] in DevTools.
++  ///
++  /// Inlined into every subclass constructor: a plain store then costs an
++  /// allocation, two class checks the compiler can usually drop, and two
++  /// flag tests. The rare work (first-store setup, observers) is out of
++  /// line.
++  @pragma('vm:prefer-inline')
+   _StoreCore(T initial, {String? label}) : _value = initial {
+     // A store mixes in Persist / Undo for its own T, so the raw type
+     // checks are exact and cheaper than `is Persist<T>`.
+-    if (this is Persist) _flags |= _persistFlag;
+-    if (this is Undo) _flags |= _undoFlag;
++    if (this is Persist) _bits += _persistFlag;
++    if (this is Undo) _bits += _undoFlag;
+     if (label != null) _labels[this] = label;
+     if (!_isProduct && _devToolsHook) _devToolsOnCreate(this);
+-    if (!_servicesReady) _updateReporting();
+-    if (_observing) _guardObserver((o) => o.onCreate(this));
++    if (_createHook) _storeCreated(this);
+   }
+ 
+   T _value;
+@@ -126,8 +131,8 @@
+ 
+   Map<Function, _TaskState> get _tasks => _more.tasks;
+ 
+-  bool get _persists => _flags & _persistFlag != 0;
+-  bool get _undoable => _flags & _undoFlag != 0;
++  bool get _persists => _bits & _persistFlag != 0;
++  bool get _undoable => _bits & _undoFlag != 0;
+ 
+   // `Persist` overrides [peek] and [state] to restore first, so stores
+   // without it read with no extra check.
+@@ -377,7 +382,7 @@
+   // for a [Cell] changed from app code.
+   @pragma('vm:prefer-inline')
+   void _set(T value, String? name, [String fallback = '<unknown>']) {
+-    if (_slowSet || _flags != 0) {
++    if (_slowSet || _bits & _flagMask != 0) {
+       _setSlow(value, name, fallback);
+       return;
+     }
+@@ -389,7 +394,7 @@
+       return;
+     }
+     _value = value;
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+     _notifyUnbatched();
+   }
+@@ -404,9 +409,9 @@
+     if (previous == value) return;
+     if (Lucia._actionRule != ActionRule.optional) _checkAction();
+     _value = value;
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+-    if (_flags & (_persistFlag | _undoFlag) != 0) _onChanged(previous, value);
++    if (_bits & (_persistFlag | _undoFlag) != 0) _onChanged(previous, value);
+     if (_reporting) {
+       _report(previous, value, name, fallback);
+     } else if (_crumbing) {
+@@ -498,7 +503,7 @@
+   void _replaceForTest(T value) {
+     if (_disposed || _value == value) return;
+     _value = value;
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+     _notify();
+   }
+@@ -513,7 +518,7 @@
+     final next = value as T;
+     if (_value == next) return;
+     _value = next;
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+     _notify();
+   }
+@@ -588,6 +593,14 @@
+   Logger? loggerRoot;
+ }
+ 
++/// The rare part of store creation: the first store sets up reporting
++/// from the environment's logger, and observers hear `onCreate`.
++@pragma('vm:never-inline')
++void _storeCreated(_StoreCore<Object?> store) {
++  if (!_servicesReady) _updateReporting();
++  if (_observing) _guardObserver((o) => o.onCreate(store));
++}
++
+ Future<void> _settled(Future<void> future) =>
+     future.then<void>((_) {}, onError: (Object _) {});
+ 
+--- a/packages/lucia/lib/src/core/observer.dart
++++ b/packages/lucia/lib/src/core/observer.dart
+@@ -414,10 +414,9 @@
+     // catchError keeps the future's own type, so the cast holds; an error
+     // is reported, then passed on unchanged to whoever awaits it.
+     return result.catchError((Object error, StackTrace stackTrace) {
+-          _reportActionError(store, name, error, stackTrace);
+-          Error.throwWithStackTrace(error, stackTrace);
+-        })
+-        as R;
++      _reportActionError(store, name, error, stackTrace);
++      Error.throwWithStackTrace(error, stackTrace);
++    }) as R;
+   }
+   return result;
+ }
+@@ -485,6 +484,11 @@
+ /// logger may log store changes before anything was set.
+ bool _servicesReady = false;
+ 
++/// Whether a new store must call [_storeCreated]: before the first
++/// [_updateReporting], or while an observer is set. One flag keeps store
++/// creation to a single test.
++bool _createHook = true;
++
+ void _updateReporting() {
+   _servicesReady = true;
+   _servicesReporting = Lucia.logger.enabled(LogLevel.trace);
+@@ -493,6 +497,7 @@
+       Lucia._crashes != null &&
+       Lucia.breadcrumbs.stateChanges;
+   _observing = Lucia._observer != null || Lucia._extraObservers.isNotEmpty;
++  _createHook = _observing;
+   _transitions = _observing || Lucia._log != null;
+   _reporting = _transitions || _servicesReporting;
+   _refreshSlowSet();
+--- a/packages/lucia/lib/src/core/collections.dart
++++ b/packages/lucia/lib/src/core/collections.dart
+@@ -68,7 +68,7 @@
+   /// Finishes a change: one version bump, one transition, one notification.
+   @pragma('vm:prefer-inline')
+   void _changed(T? before) {
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+     if (before != null) {
+       _report(before, _snapshot(), null);
+@@ -113,7 +113,7 @@
+   void _travelTo(Object? value) {
+     if (_disposed) return;
+     _assign(value as T);
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+     _notify();
+   }
+@@ -122,7 +122,7 @@
+   void _replaceForTest(T value) {
+     if (_disposed) return;
+     _assign(value);
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+     _notify();
+   }
+@@ -296,7 +296,7 @@
+       return;
+     }
+     _value[index] = value;
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+     _notifyUnbatched();
+   }
+@@ -325,7 +325,7 @@
+       return;
+     }
+     _value.add(element);
+-    _version++;
++    _bits += _versionStep;
+     _clock.now++;
+     _notifyUnbatched();
+   }
+@@ -457,7 +457,7 @@
+     final removed = _value.last; // throws StateError like List
+     if (!_slowSet && !_disposed) {
+       _value.removeLast();
+-      _version++;
++      _bits += _versionStep;
+       _clock.now++;
+       _notifyUnbatched();
+       return removed;
+--- a/packages/lucia/lib/src/core/derived.dart
++++ b/packages/lucia/lib/src/core/derived.dart
+@@ -173,7 +173,7 @@
+     if (value is _LiveView) _cacheVersion = value._ownerVersion;
+     _cache = value;
+     _hasValue = true;
+-    _version++;
++    _bits += _versionStep;
+     if (hadValue) _notify();
+   }
+ }
+--- a/packages/lucia/lib/src/core/naming.dart
++++ b/packages/lucia/lib/src/core/naming.dart
+@@ -120,12 +120,14 @@
+   'Readable', 'ReportableError', 'RetryPolicy', 'SetCell', 'Store', //
+   'StoreFamilyRef', 'StoreRef', 'Tracker', 'Transition', //
+   'TransitionLog', 'Undo', '_Action', '_Base', '_ChangeClock', '_Dep', //
++  '_Many', //
+   '_InPlace', '_InPlaceUpdate', '_Run', '_Selection', '_StoreCore', //
+   '_StoreExtras', '_TaskState', '_afterCreate', '_callListener', //
+   '_callObserver', '_callerName', '_guardObserver', '_guardService', //
+   '_isEmpty', '_jsonSafe', '_jsonValue', '_logJson', '_noop', //
+   '_postChanged', '_postFrom', '_refreshSlowSet', '_registerExtensions', //
+-  '_serviceError', '_serviceTransition', '_settled', '_storesJson', //
++  '_serviceError', '_serviceTransition', '_settled', '_storeCreated', //
++  '_storesJson', //
+   '_untracked', '_unwindTo', '_updateReporting', 'batch', //
+   'debugListenerCount', 'debugReplaceState', 'inCancelledRun', //
+   'isLuciaStore', 'markStoreReady', 'onRunCancel', //
+--- /dev/null
++++ b/packages/lucia/test/listener_storage_test.dart
+@@ -0,0 +1,126 @@
++// The compact listener storage of a source: one listener and one observer
++// in fields, both lists in one holder allocated from the second of a kind,
++// and the change count sharing a field with the flags.
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
++import 'package:lucia/src/core.dart' show debugListenerCount;
++
++void main() {
++  test('listeners and observers move to lists and back, in any order', () {
++    final cell = Cell(0);
++    final log = <String>[];
++    void a() => log.add('a');
++    void b() => log.add('b');
++    void c() => log.add('c');
++
++    cell.addListener(a);
++    final d1 = Derived(() => cell.state * 2)..addListener(() => log.add('d1'));
++    expect(debugListenerCount(cell), 2);
++    cell.addListener(b); // listeners -> list, observer stays in its field
++    final d2 = Derived(() => cell.state * 3)..addListener(() => log.add('d2'));
++    expect(debugListenerCount(cell), 4); // both kinds in lists
++    cell.addListener(c);
++    expect(debugListenerCount(cell), 5);
++
++    cell.set(1);
++    expect(log, ['d1', 'd2', 'a', 'b', 'c']); // observers first, in order
++    log.clear();
++
++    cell.removeListener(b);
++    cell.removeListener(a); // listeners back to one field
++    expect(debugListenerCount(cell), 3);
++    cell.set(2);
++    expect(log, ['d1', 'd2', 'c']);
++    log.clear();
++
++    d1.dispose(); // observers back to one field: no lists left
++    expect(debugListenerCount(cell), 2);
++    cell.set(3);
++    expect(log, ['d2', 'c']);
++    log.clear();
++
++    // Lists again after going back to fields.
++    cell.addListener(a);
++    cell.addListener(b);
++    cell.set(4);
++    expect(log, ['d2', 'c', 'a', 'b']);
++    log.clear();
++
++    cell.removeListener(c);
++    cell.removeListener(a);
++    cell.removeListener(b);
++    d2.dispose();
++    expect(debugListenerCount(cell), 0);
++    cell.set(5);
++    expect(log, isEmpty);
++  });
++
++  test('removing an unknown listener changes nothing', () {
++    final cell = Cell(0);
++    var calls = 0;
++    void a() => calls++;
++    void b() => calls++;
++    cell.removeListener(a);
++    cell.addListener(a);
++    cell.removeListener(b);
++    cell.addListener(b);
++    cell.removeListener(() {});
++    expect(debugListenerCount(cell), 2);
++    cell.set(1);
++    expect(calls, 2);
++  });
++
++  test('a listener added by an observer during a change, one of each', () {
++    final cell = Cell(0);
++    final log = <String>[];
++    var added = false;
++    cell.addListener(() => log.add('first'));
++    Derived(() => cell.state).addListener(() {
++      log.add('derived');
++      if (!added) {
++        added = true;
++        cell.addListener(() => log.add('late'));
++      }
++    });
++    cell.set(1);
++    // Listeners are snapshotted after the observers ran.
++    expect(log, ['derived', 'first', 'late']);
++  });
++
++  test('versions keep counting across many changes and after dispose', () {
++    final cell = Cell(0);
++    final doubled = Derived(() => cell.state * 2);
++    for (var i = 1; i <= 10000; i++) {
++      cell.set(i);
++      if (i % 997 == 0) expect(doubled.state, i * 2);
++    }
++    expect(doubled.state, 20000);
++    final list = ListCell<int>();
++    final length = Derived(() => list.length);
++    for (var i = 0; i < 1000; i++) {
++      list.add(i);
++    }
++    expect(length.state, 1000);
++    cell.dispose();
++    expect(cell.isDisposed, isTrue);
++    cell.set(-1);
++    expect(cell.peek, 10000);
++    expect(doubled.state, 20000);
++  });
++
++  test('Undo and Persist flags survive changes (flags share the field)', () {
++    final store = _Editor();
++    for (var i = 1; i <= 20; i++) {
++      store.put('v$i');
++    }
++    store.undo();
++    expect(store.state, 'v19');
++    store.dispose();
++    expect(store.isDisposed, isTrue);
++  });
++}
++
++class _Editor extends Store<String> with Undo<String> {
++  _Editor() : super('');
++  void put(String value) => set(value);
++}

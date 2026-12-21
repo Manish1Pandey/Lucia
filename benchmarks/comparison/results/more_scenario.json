@@ -1,0 +1,97 @@
+{
+  "Lucia": {
+    "requests_for_3_keystrokes": 1,
+    "search_ok": true,
+    "cart_ok": true,
+    "latest_wins_ok": true,
+    "error_ok": true,
+    "retry_ok": true,
+    "builds_during_search": {
+      "results": 2,
+      "row": 2
+    },
+    "builds_during_2_adds": {
+      "badge": 2,
+      "total": 2
+    },
+    "lines": 60,
+    "classes": 1,
+    "top_level_globals": 0
+  },
+  "get_it + watch_it": {
+    "requests_for_3_keystrokes": 1,
+    "search_ok": true,
+    "cart_ok": true,
+    "latest_wins_ok": true,
+    "error_ok": true,
+    "retry_ok": true,
+    "builds_during_search": {
+      "results": 2,
+      "row": 2
+    },
+    "builds_during_2_adds": {
+      "badge": 2,
+      "total": 2
+    },
+    "lines": 82,
+    "classes": 4,
+    "top_level_globals": 0
+  },
+  "solidart": {
+    "requests_for_3_keystrokes": 1,
+    "search_ok": true,
+    "cart_ok": true,
+    "latest_wins_ok": true,
+    "error_ok": true,
+    "retry_ok": true,
+    "builds_during_search": {
+      "results": 3,
+      "row": 2
+    },
+    "builds_during_2_adds": {
+      "badge": 2,
+      "total": 2
+    },
+    "lines": 72,
+    "classes": 3,
+    "top_level_globals": 0
+  },
+  "state_beacon": {
+    "requests_for_3_keystrokes": 1,
+    "search_ok": true,
+    "cart_ok": true,
+    "latest_wins_ok": true,
+    "error_ok": true,
+    "retry_ok": true,
+    "builds_during_search": {
+      "results": 3,
+      "row": 2
+    },
+    "builds_during_2_adds": {
+      "badge": 2,
+      "total": 2
+    },
+    "lines": 69,
+    "classes": 3,
+    "top_level_globals": 0
+  },
+  "Flutter (ValueNotifier)": {
+    "requests_for_3_keystrokes": 1,
+    "search_ok": true,
+    "cart_ok": true,
+    "latest_wins_ok": true,
+    "error_ok": true,
+    "retry_ok": true,
+    "builds_during_search": {
+      "results": 2,
+      "row": 2
+    },
+    "builds_during_2_adds": {
+      "badge": 2,
+      "total": 2
+    },
+    "lines": 87,
+    "classes": 3,
+    "top_level_globals": 0
+  }
+}

@@ -1,0 +1,7 @@
+# Files left out of the pub.dev archive.
+/build/
+.dart_tool/
+pubspec_overrides.yaml
+/tool/_doc_snippets/
+# Scratch folders tests create.
+/test/_*/

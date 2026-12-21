@@ -1,0 +1,246 @@
+Waiting for another flutter command to release the startup lock...
+Resolving dependencies...
+Downloading packages...
+  alien_signals 0.5.4 (2.5.2 available)
+  build 4.0.11 (5.0.0 available)
+  build_config 1.3.3 (1.4.0 available)
+  build_runner 2.16.2+1 (2.17.2 available)
+  built_collection 5.1.2 (6.0.0 available)
+! flutter_lucia 0.8.0 from path ../lucia/packages/flutter_lucia (overridden)
+! lucia 0.8.0 from path ../lucia/packages/lucia (overridden)
+! lucia_test 0.8.0 from path ../lucia/packages/lucia_test (overridden)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  serverpod_serialization 3.4.14 (4.2.0 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+9 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Running Gradle task 'assembleProfile'...                           50.5s
+✓ Built build/app/outputs/flutter-apk/app-profile.apk (36.5MB)
+Installing build/app/outputs/flutter-apk/app-profile.apk...      1,969ms
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+D/VRI[MainActivity](11414):  debugCancelDraw some OnPreDrawListener onPreDraw return false,cancelDraw=true,count=50,android.view.ViewRootImpl@11ecbe2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+I/ucia_comparison(11414): Compiler allocated 7010KB to compile void android.view.ViewRootImpl.performTraversals()
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+VMServiceFlutterDriver: Connecting to Flutter application at http://127.0.0.1:53057/0AHqMRk_Bxo=/
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+VMServiceFlutterDriver: Isolate found with number: 1412031659120315
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+VMServiceFlutterDriver: Isolate 1412031659120315 is runnable.
+VMServiceFlutterDriver: Isolate is paused at start.
+VMServiceFlutterDriver: Attempting to resume isolate
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+I/flutter (11414): 00:00 +0: device comparison (realme_final_20261220)
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+I/GrallocExtra(11414): gralloc_extra_query:is_SW3D 0
+W/VRI[MainActivity](11414): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+D/BLASTBufferQueue(11414): [SurfaceView[dev.lucia.lucia_comparison/dev.lucia.lucia_comparison.MainActivity]#1](f:0,a:1) acquireNextBufferLocked size=1080x2400 mFrameNumber=1 applyTransaction=true mTimestamp=135982288236412(auto) mPendingTransactions.size=0 graphicBufferId=49022756716554 transform=0
+W/libc    (11414): Access denied finding property "ro.vendor.mbrain.mode"
+D/ucia_comparison(11414): Can't load libmbrainSDK
+D/SurfaceView(11414): 16867766 finishedDrawing
+D/SurfaceView(11414): 16867766 performDrawFinished mAttachedToWindow true
+VMServiceFlutterDriver: Connected to Flutter application.
+D/VRI[MainActivity](11414):  debugCancelDraw  cancelDraw=false,count = 143,android.view.ViewRootImpl@11ecbe2
+I/SurfaceControl(11414):  setExtendedRangeBrightness sc=Surface(name=dev.lucia.lucia_comparison/dev.lucia.lucia_comparison.MainActivity)/@0x41015cb,currentBufferRatio=1.0,desiredRatio=1.0
+D/SurfaceView(11414): 16867766 dispatchDraw mDrawFinished true isAboveParent false (mPrivateFlags & PFLAG_SKIP_DRAW) 128
+D/SurfaceView(11414): 16867766 clearSurfaceViewPort mCornerRadius 0.0
+D/BLASTBufferQueue(11414): [VRI[MainActivity][dev.lucia.lucia_comparison/dev.lucia.lucia_comparison.MainActivity]#0](f:0,a:1) acquireNextBufferLocked size=1080x2400 mFrameNumber=1 applyTransaction=true mTimestamp=135982347860719(auto) mPendingTransactions.size=0 graphicBufferId=49022756716562 transform=0
+D/VRI[MainActivity](11414): Received frameCommittedCallback lastAttemptedDrawFrameNum=1 didProduceBuffer=true syncBuffer=false
+D/VRI[MainActivity](11414): draw finished. seqId=0
+D/VRI[MainActivity](11414): onFocusEvent true
+W/ucia_comparison(11414): Unknown chunk type '200'.
+W/ucia_comparison(11414): Unknown chunk type '200'.
+D/OplusScrollToTopManager(11414): dev.lucia.lucia_comparison/dev.lucia.lucia_comparison.MainActivity,This com.android.internal.policy.DecorView{1db0056 V.E...... R....... 0,0-1080,2400 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+D/ProfileInstaller(11414): Installing profile for dev.lucia.lucia_comparison
+I/ucia_comparison(11414): Background concurrent mark compact GC freed 6105KB AllocSpace bytes, 0(0B) LOS objects, 71% free, 2484KB/8628KB, paused 182us,1.836ms total 127.124ms
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~vkFa8CidskSMGFjWANOgfw==/com.google.android.marvin.talkback-KnZamjX15roTP-KBoL6UTQ==/base.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~vkFa8CidskSMGFjWANOgfw==/com.google.android.marvin.talkback-KnZamjX15roTP-KBoL6UTQ==/split_config.arm64_v8a.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~mbmr-OXnkJBx4a7htW03CA==/com.truecaller-CCNIUYeRgWhFVcB4W4FuqA==/base.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~mbmr-OXnkJBx4a7htW03CA==/com.truecaller-CCNIUYeRgWhFVcB4W4FuqA==/split_config.arm64_v8a.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~mbmr-OXnkJBx4a7htW03CA==/com.truecaller-CCNIUYeRgWhFVcB4W4FuqA==/split_config.xxhdpi.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~mbmr-OXnkJBx4a7htW03CA==/com.truecaller-CCNIUYeRgWhFVcB4W4FuqA==/split_insights_category_model.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/OppoNote2/OppoNote2.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~w6cOFD0rRU9u_NR9AczSNA==/com.google.android.googlequicksearchbox-giKKJEWticdI1udG1CdclQ==/base.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~w6cOFD0rRU9u_NR9AczSNA==/com.google.android.googlequicksearchbox-giKKJEWticdI1udG1CdclQ==/split_config.xxhdpi.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~w6cOFD0rRU9u_NR9AczSNA==/com.google.android.googlequicksearchbox-giKKJEWticdI1udG1CdclQ==/split_lens_ondevice_engine_feature_module.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~w6cOFD0rRU9u_NR9AczSNA==/com.google.android.googlequicksearchbox-giKKJEWticdI1udG1CdclQ==/split_lens_ondevice_engine_play_ml_module.apk' with 1 weak references
+W/ucia_comparison(11414): Unknown chunk type '200'.
+W/ucia_comparison(11414): Unknown chunk type '200'.
+E/DartVM  (11414): evacuation failed
+E/DartVM  (11414): evacuation failed
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"Lucia","samples":{"us_per_add_wall":[20165.653333333332],"us_build_median":[907.0],"us_raster_median":[2387.0],"ns_plain":[28],"ns_derived":[69],"ns_collection":[34]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"Riverpod","samples":{"us_per_add_wall":[16625.4],"us_build_median":[1798.0],"us_raster_median":[4214.0],"ns_plain":[2734],"ns_derived":[6938],"ns_collection":[538649]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"Riverpod gen","samples":{"us_per_add_wall":[16611.173333333332],"us_build_median":[2105.0],"us_raster_median":[4235.0]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"BLoC","samples":{"us_per_add_wall":[19735.966666666667],"us_build_median":[2150.0],"us_raster_median":[4274.0],"ns_plain":[950],"ns_collection":[565810]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"BLoC Cubit","samples":{"us_per_add_wall":[16733.706666666665],"us_build_median":[2145.0],"us_raster_median":[4340.0]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"GetX","samples":{"us_per_add_wall":[16614.84],"us_build_median":[2182.0],"us_raster_median":[4376.0],"ns_plain":[71],"ns_collection":[99]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"Provider","samples":{"us_per_add_wall":[16614.106666666667],"us_build_median":[2150.0],"us_raster_median":[4313.0],"ns_plain":[26],"ns_collection":[32]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"MobX","samples":{"us_per_add_wall":[16617.586666666666],"us_build_median":[2134.0],"us_raster_median":[4335.0],"ns_plain":[1565],"ns_derived":[1914],"ns_collection":[1215]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"signals","samples":{"us_per_add_wall":[16616.433333333334],"us_build_median":[2234.0],"us_raster_median":[4377.0],"ns_plain":[194],"ns_derived":[315],"ns_collection":[239]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":0,"lib":"Redux","samples":{"us_per_add_wall":[16949.86],"us_build_median":[2119.0],"us_raster_median":[4322.0],"ns_plain":[105],"ns_collection":[96692]}}
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~vkFa8CidskSMGFjWANOgfw==/com.google.android.marvin.talkback-KnZamjX15roTP-KBoL6UTQ==/base.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~vkFa8CidskSMGFjWANOgfw==/com.google.android.marvin.talkback-KnZamjX15roTP-KBoL6UTQ==/split_config.arm64_v8a.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~mbmr-OXnkJBx4a7htW03CA==/com.truecaller-CCNIUYeRgWhFVcB4W4FuqA==/base.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~mbmr-OXnkJBx4a7htW03CA==/com.truecaller-CCNIUYeRgWhFVcB4W4FuqA==/split_config.arm64_v8a.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~mbmr-OXnkJBx4a7htW03CA==/com.truecaller-CCNIUYeRgWhFVcB4W4FuqA==/split_config.xxhdpi.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~mbmr-OXnkJBx4a7htW03CA==/com.truecaller-CCNIUYeRgWhFVcB4W4FuqA==/split_insights_category_model.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/OppoNote2/OppoNote2.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~w6cOFD0rRU9u_NR9AczSNA==/com.google.android.googlequicksearchbox-giKKJEWticdI1udG1CdclQ==/base.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~w6cOFD0rRU9u_NR9AczSNA==/com.google.android.googlequicksearchbox-giKKJEWticdI1udG1CdclQ==/split_config.xxhdpi.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~w6cOFD0rRU9u_NR9AczSNA==/com.google.android.googlequicksearchbox-giKKJEWticdI1udG1CdclQ==/split_lens_ondevice_engine_feature_module.apk' with 1 weak references
+W/ucia_comparison(11414): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~w6cOFD0rRU9u_NR9AczSNA==/com.google.android.googlequicksearchbox-giKKJEWticdI1udG1CdclQ==/split_lens_ondevice_engine_play_ml_module.apk' with 1 weak references
+W/ucia_comparison(11414): Unknown chunk type '200'.
+W/ucia_comparison(11414): Unknown chunk type '200'.
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"Lucia","samples":{"us_per_add_wall":[20165.653333333332,16826.0],"us_build_median":[907.0,2176.0],"us_raster_median":[2387.0,4374.0],"ns_plain":[28,24],"ns_derived":[69,62],"ns_collection":[34,34]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"Riverpod","samples":{"us_per_add_wall":[16625.4,16596.82],"us_build_median":[1798.0,2229.0],"us_raster_median":[4214.0,4377.0],"ns_plain":[2734,4375],"ns_derived":[6938,9494],"ns_collection":[538649,602699]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"Riverpod gen","samples":{"us_per_add_wall":[16611.173333333332,16593.7],"us_build_median":[2105.0,2111.0],"us_raster_median":[4235.0,4168.0]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"BLoC","samples":{"us_per_add_wall":[19735.966666666667,16719.52666666667],"us_build_median":[2150.0,2216.0],"us_raster_median":[4274.0,4366.0],"ns_plain":[950,518],"ns_collection":[565810,489298]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"BLoC Cubit","samples":{"us_per_add_wall":[16733.706666666665,16615.866666666665],"us_build_median":[2145.0,2159.0],"us_raster_median":[4340.0,4369.0]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"GetX","samples":{"us_per_add_wall":[16614.84,16723.633333333335],"us_build_median":[2182.0,2130.0],"us_raster_median":[4376.0,4350.0],"ns_plain":[71,72],"ns_collection":[99,96]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"Provider","samples":{"us_per_add_wall":[16614.106666666667,16606.16],"us_build_median":[2150.0,2192.0],"us_raster_median":[4313.0,4329.0],"ns_plain":[26,26],"ns_collection":[32,30]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"MobX","samples":{"us_per_add_wall":[16617.586666666666,16618.08],"us_build_median":[2134.0,2154.0],"us_raster_median":[4335.0,4375.0],"ns_plain":[1565,1642],"ns_derived":[1914,1965],"ns_collection":[1215,1280]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"signals","samples":{"us_per_add_wall":[16616.433333333334,16617.266666666666],"us_build_median":[2234.0,2180.0],"us_raster_median":[4377.0,4342.0],"ns_plain":[194,231],"ns_derived":[315,344],"ns_collection":[239,238]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":1,"lib":"Redux","samples":{"us_per_add_wall":[16949.86,16617.086666666666],"us_build_median":[2119.0,2120.0],"us_raster_median":[4322.0,4312.0],"ns_plain":[105,99],"ns_collection":[96692,96551]}}
+E/DartVM  (11414): evacuation failed
+E/DartVM  (11414): evacuation failed
+E/DartVM  (11414): evacuation failed
+E/DartVM  (11414): evacuation failed
+E/DartVM  (11414): evacuation failed
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"Lucia","samples":{"us_per_add_wall":[20165.653333333332,16826.0,16596.726666666666],"us_build_median":[907.0,2176.0,2229.0],"us_raster_median":[2387.0,4374.0,4350.0],"ns_plain":[28,24,23],"ns_derived":[69,62,62],"ns_collection":[34,34,36]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"Riverpod","samples":{"us_per_add_wall":[16625.4,16596.82,16607.033333333333],"us_build_median":[1798.0,2229.0,2211.0],"us_raster_median":[4214.0,4377.0,4314.0],"ns_plain":[2734,4375,3961],"ns_derived":[6938,9494,9783],"ns_collection":[538649,602699,631874]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"Riverpod gen","samples":{"us_per_add_wall":[16611.173333333332,16593.7,19645.12],"us_build_median":[2105.0,2111.0,2056.0],"us_raster_median":[4235.0,4168.0,4062.0]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"BLoC","samples":{"us_per_add_wall":[19735.966666666667,16719.52666666667,16624.18],"us_build_median":[2150.0,2216.0,2192.0],"us_raster_median":[4274.0,4366.0,4351.0],"ns_plain":[950,518,551],"ns_collection":[565810,489298,508662]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"BLoC Cubit","samples":{"us_per_add_wall":[16733.706666666665,16615.866666666665,16608.426666666666],"us_build_median":[2145.0,2159.0,2201.0],"us_raster_median":[4340.0,4369.0,4350.0]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"GetX","samples":{"us_per_add_wall":[16614.84,16723.633333333335,16618.466666666667],"us_build_median":[2182.0,2130.0,2185.0],"us_raster_median":[4376.0,4350.0,4376.0],"ns_plain":[71,72,73],"ns_collection":[99,96,93]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"Provider","samples":{"us_per_add_wall":[16614.106666666667,16606.16,16617.273333333334],"us_build_median":[2150.0,2192.0,2141.0],"us_raster_median":[4313.0,4329.0,4188.0],"ns_plain":[26,26,26],"ns_collection":[32,30,31]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"MobX","samples":{"us_per_add_wall":[16617.586666666666,16618.08,16618.833333333332],"us_build_median":[2134.0,2154.0,2184.0],"us_raster_median":[4335.0,4375.0,4329.0],"ns_plain":[1565,1642,1563],"ns_derived":[1914,1965,1885],"ns_collection":[1215,1280,1275]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"signals","samples":{"us_per_add_wall":[16616.433333333334,16617.266666666666,16598.906666666666],"us_build_median":[2234.0,2180.0,2177.0],"us_raster_median":[4377.0,4342.0,4327.0],"ns_plain":[194,231,192],"ns_derived":[315,344,321],"ns_collection":[239,238,239]}}
+I/flutter (11414): LUCIA_BENCH {"device":"realme_final_20261220","round":2,"lib":"Redux","samples":{"us_per_add_wall":[16949.86,16617.086666666666,16633.02666666667],"us_build_median":[2119.0,2120.0,2153.0],"us_raster_median":[4322.0,4312.0,4321.0],"ns_plain":[105,99,98],"ns_collection":[96692,96551,96968]}}
+I/flutter (11414): 07:11 +1: (tearDownAll)
+I/flutter (11414): 07:11 +2: All tests passed!
+All tests passed.
+tool/run_device.sh: line 16: 81328 Terminated: 15          ( while true; do
+    adb -s "$ID" wait-for-device; adb -s "$ID" logcat -v raw -s flutter:I >> "results/device_${NAME}.log"; sleep 1;
+done )

@@ -1,0 +1,37 @@
+{
+  "plain": {
+    "Lucia": {
+      "ns_per_update_median": 7,
+      "listener_calls": 200000
+    },
+    "stacked": {
+      "ns_per_update_median": 12,
+      "listener_calls": 200000
+    },
+    "stacked ReactiveValue": {
+      "ns_per_update_median": 8521,
+      "listener_calls": 200001
+    }
+  },
+  "derived": {
+    "stacked": "-",
+    "Lucia": {
+      "ns_per_update_median": 22,
+      "listener_calls": 200000
+    }
+  },
+  "collection": {
+    "Lucia": {
+      "ns_per_update_median": 11,
+      "listener_calls": 10000
+    },
+    "stacked": {
+      "ns_per_update_median": 15,
+      "listener_calls": 10000
+    },
+    "stacked ReactiveList": {
+      "ns_per_update_median": 8346,
+      "listener_calls": 10000
+    }
+  }
+}

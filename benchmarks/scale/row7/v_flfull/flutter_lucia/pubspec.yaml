@@ -1,0 +1,12 @@
+name: flutter_lucia
+version: 0.8.0
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  lucia:
+    path: ../lucia

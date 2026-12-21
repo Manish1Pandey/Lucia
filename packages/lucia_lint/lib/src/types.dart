@@ -1,0 +1,245 @@
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
+
+/// Whether [element] is the class [name] declared in package [package]
+/// (any library of it, such as `package:lucia/src/core.dart`).
+bool isClass(Element? element, String name, String package) {
+  if (element is! InterfaceElement || element.name != name) return false;
+  return element.library.uri.toString().startsWith('package:$package/');
+}
+
+/// Whether [element] is, or is a subtype of, the class [name] from
+/// [package].
+bool isSubclassOf(Element? element, String name, String package) {
+  if (element is! InterfaceElement) return false;
+  if (isClass(element, name, package)) return true;
+  return element.allSupertypes.any((t) => isClass(t.element, name, package));
+}
+
+/// Whether [type] is, or is a subtype of, the class [name] from [package].
+bool isTypeOf(DartType? type, String name, String package) =>
+    type is InterfaceType && isSubclassOf(type.element, name, package);
+
+/// The class whose body contains [node], if any.
+InterfaceElement? enclosingClass(AstNode node) =>
+    node.thisOrAncestorOfType<ClassDeclaration>()?.declaredFragment?.element;
+
+/// Whether [expression] reads `state` or `peek` of a Lucia `Readable`
+/// (`state`, `this.state`, `store.state`).
+bool isStateRead(Expression? expression) {
+  final SimpleIdentifier? name = switch (expression) {
+    SimpleIdentifier() => expression,
+    PropertyAccess() => expression.propertyName,
+    PrefixedIdentifier() => expression.identifier,
+    _ => null,
+  };
+  if (name == null || (name.name != 'state' && name.name != 'peek')) {
+    return false;
+  }
+  final owner = name.element?.enclosingElement;
+  return isSubclassOf(owner, 'Readable', 'lucia');
+}
+
+/// Whether [state], a [isStateRead] expression, reads a collection cell's
+/// read-only view (declared by Lucia's internal `_InPlace` mixin).
+bool isCellStateRead(Expression? state) {
+  final SimpleIdentifier? name = switch (state) {
+    SimpleIdentifier() => state,
+    PropertyAccess() => state.propertyName,
+    PrefixedIdentifier() => state.identifier,
+    _ => null,
+  };
+  return isClass(name?.element?.enclosingElement, '_InPlace', 'lucia');
+}
+
+/// Whether [node] is in a test file: named `*_test.dart`, or under a
+/// `test/`, `integration_test/` or `test_driver/` folder at the top of its
+/// package. With [packageRoot] the path is judged relative to it, so the
+/// folders the package itself sits in never count; without one, code under
+/// `lib/` never is a test and any such folder in the path makes it one.
+bool isTestFile(AstNode node, {String? packageRoot}) {
+  final unit = node.root;
+  if (unit is! CompilationUnit) return false;
+  final path = (unit.declaredFragment?.source.fullName ?? '').replaceAll(
+    r'\',
+    '/',
+  );
+  if (path.endsWith('_test.dart')) return true;
+  const testDirs = ['test', 'integration_test', 'test_driver'];
+  if (packageRoot != null) {
+    var root = packageRoot.replaceAll(r'\', '/');
+    if (!root.endsWith('/')) root = '$root/';
+    if (path.startsWith(root)) {
+      // Only folders inside the package count, not the ones it sits in.
+      return testDirs.contains(path.substring(root.length).split('/').first);
+    }
+  }
+  final lib = path.lastIndexOf('/lib/');
+  if (lib >= 0) return false;
+  return testDirs.any((dir) => path.contains('/$dir/'));
+}
+
+/// Whether [element] declares store methods: `Store`, its internal base
+/// `_StoreCore` (where `set` and the task helpers live), or a subclass.
+bool isStoreType(Element? element) =>
+    isSubclassOf(element, 'Store', 'lucia') ||
+    isSubclassOf(element, '_StoreCore', 'lucia');
+
+/// The field a getter, setter or field element stands for, if any.
+Element? fieldOf(Element? element) => switch (element) {
+  PropertyAccessorElement(:final variable) => variable,
+  FieldElement() => element,
+  _ => null,
+};
+
+/// Whether [annotation] is Lucia's own `@protected`: the top-level constant
+/// `protected` declared in a library of package `lucia` (matched by element,
+/// so a same-named constant from any other package never counts, and an
+/// import prefix such as `@lucia.protected` does).
+bool isLuciaProtectedAnnotation(ElementAnnotation annotation) {
+  var element = annotation.element;
+  if (element is PropertyAccessorElement) element = element.variable;
+  return element is TopLevelVariableElement &&
+      element.name == 'protected' &&
+      element.library.uri.toString().startsWith('package:lucia/');
+}
+
+bool _hasLuciaProtected(Element element) =>
+    element.metadata.annotations.any(isLuciaProtectedAnnotation);
+
+/// Whether [element] is a member made protected by Lucia's `@protected`,
+/// with the analyzer's own rules for `package:meta`'s `@protected`: a
+/// method, or a getter or setter (annotated itself or through its field),
+/// declared in a class, mixin, enum or extension type. Top-level members,
+/// extension members and constructors never are.
+bool isLuciaProtectedMember(Element? element) {
+  final base = element?.baseElement;
+  if (base is PropertyAccessorElement &&
+      base.enclosingElement is InterfaceElement) {
+    return _hasLuciaProtected(base) || _hasLuciaProtected(base.variable);
+  }
+  if (base is MethodElement && base.enclosingElement is InterfaceElement) {
+    return _hasLuciaProtected(base);
+  }
+  return false;
+}
+
+/// Whether [element] is the class [name] from the core library
+/// `dart:[library]` (such as `Timer` from `dart:async`).
+bool isDartClass(Element? element, String name, String library) =>
+    element is InterfaceElement &&
+    element.name == name &&
+    element.library.uri.toString() == 'dart:$library';
+
+/// Which collection cell [type] is: `'list'` (`ListCell`), `'set'`
+/// (`SetCell`), `'map'` (`MapCell`), or null.
+String? cellKindOf(DartType? type) {
+  if (isTypeOf(type, 'ListCell', 'lucia')) return 'list';
+  if (isTypeOf(type, 'SetCell', 'lucia')) return 'set';
+  if (isTypeOf(type, 'MapCell', 'lucia')) return 'map';
+  return null;
+}
+
+/// The collection a collection cell's live object stands for, when
+/// [expression] is one: the cell itself (`items`) or its read-only view
+/// (`items.state`, `items.peek`). Returns `'list'`, `'set'`, `'map'` or
+/// null.
+String? liveCellKind(Expression? expression) {
+  final e = expression?.unParenthesized;
+  if (e == null) return null;
+  final cell = cellKindOf(e.staticType);
+  if (cell != null) return cell;
+  if (!isStateRead(e) || !isCellStateRead(e)) return null;
+  final type = e.staticType;
+  if (type == null) return null;
+  if (type.isDartCoreList) return 'list';
+  if (type.isDartCoreSet) return 'set';
+  if (type.isDartCoreMap) return 'map';
+  return null;
+}
+
+/// For `cell.state` / `cell.peek` of a collection cell, `cell`; otherwise
+/// [expression] itself (unparenthesized).
+Expression cellOwner(Expression expression) {
+  final e = expression.unParenthesized;
+  if (cellKindOf(e.staticType) == null &&
+      isStateRead(e) &&
+      isCellStateRead(e)) {
+    final owner = switch (e) {
+      PropertyAccess() => e.realTarget,
+      PrefixedIdentifier() => e.prefix,
+      _ => null, // implicit `this.state`
+    };
+    if (owner != null) return owner.unParenthesized;
+  }
+  return e;
+}
+
+/// A comparable path for a plain reference such as `items`, `this.items`,
+/// `store.items` or `a.b.items`: the elements it goes through (a getter and
+/// its field count as one). Null for anything else (calls, literals, ...).
+List<Element>? referencePath(Expression expression) {
+  final e = expression.unParenthesized;
+  Element? one(SimpleIdentifier id) {
+    final element = id.element;
+    return fieldOf(element) ?? element;
+  }
+
+  switch (e) {
+    case SimpleIdentifier():
+      final element = one(e);
+      return element == null ? null : [element];
+    case PrefixedIdentifier():
+      final head = referencePath(e.prefix);
+      final last = one(e.identifier);
+      return head == null || last == null ? null : [...head, last];
+    case PropertyAccess():
+      final last = one(e.propertyName);
+      if (last == null) return null;
+      final target = e.target;
+      if (target == null || target is ThisExpression) return [last];
+      final head = referencePath(target);
+      return head == null ? null : [...head, last];
+    default:
+      return null;
+  }
+}
+
+/// Whether [a] and [b] are the same plain reference ([referencePath]).
+bool sameReference(Expression a, Expression b) {
+  final pa = referencePath(a);
+  final pb = referencePath(b);
+  if (pa == null || pb == null || pa.length != pb.length) return false;
+  for (var i = 0; i < pa.length; i++) {
+    if (pa[i].baseElement != pb[i].baseElement) return false;
+  }
+  return true;
+}
+
+/// The expressions [body] returns: an `=>` body's expression, or the
+/// `return` values of a block body (not those of nested functions).
+List<Expression> returnedExpressions(FunctionBody body) {
+  if (body is ExpressionFunctionBody) return [body.expression];
+  if (body is! BlockFunctionBody) return const [];
+  final found = _Returns();
+  body.block.accept(found);
+  return found.values;
+}
+
+class _Returns extends RecursiveAstVisitor<void> {
+  final List<Expression> values = [];
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {} // nested: skip
+
+  @override
+  void visitFunctionDeclarationStatement(FunctionDeclarationStatement node) {}
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    final value = node.expression;
+    if (value != null) values.add(value);
+  }
+}

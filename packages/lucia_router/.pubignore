@@ -1,0 +1,10 @@
+# Files left out of the pub.dev archive.
+/build/
+.dart_tool/
+pubspec_overrides.yaml
+example/build/
+example/.dart_tool/
+# Scratch folders tests create.
+/test/_*/
+# Developer script for the browser history check (needs Node and Chrome).
+/tool/

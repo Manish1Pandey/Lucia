@@ -1,0 +1,90 @@
+{"platform": "ios_sim_debug", "lib": "provider", "round": 0, "first_frame_ms": 1240.081, "settled_footprint_kb": 148480, "stress": {"changes": 10000, "frames": 200, "ms": 3440}, "after_10k_footprint_kb": 175104, "ts": 1797691795.131798}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 0, "first_frame_ms": 1226.855, "settled_footprint_kb": 146432, "stress": {"changes": 10000, "frames": 200, "ms": 3446}, "after_10k_footprint_kb": 173056, "ts": 1797691819.723059}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 0, "first_frame_ms": 1251.379, "settled_footprint_kb": 153600, "stress": {"changes": 10000, "frames": 200, "ms": 3445}, "after_10k_footprint_kb": 189440, "ts": 1797691844.354128}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 0, "first_frame_ms": 1217.059, "settled_footprint_kb": 148480, "stress": {"changes": 10000, "frames": 200, "ms": 3400}, "after_10k_footprint_kb": 173056, "ts": 1797691868.891197}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 0, "first_frame_ms": 1216.247, "settled_footprint_kb": 149504, "stress": {"changes": 10000, "frames": 200, "ms": 3421}, "after_10k_footprint_kb": 171008, "ts": 1797691893.443846}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 0, "first_frame_ms": 1216.41, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3398}, "after_10k_footprint_kb": 169984, "ts": 1797691917.9597912}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 0, "first_frame_ms": 1210.027, "settled_footprint_kb": 150528, "stress": {"changes": 10000, "frames": 200, "ms": 3435}, "after_10k_footprint_kb": 168960, "ts": 1797691942.521496}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 0, "first_frame_ms": 1215.553, "settled_footprint_kb": 150528, "stress": {"changes": 10000, "frames": 200, "ms": 3434}, "after_10k_footprint_kb": 177152, "ts": 1797691967.08319}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 0, "first_frame_ms": 1223.263, "settled_footprint_kb": 146432, "stress": {"changes": 10000, "frames": 200, "ms": 3417}, "after_10k_footprint_kb": 172032, "ts": 1797691991.631485}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 1, "first_frame_ms": 1220.708, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3452}, "after_10k_footprint_kb": 168960, "ts": 1797692016.204587}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 1, "first_frame_ms": 1205.045, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3448}, "after_10k_footprint_kb": 171008, "ts": 1797692040.773752}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 1, "first_frame_ms": 1217.256, "settled_footprint_kb": 146432, "stress": {"changes": 10000, "frames": 200, "ms": 3398}, "after_10k_footprint_kb": 172032, "ts": 1797692065.269747}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 1, "first_frame_ms": 1215.108, "settled_footprint_kb": 146432, "stress": {"changes": 10000, "frames": 200, "ms": 3464}, "after_10k_footprint_kb": 177152, "ts": 1797692089.8147352}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 1, "first_frame_ms": 1244.091, "settled_footprint_kb": 156672, "stress": {"changes": 10000, "frames": 200, "ms": 3446}, "after_10k_footprint_kb": 182272, "ts": 1797692114.3954592}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 1, "first_frame_ms": 1215.13, "settled_footprint_kb": 145408, "stress": {"changes": 10000, "frames": 200, "ms": 3480}, "after_10k_footprint_kb": 175104, "ts": 1797692138.962878}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 1, "first_frame_ms": 1182.676, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3449}, "after_10k_footprint_kb": 168960, "ts": 1797692163.4549718}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 1, "first_frame_ms": 1217.41, "settled_footprint_kb": 148480, "stress": {"changes": 10000, "frames": 200, "ms": 3450}, "after_10k_footprint_kb": 171008, "ts": 1797692187.994711}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 1, "first_frame_ms": 1189.125, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3506}, "after_10k_footprint_kb": 171008, "ts": 1797692212.599299}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 2, "first_frame_ms": 1213.78, "settled_footprint_kb": 148480, "stress": {"changes": 10000, "frames": 200, "ms": 3447}, "after_10k_footprint_kb": 167936, "ts": 1797692237.15812}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 2, "first_frame_ms": 1208.268, "settled_footprint_kb": 146432, "stress": {"changes": 10000, "frames": 200, "ms": 3493}, "after_10k_footprint_kb": 169984, "ts": 1797692261.7603998}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 2, "first_frame_ms": 1241.222, "settled_footprint_kb": 154624, "stress": {"changes": 10000, "frames": 200, "ms": 3415}, "after_10k_footprint_kb": 185344, "ts": 1797692286.305234}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 2, "first_frame_ms": 1232.638, "settled_footprint_kb": 148480, "stress": {"changes": 10000, "frames": 200, "ms": 3483}, "after_10k_footprint_kb": 173056, "ts": 1797692310.936647}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 2, "first_frame_ms": 1217.953, "settled_footprint_kb": 148480, "stress": {"changes": 10000, "frames": 200, "ms": 3415}, "after_10k_footprint_kb": 175104, "ts": 1797692335.49124}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 2, "first_frame_ms": 1162.375, "settled_footprint_kb": 148480, "stress": {"changes": 10000, "frames": 200, "ms": 3410}, "after_10k_footprint_kb": 167936, "ts": 1797692359.948593}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 2, "first_frame_ms": 1216.944, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3431}, "after_10k_footprint_kb": 174080, "ts": 1797692384.469955}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 2, "first_frame_ms": 1211.304, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3441}, "after_10k_footprint_kb": 166912, "ts": 1797692409.021363}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 2, "first_frame_ms": 1205.063, "settled_footprint_kb": 146432, "stress": {"changes": 10000, "frames": 200, "ms": 3448}, "after_10k_footprint_kb": 176128, "ts": 1797692433.565762}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 3, "first_frame_ms": 1187.029, "settled_footprint_kb": 146432, "stress": {"changes": 10000, "frames": 200, "ms": 3468}, "after_10k_footprint_kb": 173056, "ts": 1797692458.115105}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 3, "first_frame_ms": 1225.812, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3432}, "after_10k_footprint_kb": 174080, "ts": 1797692482.6494238}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 3, "first_frame_ms": 1208.209, "settled_footprint_kb": 148480, "stress": {"changes": 10000, "frames": 200, "ms": 3415}, "after_10k_footprint_kb": 168960, "ts": 1797692507.1965508}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 3, "first_frame_ms": 1235.511, "settled_footprint_kb": 153600, "stress": {"changes": 10000, "frames": 200, "ms": 3413}, "after_10k_footprint_kb": 190464, "ts": 1797692531.771716}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 3, "first_frame_ms": 1200.098, "settled_footprint_kb": 149504, "stress": {"changes": 10000, "frames": 200, "ms": 3437}, "after_10k_footprint_kb": 173056, "ts": 1797692556.325996}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 3, "first_frame_ms": 1213.765, "settled_footprint_kb": 146432, "stress": {"changes": 10000, "frames": 200, "ms": 3418}, "after_10k_footprint_kb": 173056, "ts": 1797692580.860843}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 3, "first_frame_ms": 1221.629, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3403}, "after_10k_footprint_kb": 172032, "ts": 1797692605.392847}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 3, "first_frame_ms": 1217.876, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3437}, "after_10k_footprint_kb": 171008, "ts": 1797692629.928419}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 3, "first_frame_ms": 1216.103, "settled_footprint_kb": 147456, "stress": {"changes": 10000, "frames": 200, "ms": 3502}, "after_10k_footprint_kb": 166912, "ts": 1797692654.529412}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 4, "first_frame_ms": 1212.618, "ts": 1797692657.601745}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 4, "first_frame_ms": 1206.488, "ts": 1797692660.6731892}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 4, "first_frame_ms": 1219.823, "ts": 1797692663.7550368}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 4, "first_frame_ms": 1179.317, "ts": 1797692666.736128}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 4, "first_frame_ms": 1208.57, "ts": 1797692669.752674}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 4, "first_frame_ms": 1213.085, "ts": 1797692672.772893}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 4, "first_frame_ms": 1216.515, "ts": 1797692675.79932}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 4, "first_frame_ms": 1219.795, "ts": 1797692678.821655}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 4, "first_frame_ms": 1220.061, "ts": 1797692681.873666}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 5, "first_frame_ms": 1218.345, "ts": 1797692684.949172}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 5, "first_frame_ms": 1218.538, "ts": 1797692687.995168}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 5, "first_frame_ms": 1222.738, "ts": 1797692691.062867}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 5, "first_frame_ms": 1212.686, "ts": 1797692694.127821}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 5, "first_frame_ms": 1216.798, "ts": 1797692697.164721}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 5, "first_frame_ms": 1217.201, "ts": 1797692700.224319}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 5, "first_frame_ms": 1244.563, "ts": 1797692703.3133361}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 5, "first_frame_ms": 1216.359, "ts": 1797692706.356423}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 5, "first_frame_ms": 1219.874, "ts": 1797692709.401782}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 6, "first_frame_ms": 1257.569, "ts": 1797692712.471404}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 6, "first_frame_ms": 1211.507, "ts": 1797692715.5347579}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 6, "first_frame_ms": 1211.274, "ts": 1797692718.550017}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 6, "first_frame_ms": 1217.162, "ts": 1797692721.6129138}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 6, "first_frame_ms": 1217.442, "ts": 1797692724.674159}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 6, "first_frame_ms": 1219.427, "ts": 1797692727.7544808}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 6, "first_frame_ms": 1215.855, "ts": 1797692730.788436}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 6, "first_frame_ms": 1203.362, "ts": 1797692733.7817311}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 6, "first_frame_ms": 1217.779, "ts": 1797692736.838018}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 7, "first_frame_ms": 1214.149, "ts": 1797692739.885566}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 7, "first_frame_ms": 1253.144, "ts": 1797692742.952319}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 7, "first_frame_ms": 1215.129, "ts": 1797692745.9716392}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 7, "first_frame_ms": 1212.76, "ts": 1797692749.034849}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 7, "first_frame_ms": 1215.971, "ts": 1797692752.062121}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 7, "first_frame_ms": 1211.133, "ts": 1797692755.1285272}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 7, "first_frame_ms": 1210.127, "ts": 1797692758.148257}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 7, "first_frame_ms": 1210.876, "ts": 1797692761.2008462}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 7, "first_frame_ms": 1201.937, "ts": 1797692764.2134788}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 8, "first_frame_ms": 1226.874, "ts": 1797692767.294552}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 8, "first_frame_ms": 1213.843, "ts": 1797692770.3735921}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 8, "first_frame_ms": 1212.633, "ts": 1797692773.3808582}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 8, "first_frame_ms": 1260.746, "ts": 1797692776.44238}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 8, "first_frame_ms": 1205.526, "ts": 1797692779.4758668}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 8, "first_frame_ms": 1204.034, "ts": 1797692782.500814}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 8, "first_frame_ms": 1216.375, "ts": 1797692785.555952}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 8, "first_frame_ms": 1214.458, "ts": 1797692788.59649}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 8, "first_frame_ms": 1223.972, "ts": 1797692791.6098402}
+{"platform": "ios_sim_debug", "lib": "lucia", "round": 9, "first_frame_ms": 1220.803, "ts": 1797692794.660727}
+{"platform": "ios_sim_debug", "lib": "redux", "round": 9, "first_frame_ms": 1219.598, "ts": 1797692797.729005}
+{"platform": "ios_sim_debug", "lib": "provider", "round": 9, "first_frame_ms": 1233.286, "ts": 1797692800.8006}
+{"platform": "ios_sim_debug", "lib": "mobx", "round": 9, "first_frame_ms": 1236.208, "ts": 1797692803.869815}
+{"platform": "ios_sim_debug", "lib": "riverpod", "round": 9, "first_frame_ms": 1236.401, "ts": 1797692806.9486341}
+{"platform": "ios_sim_debug", "lib": "signals", "round": 9, "first_frame_ms": 1216.905, "ts": 1797692809.998545}
+{"platform": "ios_sim_debug", "lib": "bloc", "round": 9, "first_frame_ms": 1214.406, "ts": 1797692813.014622}
+{"platform": "ios_sim_debug", "lib": "baseline", "round": 9, "first_frame_ms": 1215.544, "ts": 1797692816.07674}
+{"platform": "ios_sim_debug", "lib": "getx", "round": 9, "first_frame_ms": 1216.171, "ts": 1797692819.1164029}

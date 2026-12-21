@@ -1,0 +1,67 @@
+# lucia_lint
+
+lucia_lint shows Lucia mistakes as warnings and quick fixes in your editor,
+using the Dart team's analyzer plugin API.
+
+## Install
+
+Add the package as a dev dependency and enable the plugin in
+`analysis_options.yaml`:
+
+```sh
+dart pub add --dev lucia_lint
+```
+
+```yaml
+# analysis_options.yaml
+plugins:
+  lucia_lint: ^0.9.0
+  # Optional, the compile-time form of ActionRule.required:
+  #   diagnostics:
+  #     lucia_change_outside_action: true
+```
+
+Restart the analysis server (or your IDE) after changing the file.
+
+## Quick start
+
+This store passes every rule. The rule `lucia_state_mutated` would flag
+`state.add(title)`, which changes the list without telling listeners.
+
+```dart
+import 'package:lucia/lucia.dart';
+
+class TodoStore extends Store<List<String>> {
+  TodoStore() : super(const []);
+  void add(String title) => set([...state, title]); // listeners are told
+}
+```
+
+The full list of rules, with a sample of the code each one flags, is in
+[example/README.md](example/README.md). The guide is
+[doc/start.md](https://github.com/Manish1Pandey/Lucia/blob/main/doc/start.md). Runnable code is in
+[example/main.dart](example/main.dart).
+
+## Rules
+
+| Rule | Default | Catches |
+|---|---|---|
+| `lucia_state_mutated` | on | `state.add(x)`, `state[i] = v`, `state.field = v`, `state.n++`: nothing is notified. Quick fix: `set([...state, x])` |
+| `lucia_store_ref_not_top_level` | on | `StoreRef(...)` / `StoreRef.family(...)` inside a function or as an instance field |
+| `lucia_scope_read_outside_factory` | on | `Scope.read()` in a widget or `State` method, where it throws |
+| `lucia_store_not_disposed` | on | a store a `State` creates (field or `initState`) and never disposes |
+| `lucia_protected_member` | on | a member marked with Lucia's `@protected` used outside its library and outside classes and mixins that extend, implement or mix in its class (the same rules as the analyzer's `invalid_use_of_protected_member` for `package:meta`; extensions and test files get no exemption) |
+| `lucia_derived_returns_view` | on | `Derived(() => items.state)` / `Derived(() => items)` on a `ListCell` / `SetCell` / `MapCell`: the same live object every time, so the `Derived` never looks changed. Quick fix: return a copy (`.toList()`, `.toSet()`, `Map.of(...)`) |
+| `lucia_collection_self_alias` | on | `items.addAll(items)`, `items.insertAll(i, items.state)`, `setAll` / `setRange` / `replaceRange` with the same `ListCell` (or its view) as the source. Pass `items.toList()` |
+| `lucia_async_cell_unawaited_in_test` | on (info) | in test files, `cell.load(...)` / `reload()` / `loadDebounced(...)` not awaited, pumped or elapsed before an `expect` on that cell (expects on the loading state are left alone) |
+| `lucia_scope_create_instance` | on | `Scope(create: [() => ref.instance])`, `() => ref.read()` or `() => existingStore` (also in `Scope.watch`): the Scope disposes a store it does not own. Use `Scope.value(values: [...])` |
+| `lucia_debounce_without_dispose` | on (info) | a `State` debouncing a store call by hand (`_t?.cancel(); _t = Timer(d, () => store.x())`). Use `AsyncCell.loadDebounced` or the store's `debounced(...)` |
+| `lucia_read_outside_watch` | on | a store value read while building (`count.value`, `store.state`, `store.select(...)`, `context.of<T>().getter`) outside `Watch`, `Scope.watch` or `React`: it is read once and the screen never updates. Quick fix: wrap the widget in `Watch((context) => ...)`. Reads in callbacks and in `initialValue:` are left alone |
+| `lucia_change_during_build` | on | `count.value = x`, `count.value++`, `set(...)`, `update(...)` or a `ListCell` change while a widget builds (not inside `onPressed` and other callbacks). Move it into a callback or `initState` |
+| `lucia_created_in_build` | on | `Cell(0)`, `0.cell`, `MyStore()` inside `build`: a new, empty one is made on every rebuild. Create it in `Scope(create: [...])` or as a field (`_cell ??= Cell(0)` is fine) |
+| `lucia_context_beside_scope` | on | `context.of<X>()` in the same `build` that makes `Scope(create: [X.new])` or `Scope.watch(X.new, ...)`: that `context` is above the Scope. Use `Scope.watch` or a `Builder` |
+| `lucia_storage_after_run_app` | on | `Lucia.storage = ...` after `runApp(...)` in the same function: the first screen may read a saved value first, Lucia then opens its default storage, and setting another one throws. Move the line above `runApp`, or delete it to keep the default |
+| `lucia_change_outside_action` | off | `set` / `update` / `load` / task calls in a store method outside `action(...)`, `effect` or `once`. Quick fix: wrap an `=>` body in `action('<method>', () => ...)` |
+
+Tests: `dart test` (the Dart team's `analyzer_testing`, with stand-in
+`lucia`, `flutter_lucia` and `flutter` packages).

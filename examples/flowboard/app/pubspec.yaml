@@ -1,0 +1,71 @@
+name: flowboard
+description: Team task board with focus timer and insights, built on Lucia.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lucia:
+    path: ../../../packages/flutter_lucia
+  flutter_web_plugins:
+    sdk: flutter
+  http: ^1.7.0
+  lucia:
+    path: ../../../packages/lucia
+  lucia_net:
+    path: ../../../packages/lucia_net
+  lucia_router:
+    path: ../../../packages/lucia_router
+  material_ui: ^1.14.0
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flowboard_server:
+    path: ../server
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+# Lucia is not on pub.dev yet: use the local packages.
+dependency_overrides:
+  flutter_lucia:
+    path: ../../../packages/flutter_lucia
+  lucia:
+    path: ../../../packages/lucia
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Manrope-ExtraBold.ttf
+          weight: 800
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: system

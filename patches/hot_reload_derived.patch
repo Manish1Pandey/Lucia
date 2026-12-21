@@ -1,0 +1,366 @@
+diff -ruN a/packages/flutter_lucia/lib/src/scope.dart b/packages/flutter_lucia/lib/src/scope.dart
+--- a/packages/flutter_lucia/lib/src/scope.dart	2026-12-19 03:18:29.222145003 +0530
++++ b/packages/flutter_lucia/lib/src/scope.dart	2026-12-19 03:18:29.228281868 +0530
+@@ -450,6 +450,12 @@
+   }
+ 
+   @override
++  void reassemble() {
++    super.reassemble();
++    reassembleLucia();
++  }
++
++  @override
+   Widget build(BuildContext context) =>
+       _ScopeMarker(state: this, child: widget.child);
+ }
+diff -ruN a/packages/flutter_lucia/lib/src/watch.dart b/packages/flutter_lucia/lib/src/watch.dart
+--- a/packages/flutter_lucia/lib/src/watch.dart	2026-12-19 03:18:29.195979506 +0530
++++ b/packages/flutter_lucia/lib/src/watch.dart	2026-12-19 03:18:29.201712829 +0530
+@@ -1,3 +1,5 @@
++import 'dart:async';
++
+ import 'package:flutter/foundation.dart';
+ import 'package:flutter/scheduler.dart';
+ import 'package:flutter/widgets.dart';
+@@ -83,6 +85,12 @@
+   };
+ 
+   @override
++  void reassemble() {
++    super.reassemble();
++    reassembleLucia();
++  }
++
++  @override
+   Widget build(BuildContext context) {
+     _missedWhileHidden = false;
+     return _tracker.trackWith(widget.builder, context);
+@@ -106,6 +114,19 @@
+           as ValueListenable<T>;
+ }
+ 
++bool _reassembling = false;
++
++/// Hot reload (State.reassemble runs only in debug builds): recomputes the
++/// live `Derived` values once per reload, however many Watch, React and
++/// Scope widgets are mounted. Not exported from `flutter_lucia.dart`.
++void reassembleLucia() {
++  if (_reassembling) return;
++  _reassembling = true;
++  // The element walk is synchronous, so a microtask runs after all of it.
++  scheduleMicrotask(() => _reassembling = false);
++  debugReassembleDerived();
++}
++
+ final Expando<Object> _listenables = Expando('lucia.listenable');
+ 
+ class _ReadableListenable<T> implements ValueListenable<T> {
+@@ -193,5 +214,11 @@
+   }
+ 
+   @override
++  void reassemble() {
++    super.reassemble();
++    reassembleLucia();
++  }
++
++  @override
+   Widget build(BuildContext context) => widget.child;
+ }
+diff -ruN a/packages/flutter_lucia/test/hot_reload_test.dart b/packages/flutter_lucia/test/hot_reload_test.dart
+--- a/packages/flutter_lucia/test/hot_reload_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ b/packages/flutter_lucia/test/hot_reload_test.dart	2026-12-19 03:18:29.270777588 +0530
+@@ -0,0 +1,93 @@
++// Hot reload: Watch, React and Scope trigger one recompute of live Derived
++// values per reassemble. `factor` stands in for code a hot reload changed.
++import 'dart:async';
++
++import 'package:flutter/widgets.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:flutter_lucia/flutter_lucia.dart';
++
++var factor = 2;
++var computes = 0;
++int scaled(int v) {
++  computes++;
++  return v * factor;
++}
++
++Widget _app(Widget child) =>
++    Directionality(textDirection: TextDirection.ltr, child: child);
++
++class Counter extends Store<int> {
++  Counter() : super(1);
++  late final doubled = Derived(() => scaled(state));
++  void inc() => set(state + 1);
++}
++
++void main() {
++  setUp(() {
++    factor = 2;
++    computes = 0;
++  });
++
++  testWidgets('a global Derived shows the new formula after reassemble', (
++    tester,
++  ) async {
++    final c = Cell(3);
++    final d = Derived(() => scaled(c.state));
++    await tester.pumpWidget(
++      _app(
++        Column(
++          children: [
++            Watch((_) => Text('a ${d.state}')),
++            Watch((_) => Text('b ${d.state}')),
++          ],
++        ),
++      ),
++    );
++    expect(find.text('a 6'), findsOneWidget);
++    factor = 3;
++    final before = computes;
++    unawaited(tester.binding.reassembleApplication());
++    await tester.pump();
++    expect(find.text('a 9'), findsOneWidget);
++    expect(find.text('b 9'), findsOneWidget);
++    expect(computes - before, 1, reason: 'once per reload, not per Watch');
++    c.set(4);
++    await tester.pump();
++    expect(find.text('a 12'), findsOneWidget);
++  });
++
++  testWidgets('a Derived inside a Scope-created store updates too', (
++    tester,
++  ) async {
++    await tester.pumpWidget(
++      _app(
++        Scope(
++          create: [Counter.new],
++          child: Watch((context) {
++            final s = context.of<Counter>();
++            return Text('${s.state} ${s.doubled.state}');
++          }),
++        ),
++      ),
++    );
++    expect(find.text('1 2'), findsOneWidget);
++    factor = 10;
++    unawaited(tester.binding.reassembleApplication());
++    await tester.pump();
++    expect(find.text('1 10'), findsOneWidget, reason: 'store state kept');
++  });
++
++  testWidgets('state is kept and later reloads keep working', (tester) async {
++    final c = Cell(5);
++    final d = Derived(() => scaled(c.state));
++    await tester.pumpWidget(_app(Watch((_) => Text('${c.state}:${d.state}'))));
++    factor = 3;
++    unawaited(tester.binding.reassembleApplication());
++    await tester.pump();
++    expect(find.text('5:15'), findsOneWidget);
++    factor = 4;
++    unawaited(tester.binding.reassembleApplication());
++    await tester.pump();
++    expect(find.text('5:20'), findsOneWidget);
++  });
++}
+diff -ruN a/packages/lucia/lib/src/core/derived.dart b/packages/lucia/lib/src/core/derived.dart
+--- a/packages/lucia/lib/src/core/derived.dart	2026-12-19 03:18:29.138384103 +0530
++++ b/packages/lucia/lib/src/core/derived.dart	2026-12-19 03:18:29.144985175 +0530
+@@ -15,6 +15,56 @@
+     _tracker
+       .._derived = this
+       .._onAbort = _aborted;
++    assert(_debugTrack(this));
++  }
++
++  // Debug-only registry of live derived values, for hot reload. Filled only
++  // inside an `assert`, so profile and release builds never touch it.
++  static final List<WeakReference<Derived<Object?>>> _debugLive = [];
++  static int _debugPruneAt = 64;
++
++  static bool _debugTrack(Derived<Object?> derived) {
++    _debugLive.add(WeakReference(derived));
++    if (_debugLive.length >= _debugPruneAt) {
++      _debugPrune();
++      final next = _debugLive.length * 2;
++      _debugPruneAt = next < 64 ? 64 : next;
++    }
++    return true;
++  }
++
++  static void _debugPrune() => _debugLive.removeWhere((ref) {
++    final derived = ref.target;
++    return derived == null || derived._disposed;
++  });
++
++  /// After a hot reload: recompute every live derived value, so a compute
++  /// that calls changed code (a method, getter or named function) shows the
++  /// new result at once. Code inside an inline closure keeps running the
++  /// code it was created with until a hot restart (a Dart VM rule).
++  static void _debugReassembleAll() {
++    _debugPrune();
++    for (final ref in List.of(_debugLive)) {
++      ref.target?._debugReassemble();
++    }
++  }
++
++  void _debugReassemble() {
++    if (_disposed || _computing || !_hasValue) return;
++    if (!_hasListeners) {
++      // Unwatched: recompute on the next read.
++      _hasValue = false;
++      _verifiedAt = -1;
++      return;
++    }
++    try {
++      _recompute();
++    } catch (_) {
++      // The new code throws: let the readers hit the error on their rebuild.
++      _hasValue = false;
++      _verifiedAt = -1;
++      _notify();
++    }
+   }
+ 
+   final T Function() _compute;
+diff -ruN a/packages/lucia/lib/src/core/naming.dart b/packages/lucia/lib/src/core/naming.dart
+--- a/packages/lucia/lib/src/core/naming.dart	2026-12-19 03:18:29.170717215 +0530
++++ b/packages/lucia/lib/src/core/naming.dart	2026-12-19 03:18:29.176188623 +0530
+@@ -74,7 +74,7 @@
+   '_isTypeName', '_membersOf', 'debugCallerName', //
+   '_LiveView', '_ListView', '_SetView', '_MapView', '_runAction', //
+   '_reportActionError', '_markReported', '_wasReported', '_isDisposed', //
+-  'storeRefFamilyCreate', '_expandable', //
++  'storeRefFamilyCreate', '_expandable', 'debugReassembleDerived', //
+ };
+ 
+ /// Members an app's store inherits from `_Base`, `_StoreCore` and `Store`
+diff -ruN a/packages/lucia/lib/src/core.dart b/packages/lucia/lib/src/core.dart
+--- a/packages/lucia/lib/src/core.dart	2026-12-19 03:18:29.112275064 +0530
++++ b/packages/lucia/lib/src/core.dart	2026-12-19 03:18:29.117585138 +0530
+@@ -37,6 +37,11 @@
+   if (store is _StoreCore<Object?>) store._markReady();
+ }
+ 
++/// Recomputes every live [Derived] after a hot reload (debug builds only:
++/// the registry is filled inside an `assert`). Called once per reload by
++/// `flutter_lucia`; not exported from `lucia.dart`.
++void debugReassembleDerived() => Derived._debugReassembleAll();
++
+ /// Whether [value] is a Lucia store (a `Store` or a collection cell). For
+ /// `lucia_test` and `flutter_lucia`; not exported from `lucia.dart`.
+ bool isLuciaStore(Object? value) => value is _StoreCore<Object?>;
+diff -ruN a/packages/lucia/test/hot_reload_test.dart b/packages/lucia/test/hot_reload_test.dart
+--- a/packages/lucia/test/hot_reload_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ b/packages/lucia/test/hot_reload_test.dart	2026-12-19 03:18:29.249196832 +0530
+@@ -0,0 +1,108 @@
++// Hot reload support: debugReassembleDerived() recomputes live Derived
++// values. `factor` stands in for code changed by a hot reload: the compute
++// calls a named function, which a reload swaps.
++import 'package:lucia/lucia.dart';
++import 'package:lucia/src/core.dart' show debugReassembleDerived;
++import 'package:flutter_test/flutter_test.dart';
++
++var factor = 2;
++int scaled(int v) => v * factor;
++
++void main() {
++  setUp(() => factor = 2);
++
++  test('a watched Derived recomputes and notifies once', () {
++    final c = Cell(3);
++    var computes = 0;
++    final d = Derived(() {
++      computes++;
++      return scaled(c.state);
++    });
++    var notified = 0;
++    d.addListener(() => notified++);
++    expect(d.state, 6);
++    factor = 3;
++    debugReassembleDerived();
++    expect(notified, 1);
++    expect(d.state, 9);
++    expect(computes, 2);
++    // Still subscribed to its source after the recompute.
++    c.set(4);
++    expect(d.state, 12);
++    expect(notified, 2);
++  });
++
++  test('an unchanged result does not notify', () {
++    final c = Cell(3);
++    final d = Derived(() => scaled(c.state));
++    var notified = 0;
++    d.addListener(() => notified++);
++    expect(d.state, 6);
++    debugReassembleDerived();
++    expect(notified, 0);
++    expect(d.state, 6);
++  });
++
++  test('an unwatched Derived recomputes on its next read', () {
++    final c = Cell(3);
++    var computes = 0;
++    final d = Derived(() {
++      computes++;
++      return scaled(c.state);
++    });
++    expect(d.state, 6);
++    factor = 3;
++    debugReassembleDerived();
++    expect(computes, 1, reason: 'no work until read');
++    expect(d.state, 9);
++    expect(computes, 2);
++  });
++
++  test('a chain of Derived values ends consistent', () {
++    final c = Cell(1);
++    final a = Derived(() => scaled(c.state));
++    final b = Derived(() => a.state + 100);
++    var seen = 0;
++    b.addListener(() => seen = b.state);
++    expect(b.state, 102);
++    factor = 5;
++    debugReassembleDerived();
++    expect(b.state, 105);
++    expect(seen, 105);
++  });
++
++  test('disposed and never-read Derived values are skipped', () {
++    final c = Cell(1);
++    var computes = 0;
++    final unread = Derived(() {
++      computes++;
++      return c.state;
++    });
++    final disposed = Derived(() {
++      computes++;
++      return c.state;
++    });
++    expect(disposed.state, 1);
++    disposed.dispose();
++    debugReassembleDerived();
++    expect(computes, 1);
++    expect(unread.state, 1);
++  });
++
++  test('new code that throws reaches the reader, not the reload', () {
++    final c = Cell(1);
++    final d = Derived(() {
++      if (factor == 0) throw StateError('broken');
++      return scaled(c.state);
++    });
++    var notified = 0;
++    d.addListener(() => notified++);
++    expect(d.state, 2);
++    factor = 0;
++    expect(debugReassembleDerived, returnsNormally);
++    expect(notified, 1);
++    expect(() => d.state, throwsStateError);
++    factor = 4;
++    expect(d.state, 4);
++  });
++}

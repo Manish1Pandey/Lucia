@@ -1,0 +1,1839 @@
+--- a/SPEC.md
++++ b/SPEC.md
+@@ -193,7 +193,7 @@
+   *Accept:* same key → same instance; different keys → different instances.
+ - **FR-23 Mutation.** `Mutation<T>` with `run(() async => ...)`: state is `Async<T>?`: `null` idle → `AsyncLoading` → `AsyncData` / `AsyncError`; calls while running are dropped; `reset()` back to idle.
+   *Accept:* double `run` executes once; failure is state + observer, not a crash.
+-- **FR-24 Retry.** `load(fetch, retry: RetryPolicy(times: n, delay: d))` (named `RetryPolicy` because `flutter_test` already exports a `Retry`): on failure waits `d`, doubling each time, up to `n` retries; stays `AsyncLoading` meanwhile; stops if a newer load starts or the store is disposed.
++- **FR-24 Retry.** `load(fetch, retry: RetryPolicy(times: n, delay: d))` (named `RetryPolicy` because `flutter_test` already exports a `Retry`): on failure waits `d`, doubling each time, up to `n` retries; stays `AsyncLoading` meanwhile; stops if a newer load starts or the store is disposed. Optional `when: (error) => bool` retries only the errors it accepts (null = every error); if `when` throws, that error is reported and the failure is not retried.
+   *Accept:* fails twice then succeeds → one `AsyncData`, 3 fetch calls.
+ - **FR-25 Pause hidden.** A `Watch` under `TickerMode(enabled: false)` does not rebuild; when enabled again it rebuilds once if something changed meanwhile.
+   *Accept:* 3 changes while hidden → 0 rebuilds; shown → 1 rebuild.
+@@ -360,8 +360,9 @@
+   body, typed decoding (`as: User.fromJson`, lists), multipart upload with files, upload and
+   download progress, streaming download to a file, cancellation (`CancelToken`; and
+   automatic: a request inside a store's restartable / debounced run, or a disposed store, is
+-  cancelled), timeouts (connect / whole call), retry with backoff for safe methods and
+-  network errors (same `RetryPolicy` as `load`), interceptors (`onRequest`, `onResponse`,
++  cancelled), timeouts (connect / whole call), retry with backoff (same `RetryPolicy` as
++  `load`; with no `retry.when`, `Net.defaultRetryWhen`: idempotent methods after offline,
++  timeout, 429 / 502 / 503 / 504; a `when` replaces that rule), interceptors (`onRequest`, `onResponse`,
+   `onError`; e.g. auth header, token refresh that retries once on 401, request ids),
+   `NetError` types (offline, timeout, cancelled, http status with body, decode), HTTP cache
+   (memory or custom store; ETag / Last-Modified; `maxAge`), every call to the log and failures
+--- a/doc/guide.md
++++ b/doc/guide.md
+@@ -388,6 +388,10 @@
+     });
+ ```
+ 
++`RetryPolicy` retries every failure; give it `when` to retry only some:
++`RetryPolicy(times: 3, when: (error) => error is TimeoutException)` fails
++at once on any other error.
++
+ Or use `when`, which adds an empty state: `empty` is used when the data is
+ null or an empty list, map or string.
+ 
+--- a/doc/network.md
++++ b/doc/network.md
+@@ -148,12 +148,14 @@
+   call, retries and their waits included: a retry starts only if its wait
+   ends before the deadline, and its timeout is cut to the time left. So a
+   dead server fails a GET within 60 s, not after three full timeouts.
+-- **Retry.** `retry` says how often and the first wait (doubling, or the
+-  server's `Retry-After`). `retryWhen` says which failures:
+-  `Net.defaultRetryWhen` retries idempotent methods (GET, HEAD, PUT,
+-  DELETE, OPTIONS) after a lost connection, a timeout, or HTTP 429 / 502 /
+-  503 / 504. POST and PATCH are never retried unless your `retryWhen` says
+-  so. A cancel during a retry wait ends it at once.
++- **Retry.** `retry` is the same `RetryPolicy` as `load`'s: how often, the
++  first wait (doubling, or the server's `Retry-After`), and in `when`
++  which failures. Without `when`, `Net.defaultRetryWhen` decides: it
++  retries idempotent methods (GET, HEAD, PUT, DELETE, OPTIONS) after a lost
++  connection, a timeout, or HTTP 429 / 502 / 503 / 504. A `when` of your
++  own replaces that rule, the method check included, so POST and PATCH are
++  retried only if your `when` accepts them (`error.method` is the
++  request's). A cancel during a retry wait ends it at once.
+ - **Auth.** `AuthInterceptor` adds the header and, on a 401, runs one
+   shared refresh for every call failing together. It remembers the token
+   each call went out with: a 401 for a token that a finished refresh has
+@@ -178,13 +180,16 @@
+   baseUrl: 'https://api.shop.dev/v1',
+   headers: {'x-app-version': '1.4.0'},
+   timeout: const Duration(seconds: 20),
+-  retry: const RetryPolicy(times: 3, delay: Duration(milliseconds: 500)),
+-  // Also retry HTTP 500, for idempotent methods only.
+-  retryWhen: (error, request) =>
+-      Net.defaultRetryWhen(error, request) ||
+-      (error is NetHttpError &&
+-          error.status == 500 &&
+-          Net.isIdempotent(request)),
++  retry: RetryPolicy(
++    times: 3,
++    delay: const Duration(milliseconds: 500),
++    // Also retry HTTP 500, for GET only.
++    when: (error) =>
++        Net.defaultRetryWhen(error) ||
++        (error is NetHttpError &&
++            error.status == 500 &&
++            error.method == 'GET'),
++  ),
+   deadline: const Duration(seconds: 45),
+   cache: MemoryNetCache(maxEntries: 200),
+   interceptors: [
+--- a/packages/lucia/CHANGELOG.md
++++ b/packages/lucia/CHANGELOG.md
+@@ -10,7 +10,8 @@
+   `lucia_protected_member`), not `package:meta`'s. Not exported from
+   `lucia.dart`, so it never clashes with Flutter's `protected`.
+ - Method names (transitions, logs, strict-action messages) are read in web
+-  builds too: dartdevc, dart2js and dart2wasm. Minified release web builds
++  builds too: dartdevc, dart2js and dart2wasm, in Chrome / Edge, Safari and
++  Firefox. Minified release web builds
+   carry no names; the strict-action message then asks for
+   `action('name', ...)`.
+ - `ListCell`, `SetCell` and `MapCell`: collections that are also stores and
+@@ -20,6 +21,7 @@
+ - Strict actions (optional): `ActionRule.required` reports changes made
+   outside `action(...)`.
+ - `AsyncCell<T>`: async data without writing a store class.
++- `RetryPolicy(when: ...)`: retry only the failures it accepts.
+ 
+ Included from earlier versions:
+ 
+--- a/packages/lucia/lib/src/core/async.dart
++++ b/packages/lucia/lib/src/core/async.dart
+@@ -160,7 +160,8 @@
+   /// newest call's result is applied.
+   ///
+   /// With [retry], a failed [fetch] is tried again after a delay that
+-  /// doubles each time; the state stays loading meanwhile (FR-24).
++  /// doubles each time; the state stays loading meanwhile (FR-24). Only
++  /// errors that `retry.when` accepts are retried, when it is given.
+   @protected
+   Future<void> load(FutureOr<T> Function() fetch, {RetryPolicy? retry}) async {
+     if (_disposed) return;
+@@ -179,7 +180,9 @@
+         return;
+       } catch (error, stackTrace) {
+         if (stale()) return;
+-        if (retry != null && attempt < retry.times) {
++        if (retry != null &&
++            attempt < retry.times &&
++            _retries(retry, error, stackTrace, name)) {
+           await Future<void>.delayed(retry.delay * (1 << attempt));
+           if (stale()) return;
+           continue;
+@@ -190,6 +193,24 @@
+       }
+     }
+   }
++
++  /// Whether `retry.when` accepts [error] (no `when`: every error). If
++  /// `when` throws, that error is reported and [error] is not retried.
++  bool _retries(
++    RetryPolicy retry,
++    Object error,
++    StackTrace stackTrace,
++    String? name,
++  ) {
++    final when = retry.when;
++    if (when == null) return true;
++    try {
++      return when(error);
++    } catch (whenError, whenStack) {
++      _reportError(whenError, whenStack, name);
++      return false;
++    }
++  }
+ }
+ 
+ /// A ready-made [AsyncStore] that anyone may load (FR-77), as [Cell] is
+@@ -255,12 +276,18 @@
+ }
+ 
+ /// How `AsyncStore.load` retries a failed fetch (FR-24): up to [times]
+-/// more attempts, waiting [delay], then twice that, and so on.
++/// more attempts, waiting [delay], then twice that, and so on; only the
++/// errors [when] accepts, if it is given.
++///
++/// ```dart
++/// load(api.quote, retry: RetryPolicy(when: (e) => e is TimeoutException));
++/// ```
+ final class RetryPolicy {
+   /// Creates a retry policy.
+   const RetryPolicy({
+     this.times = 3,
+     this.delay = const Duration(milliseconds: 200),
++    this.when,
+   });
+ 
+   /// Extra attempts after the first failure.
+@@ -268,4 +295,10 @@
+ 
+   /// Wait before the first retry; doubles for each next one.
+   final Duration delay;
++
++  /// Which errors are retried: those for which it returns true. Null (the
++  /// default) retries every error. An error it rejects fails at once,
++  /// whatever attempts are left. If it throws, that error is reported and
++  /// the failure is not retried.
++  final bool Function(Object error)? when;
+ }
+--- a/packages/lucia/lib/src/core/naming.dart
++++ b/packages/lucia/lib/src/core/naming.dart
+@@ -1,19 +1,34 @@
+ part of '../core.dart';
+ 
+ // Reads the name of the store method that called into Lucia from the stack
+-// (FR-03). Four trace formats are understood:
++// (FR-03). These trace formats are understood:
+ //
+ // * Dart VM: `#3      CounterStore.increment (package:app/counter.dart:9:5)`.
+ // * dartdevc, debug web builds (`flutter run -d chrome`), source-mapped:
+ //   `package:app/counter.dart 9:5     increment`. Members carry no class
+-//   name (`plus`, `get total`, `[_load]`, `<fn>` for closures).
++//   name (`plus`, `get total`, `[_load]`, `<fn>` for closures). Safari
++//   prints `<fn>` for most members, and its proper tail calls drop the
++//   frame of a method that ends in `=> set(...)`: such a change has no
++//   name there, or the name of the method that called that one.
+ // * dart2js in V8 (Chrome, Edge): `at CounterStore.increment$0 (http://…)`.
+ //   The type is the receiver's class, so Lucia's inherited store members
+ //   show up under the app's class name (`CounterStore.set$1`). Async
+ //   bodies are anonymous (`at http://…`).
++// * dart2js in Safari (WebKit) and Firefox: `increment$0@http://…:9:5`,
++//   the bare function name without a class; `Counter_create` for a static
++//   member, `Counter$named` for a named constructor, `call$0` for every
++//   closure, `@http://…` for an anonymous function (Firefox: a name with
++//   `/` or `<`, as `zip/<`), `forEach@[native code]` for a built-in.
++//   Lucia's frames are told apart by the members the changed store's
++//   class inherits (or, for Lucia's final store classes, declares).
+ // * dart2wasm in V8: `at M.CounterStore.increment (http://…wasm…)`, with
+ //   the declaring class; `inner` marks an async body, `closure at <uri>` a
+ //   closure, `_MixinApplication3&Store&_InPlace` a mixin application.
++// * dart2wasm in Safari: `CounterStore.increment@M:wasm-function[714]`
++//   (older Safari: `<?>.wasm-function[CounterStore.increment]@[wasm
++//   code]`), in Firefox `CounterStore.increment@http://…wasm:wasm-
++//   function[714]:0x1f3`. Safari drops the trace's top frames, this
++//   function's own among them, so its direct callers stand in for it.
+ //
+ // Minified release web builds and obfuscated builds carry no names; they
+ // are recognized by `_callerName`'s own frame not showing by name.
+@@ -30,6 +45,46 @@
+ /// A V8 frame of an anonymous function: `at http://host/main.dart.js:9:5`.
+ final RegExp _jsAnonymous = RegExp(r'^at [^ ()]+:\d+:\d+$');
+ 
++/// A Safari or Firefox frame of a JavaScript function: `member@url:line:col`
++/// (`member` empty for an anonymous function; no `member@` at all in some
++/// Safari frames; no column in older Firefox ones).
++final RegExp _atFrame = RegExp(r'^(?:(.*)@)?(\S+?):\d+(?::\d+)?$');
++
++/// A Safari or Firefox frame of a WebAssembly function:
++/// `member@M:wasm-function[714]` (Safari) or
++/// `member@http://host/main.wasm:wasm-function[714]:0x1f3` (Firefox).
++final RegExp _atWasmFrame = RegExp(
++  r'^(.*)@\S*wasm-function\[\d+\](?::0x[0-9a-fA-F]+)?$',
++);
++
++/// An older Safari frame of a WebAssembly function:
++/// `<?>.wasm-function[member]@[wasm code]`.
++final RegExp _oldSafariWasmFrame = RegExp(
++  r'^<\?>\.wasm-function\[(.*)\]@\[wasm code\]$',
++);
++
++/// A Safari frame of a built-in function: `forEach@[native code]`.
++final RegExp _nativeFrame = RegExp(r'^(?:.*@)?\[native code\]$');
++
++/// A dart2js closure in a Safari or Firefox frame (`call$0`, `call$1$1`) or
++/// the body of an async local function (`$call$body$main_run`).
++final RegExp _bareClosure = RegExp(r'^(?:call|\$call\$body)\$');
++
++/// A dart2js named constructor in a Safari or Firefox frame:
++/// `Counter$named`.
++final RegExp _bareConstructor = RegExp(r'^(_?[A-Z][A-Za-z0-9]*)\$');
++
++/// The kind of a dart2wasm function, after its name: ` inner` (an async
++/// body), ` (body)`, ` (checked entry)`, ` tear-off trampoline`, ...
++final RegExp _wasmKind = RegExp(
++  r'(?: inner| \([a-z ]+\)| tear-off| trampoline| dynamic call entry'
++  r'| implicit [gs]etter)+$',
++);
++
++/// A dart2wasm closure: `CounterStore.increment closure at <uri>`, or
++/// `main closure run at <uri>` for a local function.
++final RegExp _wasmClosure = RegExp(r' closure (?:\S+ )?at ');
++
+ /// A dart2js closure class: `CounterStore_increment_closure`, with the
+ /// enclosing method after the class name.
+ final RegExp _jsClosure = RegExp(
+@@ -42,8 +97,9 @@
+ /// The last part of a dart2js mixin application class name.
+ final RegExp _lastPart = RegExp(r'(?:^|_)(_?[A-Za-z][A-Za-z0-9]*)$');
+ 
+-/// This function's own frame.
+-final RegExp _selfFrame = RegExp(r'\b_callerName\b');
++/// This function's own frame, or that of one of its two callers: dart2wasm
++/// in Safari drops the top frames of a trace, this function's among them.
++final RegExp _selfFrame = RegExp(r'\b(?:_callerName|_methodName|_nameNow)\b');
+ 
+ /// Lucia's own classes, mixins, extensions and top-level functions in this
+ /// library: web builds have no `package:` URI on most frames, so Lucia's
+@@ -79,6 +135,7 @@
+   '_LiveView', '_ListView', '_SetView', '_MapView', '_runAction', //
+   '_reportActionError', '_markReported', '_wasReported', '_isDisposed', //
+   'storeRefFamilyCreate', '_expandable', 'debugReassembleDerived', '_brief', //
++  '_typedMethod', '_wasmMethod', '_bareMethod', '_afterAsyncBody', //
+ };
+ 
+ /// Members an app's store inherits from `_Base`, `_StoreCore` and `Store`
+@@ -99,7 +156,7 @@
+ };
+ 
+ /// Members an app's store inherits from `AsyncStore`, `Undo` and `Persist`.
+-const Set<String> _asyncMembers = {'load'};
++const Set<String> _asyncMembers = {'_retries', 'load'};
+ const Set<String> _undoMembers = {
+   '_record', '_replay', 'clearHistory', 'redo', 'undo', //
+ };
+@@ -107,6 +164,52 @@
+   '_restore', '_save', '_scheduleSave', 'clearPersisted', //
+ };
+ 
++/// Members Lucia's final store classes declare (their dart2js names, as
++/// `debugCallerName` reads them: `indexSet` for `[]=`, `length=` for a
++/// setter). The app cannot subclass these classes, so in a Safari or
++/// Firefox frame, which has no class name, a member of the changed store's
++/// class is Lucia's. `test/web_naming_names_test.dart` checks the sets
++/// against the sources.
++const Set<String> _inPlaceMembers = {
++  '_assign', '_before', '_changed', '_open', '_openSlow', '_replaceForTest', //
++  '_sameContents', '_saved', '_snapshot', '_track', '_travelTo', 'peek', //
++  'set', 'state', 'update', //
++};
++const Set<String> _listCellMembers = {
++  '_addSlow', '_assign', '_equalAt', '_items', '_removeWhere', '_reorder', //
++  '_sameContents', '_setAtSlow', '_snapshot', 'add', 'addAll', 'clear', //
++  'contains', 'fillRange', 'first', 'first=', 'forEach', 'index', //
++  'indexOf', 'indexSet', 'insert', 'insertAll', 'isEmpty', 'isNotEmpty', //
++  'iterator', 'last', 'last=', 'length', 'length=', 'remove', 'removeAt', //
++  'removeLast', 'removeRange', 'removeWhere', 'replaceRange', //
++  'retainWhere', 'set', 'setAll', 'setRange', 'shuffle', 'sort', //
++  'sublist', 'toList', 'toString', //
++};
++const Set<String> _setCellMembers = {
++  '_assign', '_removeWhere', '_sameContents', '_snapshot', 'add', 'addAll', //
++  'clear', 'contains', 'isEmpty', 'isNotEmpty', 'iterator', 'length', //
++  'lookup', 'remove', 'removeAll', 'removeWhere', 'retainAll', //
++  'retainWhere', 'set', 'toSet', 'toString', //
++};
++const Set<String> _mapCellMembers = {
++  '_assign', '_sameContents', '_snapshot', 'addAll', 'addEntries', 'clear', //
++  'containsKey', 'containsValue', 'entries', 'forEach', 'index', //
++  'indexSet', 'isEmpty', 'isNotEmpty', 'keys', 'length', 'putIfAbsent', //
++  'remove', 'removeWhere', 'set', 'toString', 'update', 'updateAll', //
++  'values', //
++};
++const Set<String> _cellMembers = {
++  'set',
++  'toString',
++  'update',
++  'value',
++  'value=',
++};
++const Set<String> _mutationMembers = {'isIdle', 'isRunning', 'reset', 'run'};
++const Set<String> _asyncCellMembers = {
++  '_load', 'load', 'loadDebounced', 'reload', 'set', //
++};
++
+ /// Marks a frame that belongs to Lucia (skip it and read on).
+ const String _skip = '\u0000';
+ 
+@@ -118,7 +221,8 @@
+ 
+ /// Name of the store method that called into Lucia, read from the stack
+ /// (FR-03), on the Dart VM and in web builds (dartdevc, dart2js,
+-/// dart2wasm); [store] is the store being changed, if any. Skips Lucia's
++/// dart2wasm) in V8, Safari and Firefox; [store] is the store being
++/// changed, if any. Skips Lucia's
+ /// own frames and SDK frames; returns null when the first remaining frame
+ /// is not a class method (for example a test body), and when the trace
+ /// carries no names (obfuscated VM builds, minified release web builds).
+@@ -134,7 +238,8 @@
+   var self = false;
+   var resumed = false;
+   // dart2js: an anonymous async body was just seen; it is a synchronous
+-  // start when `_asyncStartSync` follows, else it was resumed.
++  // start when `_asyncStartSync` follows, else it was resumed
++  // (`_afterAsyncBody`).
+   var asyncBody = false;
+   for (final raw in trace.split('\n')) {
+     final line = raw.trim();
+@@ -144,15 +249,61 @@
+     } else if (_jsFrame.firstMatch(line) case final js?) {
+       final member = js.group(1)!;
+       if (asyncBody) {
+-        if (member.startsWith('_wrapJsFunctionForAsync_closure.')) continue;
+-        asyncBody = false;
+-        if (member == 'Object._asyncStartSync') continue;
+-        return null;
++        switch (_afterAsyncBody(member)) {
++          case true:
++            continue;
++          case false:
++            asyncBody = false;
++            continue;
++          case null:
++            return null;
++        }
+       }
+       name = _jsMethod(member, js.group(2)!, members ??= _membersOf(store));
+     } else if (_jsAnonymous.hasMatch(line)) {
+       if (self) asyncBody = true;
+       continue;
++    } else if (_atWasmFrame.firstMatch(line) ??
++            _oldSafariWasmFrame.firstMatch(line)
++        case final wasm?) {
++      name = _wasmMethod(wasm.group(1)!);
++    } else if (_atFrame.firstMatch(line) case final at?) {
++      // Firefox's own built-ins.
++      if (at.group(2) == 'self-hosted') continue;
++      final member = at.group(1) ?? '';
++      // Firefox: `async*name@…` frames are from before an `await`; the
++      // synchronous part of the stack ended without a name.
++      if (member.contains('*')) {
++        if (self) return null;
++        continue;
++      }
++      // An anonymous function: Safari prints no name, Firefox one with
++      // `/` (`zip/<`) or `<`.
++      if (member.isEmpty || member.contains('/') || member.endsWith('<')) {
++        if (self) asyncBody = true;
++        continue;
++      }
++      if (asyncBody) {
++        switch (_afterAsyncBody(member)) {
++          case true:
++            continue;
++          case false:
++            asyncBody = false;
++            continue;
++          case null:
++            return null;
++        }
++      }
++      members ??= _membersOf(store);
++      name = member.contains('.')
++          // Older Firefox: `Counter.plus$0`, sometimes with a leading dot.
++          ? _typedMethod(
++              member.startsWith('.') ? member.substring(1) : member,
++              members,
++            )
++          : _bareMethod(member, members);
++    } else if (_nativeFrame.hasMatch(line)) {
++      continue;
+     } else if (_mappedFrame.firstMatch(line) case final mapped?) {
+       name = _mappedMethod(mapped.group(2)!.trim(), mapped.group(1)!);
+     } else {
+@@ -179,8 +330,33 @@
+   if (store is AsyncStore<Object?>) ..._asyncMembers,
+   if (store is Undo<Object?>) ..._undoMembers,
+   if (store is Persist<Object?>) ..._persistMembers,
++  // Lucia's final store classes: every member is Lucia's (Safari, Firefox).
++  if (store is _InPlace<Object>) ..._inPlaceMembers,
++  if (store is ListCell<Object?>) ..._listCellMembers,
++  if (store is SetCell<Object?>) ..._setCellMembers,
++  if (store is MapCell<Object?, Object?>) ..._mapCellMembers,
++  if (store is Cell<Object?>) ..._cellMembers,
++  if (store is Mutation<Object?>) ..._mutationMembers,
++  if (store is AsyncCell<Object?>) ..._asyncCellMembers,
+ };
+ 
++/// dart2js: the frame after an anonymous async body. Frames of
++/// `_wrapJsFunctionForAsync`'s closure lead on (true); `_asyncStartSync`
++/// means the body started synchronously, so its caller follows (false);
++/// anything else is the event loop or a zone resuming it (null).
++bool? _afterAsyncBody(String member) {
++  if (member.startsWith('_wrapJsFunctionForAsync_closure.') ||
++      // Safari, Firefox: the same closure's members without the class.
++      member == r'$protected' ||
++      member == r'call$2') {
++    return true;
++  }
++  if (member == 'Object._asyncStartSync' || member == '_asyncStartSync') {
++    return false;
++  }
++  return null;
++}
++
+ /// A VM frame: [member] such as `CounterStore.increment.<anonymous
+ /// closure>`, at [location] (a `package:` or `dart:` URI).
+ String? _vmMethod(String member, String location) {
+@@ -239,31 +415,51 @@
+ /// at [location] (a URL, never a `package:` URI). [members]: the Lucia
+ /// members the changed store inherits.
+ String? _jsMethod(String member, String location, Set<String> members) {
++  if (location.contains('.wasm')) {
++    // dart2wasm: the module name first, as `M.Type.method`.
++    final dot = member.indexOf('.');
++    return _wasmMethod(dot > 0 ? member.substring(dot + 1) : member);
++  }
++  return _typedMethod(member, members);
++}
++
++/// A dart2wasm function name without the module name: `Type.method`,
++/// `topLevel`, `Type.method closure at <uri>`, `Type.method inner` (an async
++/// body), `Type.method tear-off trampoline`, `Type.method (body)`,
++/// `closure wrapper at <uri> trampoline`.
++String? _wasmMethod(String member) {
++  // The wrapper of any closure: whose closure it is, is not known.
++  if (member.startsWith('closure wrapper')) return _resumed;
+   var name = member;
+   var resumed = false;
+-  final wasm = location.contains('.wasm');
+-  if (wasm) {
+-    // dart2wasm: `M.Type.method`, `M.topLevel`, `M.Type.method closure at
+-    // <uri>`, `M.Type.method inner` (an async body), `M.closure wrapper at
+-    // <uri> trampoline`.
+-    final dot = name.indexOf('.');
+-    if (dot > 0) name = name.substring(dot + 1);
+-    if (name.startsWith('closure wrapper')) return _skip;
+-    final closure = name.indexOf(' closure at ');
+-    if (closure > 0) {
+-      name = name.substring(0, closure);
+-      resumed = true;
+-    }
+-    if (name.endsWith(' inner')) {
+-      name = name.substring(0, name.length - 6);
+-      resumed = true;
+-    }
++  final closure = _wasmClosure.firstMatch(name);
++  if (closure != null) {
++    name = name.substring(0, closure.start);
++    resumed = true;
++  }
++  final kind = _wasmKind.firstMatch(name);
++  if (kind != null) {
++    if (kind[0]!.contains(' inner')) resumed = true;
++    name = name.substring(0, kind.start);
+   }
++  return _typedMethod(name, const {}, resumed: resumed, wasm: true);
++}
++
++/// A frame named `Type.method` (dart2js in V8 and older Firefox, dart2wasm)
++/// or `topLevel`: the type is the receiver's class in dart2js, the
++/// declaring class in dart2wasm. [resumed]: a closure or an async body
++/// (dart2wasm).
++String? _typedMethod(
++  String member,
++  Set<String> members, {
++  bool resumed = false,
++  bool wasm = false,
++}) {
+   final lucia = resumed ? _resumed : _skip;
+-  final dot = name.indexOf('.');
+-  if (dot < 0) return _luciaNames.contains(name) ? lucia : null;
+-  var type = name.substring(0, dot);
+-  var method = name.substring(dot + 1);
++  final dot = member.indexOf('.');
++  if (dot < 0) return _luciaNames.contains(member) ? lucia : null;
++  var type = member.substring(0, dot);
++  var method = member.substring(dot + 1);
+   if (type == 'Object') {
+     // dart2js top-level function (`Object.batch`) or static member
+     // (`Object.Lucia_action`).
+@@ -271,7 +467,7 @@
+     final static = _jsStatic.firstMatch(method);
+     if (static == null) return null;
+     if (_luciaNames.contains(static.group(1))) return lucia;
+-    return _jsName(static.group(2)!, static.group(1)!);
++    return _jsName(static.group(2)!, static.group(1));
+   }
+   final closure = _jsClosure.firstMatch(type);
+   if (closure != null) {
+@@ -293,6 +489,34 @@
+   return dart;
+ }
+ 
++/// A Safari or Firefox frame of a dart2js build: [member] is the bare
++/// function name, without a class: `plus$0`, `get$total`, `set$value`,
++/// `$set$1` (`set`), `load$body$AsyncStore`, `Counter_create` (a static
++/// member), `Counter$named` (a named constructor), `call$0` (any closure),
++/// `batch` (a top-level function). [members]: the Lucia members of the
++/// changed store's class.
++String? _bareMethod(String member, Set<String> members) {
++  if (_luciaNames.contains(member)) return _skip;
++  // Whose closure it is, is not known: the frame after it is not the
++  // caller, unless that one is Lucia's (`batch(() => set(1))`).
++  if (_bareClosure.hasMatch(member)) return _resumed;
++  final static = _jsStatic.firstMatch(member);
++  if (static != null) {
++    if (_luciaNames.contains(static.group(1))) return _skip;
++    return _jsName(static.group(2)!, static.group(1));
++  }
++  // dart2js names every instance member with a `$`: `plus$0`, `get$total`.
++  // Without one, it is a top-level function.
++  if (!member.contains(r'$')) return null;
++  final constructor = _bareConstructor.firstMatch(member);
++  if (constructor != null) {
++    return _luciaNames.contains(constructor.group(1)) ? _skip : '<init>';
++  }
++  final dart = _jsName(member, null);
++  if (dart != null && members.contains(dart)) return _skip;
++  return dart;
++}
++
+ /// The class or mixin that declares a method of [type]: for a mixin
+ /// application, its last mixin (dart2wasm `_MixinApplication3&Store&_InPlace`,
+ /// dart2js `_ListCell_Store_ListMixin__InPlace`), else [type] itself.
+@@ -306,8 +530,9 @@
+ /// [method] as dart2js or dart2wasm names it in [type], back in Dart terms:
+ /// `increment$0` → `increment`, `get$total` → `total`, `set$total` →
+ /// `total=`, `$set$1` → `set`, `load$body$AsyncStore` → `load`,
+-/// `CounterStore$named$0` (a constructor body) → `<init>`.
+-String? _jsName(String method, String type) {
++/// `CounterStore$named$0` (a constructor body) → `<init>`. [type] is null
++/// for a Safari or Firefox frame, which has no class name.
++String? _jsName(String method, String? type) {
+   var name = method;
+   var setter = false;
+   if (name.startsWith(r'get$')) {
+@@ -321,7 +546,9 @@
+   } else if (name.startsWith(r'$')) {
+     name = name.substring(1); // escaped, as `$set$1` for `set`
+   }
+-  if (name == type || name.startsWith('$type\$')) return '<init>';
++  if (type != null && (name == type || name.startsWith('$type\$'))) {
++    return '<init>';
++  }
+   final dollar = name.length > 1 ? name.indexOf(r'$', 1) : -1;
+   if (dollar > 0) name = name.substring(0, dollar);
+   if (name.isEmpty || name.startsWith(r'$') || name.startsWith('<')) {
+--- a/packages/lucia/test/v02_core_test.dart
++++ b/packages/lucia/test/v02_core_test.dart
+@@ -47,6 +47,21 @@
+   Future<void> refresh({RetryPolicy? retry}) => load(_fetch, retry: retry);
+ }
+ 
++/// Throws [errors] in turn, then answers 'ok'.
++class ErrorsStore extends AsyncStore<String> {
++  ErrorsStore(this.errors);
++  final List<Object> errors;
++  int calls = 0;
++
++  Future<String> _fetch() async {
++    calls++;
++    if (errors.isNotEmpty) throw errors.removeAt(0);
++    return 'ok';
++  }
++
++  Future<void> refresh(RetryPolicy retry) => load(_fetch, retry: retry);
++}
++
+ class Settings extends Store<int> with Persist<int> {
+   Settings([this.key = 'settings']) : super(1);
+   final String key;
+@@ -323,6 +338,96 @@
+       await pending;
+       expect(other.calls, 1);
+     });
++
++    test('when: only the errors it accepts are retried', () async {
++      final seen = <Object>[];
++      final store = ErrorsStore([
++        TimeoutException('slow'),
++        TimeoutException('slow'),
++        const FormatException('bad'),
++      ]);
++      await store.refresh(
++        RetryPolicy(
++          times: 5,
++          delay: Duration.zero,
++          when: (error) {
++            seen.add(error);
++            return error is TimeoutException;
++          },
++        ),
++      );
++      expect(store.calls, 3); // two retries, then the FormatException stops
++      expect(seen, [
++        isA<TimeoutException>(),
++        isA<TimeoutException>(),
++        isFormatException,
++      ]);
++      expect((store.state as AsyncError<String>).error, isFormatException);
++      expect(observer.errors.single.$2, isFormatException);
++    });
++
++    test('when accepting every error is the same as no when', () async {
++      final store = ErrorsStore([StateError('a'), StateError('b')]);
++      await store.refresh(
++        RetryPolicy(times: 3, delay: Duration.zero, when: (_) => true),
++      );
++      expect(store.calls, 3);
++      expect(store.state, const AsyncData('ok'));
++      expect(observer.errors, isEmpty);
++    });
++
++    test('when rejecting: one call, whatever attempts are left', () async {
++      final store = ErrorsStore([StateError('a')]);
++      await store.refresh(
++        RetryPolicy(times: 3, delay: Duration.zero, when: (_) => false),
++      );
++      expect(store.calls, 1);
++      expect(store.state, isA<AsyncError<String>>());
++      expect(observer.errors, hasLength(1));
++    });
++
++    test('when throwing: its error is reported too, and the failure is not '
++        'retried', () async {
++      final store = ErrorsStore([StateError('fetch')]);
++      await store.refresh(
++        RetryPolicy(
++          times: 3,
++          delay: Duration.zero,
++          when: (_) => throw ArgumentError('when'),
++        ),
++      );
++      expect(store.calls, 1);
++      expect((store.state as AsyncError<String>).error, isStateError);
++      expect(observer.errors.map((e) => e.$2), [isArgumentError, isStateError]);
++      expect(observer.errors.map((e) => e.$1), ['refresh', 'refresh']);
++    });
++
++    test('AsyncCell.reload keeps the policy, when included', () async {
++      var calls = 0;
++      final cell = AsyncCell<int>();
++      final policy = RetryPolicy(
++        times: 3,
++        delay: Duration.zero,
++        when: (error) => error is TimeoutException,
++      );
++      Future<int> fetch() async {
++        calls++;
++        throw calls.isOdd ? TimeoutException('slow') : StateError('down');
++      }
++
++      await cell.load(fetch, retry: policy);
++      expect(calls, 2); // the timeout is retried, the StateError is not
++      await cell.reload();
++      expect(calls, 4);
++      cell.dispose();
++    });
++
++    test('a const policy may name a static or top-level when', () {
++      const policy = RetryPolicy(when: _isTimeout);
++      expect(policy.when!(TimeoutException('t')), isTrue);
++      expect(policy.when!(StateError('s')), isFalse);
++      expect(const RetryPolicy().when, isNull);
++    });
+   });
+ 
+   group('FR-26 persist', () {
+@@ -458,3 +563,5 @@
+     });
+   });
+ }
++
++bool _isTimeout(Object error) => error is TimeoutException;
+--- a/packages/lucia/test/web_naming_names_test.dart
++++ b/packages/lucia/test/web_naming_names_test.dart
+@@ -1,12 +1,15 @@
+ // FR-03 on the web: Lucia's frames are told apart by name there, so every
+ // class, mixin, extension and top-level function of the core library must
+-// be known to naming.dart. Reads the sources, so VM only.
++// be known to naming.dart, and so must every member of Lucia's final store
++// classes (Safari and Firefox frames have no class name). Reads the
++// sources, so VM only.
+ @TestOn('vm')
+ library;
+ 
+ import 'dart:io';
+ 
+ import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
+ // ignore: implementation_imports
+ import 'package:lucia/src/core.dart' show debugCallerName;
+ 
+@@ -64,6 +67,55 @@
+     at M.AppStore.save (http://h/main.dart.wasm:wasm-function[3]:0x3)
+ ''';
+ 
++/// The members declared in the body of class or mixin [name] in [path], as
++/// dart2js names them in a Safari or Firefox frame: `add$0`, `get$length`,
++/// `set$length`, `$index`, `$indexSet`, and `$set$1` for `set` (as
++/// recorded in Safari).
++Set<String> _jsMembers(String path, String name) {
++  final lines = File(path).readAsLinesSync();
++  final start = lines.indexWhere(
++    (l) => RegExp('^[a-z ]*(?:class|mixin) $name\\b').hasMatch(l),
++  );
++  expect(start, isNot(-1), reason: '$name in $path');
++  final members = <String>{};
++  for (var i = start + 1; i < lines.length && lines[i] != '}'; i++) {
++    final line = lines[i];
++    if (!RegExp(r'^  [^ /@})]').hasMatch(line)) continue; // not a declaration
++    final trimmed = line.trim();
++    // A constructor, a field or an abstract member.
++    if (trimmed.startsWith(name)) continue;
++    if (trimmed.endsWith(';') && !trimmed.contains('=>')) continue;
++    final paren = trimmed.indexOf('(');
++    if (trimmed.contains(' = ') &&
++        (paren < 0 || trimmed.indexOf(' = ') < paren)) {
++      continue;
++    }
++    final operator = RegExp(r'\boperator\s*(\[\]=?)').firstMatch(trimmed);
++    final getter = RegExp(r'\bget\s+(\w+)\s*(?:=>|\{)').firstMatch(trimmed);
++    final setter = RegExp(r'\bset\s+(\w+)\s*\(').firstMatch(trimmed);
++    final method = RegExp(r'(\w+)\s*(?:<[^>]*>)?\s*\(').firstMatch(trimmed);
++    if (operator != null) {
++      members.add(operator[1] == '[]' ? r'$index' : r'$indexSet');
++    } else if (getter != null) {
++      members.add('get\$${getter[1]}');
++    } else if (setter != null) {
++      members.add('set\$${setter[1]}');
++    } else if (method != null) {
++      final m = method[1]!;
++      members.add(m == 'set' ? r'$set$1' : '$m\$0');
++    }
++  }
++  return members;
++}
++
++String _safariTrace(String member) =>
++    '''
++StackTrace_current@http://h/main.dart.js:1:1
++_callerName@http://h/main.dart.js:2:1
++$member@http://h/main.dart.js:3:1
++save\$0@http://h/main.dart.js:4:1
++''';
++
+ void main() {
+   test('every core type and top-level function is skipped as Lucia\'s own '
+       'in web traces', () {
+@@ -78,4 +130,36 @@
+     ];
+     expect(missing, isEmpty, reason: 'add these to _luciaNames');
+   });
++
++  test('every member of Lucia\'s final store classes is skipped as Lucia\'s '
++      'own in Safari and Firefox traces', () {
++    const lib = 'lib/src/core';
++    final classes = <(String, String, Object)>[
++      ('$lib/collections.dart', '_InPlace', ListCell<int>()),
++      ('$lib/collections.dart', '_InPlace', MapCell<int, int>()),
++      ('$lib/collections.dart', '_InPlaceUpdate', SetCell<int>()),
++      ('$lib/collections.dart', 'ListCell', ListCell<int>()),
++      ('$lib/collections.dart', 'SetCell', SetCell<int>()),
++      ('$lib/collections.dart', 'MapCell', MapCell<int, int>()),
++      ('$lib/extras.dart', 'Cell', Cell<int>(0)),
++      ('$lib/extras.dart', 'Mutation', Mutation<int>()),
++      ('$lib/async.dart', 'AsyncCell', AsyncCell<int>()),
++    ];
++    final missing = <String>[];
++    for (final (path, name, store) in classes) {
++      final members = _jsMembers(path, name);
++      expect(members, isNotEmpty, reason: name);
++      for (final member in members) {
++        if (debugCallerName(_safariTrace(member), store) != 'save') {
++          missing.add('$name.$member');
++        }
++      }
++    }
++    expect(missing, isEmpty, reason: 'add these to the sets in naming.dart');
++    // The parse sees what it should.
++    expect(
++      _jsMembers('$lib/collections.dart', 'ListCell'),
++      containsAll([r'add$0', r'get$length', r'set$length', r'$indexSet']),
++    );
++  });
+ }
+--- a/packages/lucia/test/web_naming_safari_firefox_test.dart
++++ b/packages/lucia/test/web_naming_safari_firefox_test.dart
+@@ -0,0 +1,660 @@
++// FR-03 method names from Safari (WebKit) and Firefox stack traces.
++//
++// Safari traces are recorded from real runs, not written by hand: Safari
++// 27.2 (WebKit 605.1.15) on macOS, Dart 3.12 / Flutter 3.50.1, December
++// 2026. A small app drove Lucia store changes (the stores below) in the
++// browser through a copy of Lucia whose `_callerName` also kept each trace
++// it read, and posted the traces back. Builds: `dart compile js -O1`
++// (dart2js, names kept), `dart compile js -O2` (minified), `dart compile
++// wasm -O1 --no-strip-wasm` (dart2wasm) and `flutter run -d web-server`
++// (dartdevc, source-mapped by Flutter's stack-trace mapper). Only the
++// checkout path in dart2wasm closure names is shortened to `file:///app/`,
++// and traces are cut after the frames that matter.
++//
++// Firefox was not installed on the recording machine. Its frames have the
++// same `member@url:line:col` shape as Safari's (MDN, `Error.prototype.stack`)
++// and dart2js emits methods with their own names (`plus$0() {...}`), so the
++// recorded Safari dart2js traces stand for Firefox too. The Firefox-only
++// shapes tested below are copied from package:stack_trace 1.12.2, whose
++// tests record real Firefox traces: `zip/<@https://example.com/stuff.js:0`
++// (an anonymous function in `zip`), `Foo._bar@…` (a qualified member),
++// `async*action@…` (a frame from before an `await`) and the dart2wasm frame
++// `main tear-off trampoline@http://localhost:8080/test.wasm:wasm-function[794]:0x14387`.
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
++// ignore: implementation_imports
++import 'package:lucia/src/core.dart' show debugCallerName;
++
++// The recording app's stores (method bodies as recorded).
++class Counter extends Store<int> {
++  Counter() : super(0);
++  void plus() => set(state + 1);
++}
++
++class Users extends AsyncStore<String> {}
++
++// safari_dart2js.json: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15
++const _safariJsPlus = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++plus\$0@http://127.0.0.1:8787/main.dart.js:8717:25
++@http://127.0.0.1:8787/main.dart.js:1154:45
++@http://127.0.0.1:8787/main.dart.js:8833:31
++@http://127.0.0.1:8787/main.dart.js:3150:19
++''';
++
++const _safariJsSetter = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++set\$value2@http://127.0.0.1:8787/main.dart.js:8723:18
++call\$0@http://127.0.0.1:8787/main.dart.js:8887:24
++@http://127.0.0.1:8787/main.dart.js:8833:31
++''';
++
++const _safariJsGetter = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++get\$total2@http://127.0.0.1:8787/main.dart.js:8727:19
++call\$0@http://127.0.0.1:8787/main.dart.js:8894:31
++@http://127.0.0.1:8787/main.dart.js:8833:31
++''';
++
++const _safariJsClosure = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++call\$1@http://127.0.0.1:8787/main.dart.js:8764:23
++forEach\$1@http://127.0.0.1:8787/main.dart.js:5155:17
++viaClosure\$0@http://127.0.0.1:8787/main.dart.js:8720:41
++@http://127.0.0.1:8787/main.dart.js:1154:45
++''';
++
++const _safariJsBatch = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++call\$0@http://127.0.0.1:8787/main.dart.js:8771:23
++batch@http://127.0.0.1:8787/main.dart.js:4506:25
++viaBatch\$0@http://127.0.0.1:8787/main.dart.js:8731:21
++@http://127.0.0.1:8787/main.dart.js:1154:45
++''';
++
++const _safariJsUpdate = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++\$set\$1@http://127.0.0.1:8787/main.dart.js:8544:25
++update\$1@http://127.0.0.1:8787/main.dart.js:8708:19
++viaUpdate\$0@http://127.0.0.1:8787/main.dart.js:8734:27
++@http://127.0.0.1:8787/main.dart.js:1154:45
++''';
++
++const _safariJsStatic = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++Counter_create@http://127.0.0.1:8787/main.dart.js:4844:16
++@http://127.0.0.1:8787/main.dart.js:8833:31
++@http://127.0.0.1:8787/main.dart.js:3150:19
++''';
++
++const _safariJsConstructor = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++Counter\$named@http://127.0.0.1:8787/main.dart.js:4839:16
++Counter___named_tearOff@http://127.0.0.1:8787/main.dart.js:4834:29
++@http://127.0.0.1:8787/main.dart.js:8833:31
++''';
++
++const _safariJsResumed = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++@http://127.0.0.1:8787/main.dart.js:8751:33
++@http://127.0.0.1:8787/main.dart.js:3150:19
++call\$2@http://127.0.0.1:8787/main.dart.js:6371:22
++call\$1@http://127.0.0.1:8787/main.dart.js:6359:38
++_runUnaryZoned\$2\$3@http://127.0.0.1:8787/main.dart.js:6826:31
++call\$0@http://127.0.0.1:8787/main.dart.js:6701:56
++''';
++
++const _safariJsTopLevel = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++call\$0@http://127.0.0.1:8787/main.dart.js:8875:23
++@http://127.0.0.1:8787/main.dart.js:8833:31
++@http://127.0.0.1:8787/main.dart.js:3150:19
++call\$2@http://127.0.0.1:8787/main.dart.js:6371:22
++_asyncStartSync@http://127.0.0.1:8787/main.dart.js:3114:26
++\$call\$body\$main_run@http://127.0.0.1:8787/main.dart.js:8849:31
++call\$2@http://127.0.0.1:8787/main.dart.js:8852:38
++@http://127.0.0.1:8787/main.dart.js:4897:45
++''';
++
++const _safariJsAsyncStart = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++@http://127.0.0.1:8787/main.dart.js:7821:49
++@http://127.0.0.1:8787/main.dart.js:3150:19
++call\$2@http://127.0.0.1:8787/main.dart.js:6371:22
++_asyncStartSync@http://127.0.0.1:8787/main.dart.js:3114:26
++load\$body\$AsyncStore@http://127.0.0.1:8787/main.dart.js:7943:31
++load\$1@http://127.0.0.1:8787/main.dart.js:7798:39
++refresh\$0@http://127.0.0.1:8787/main.dart.js:8783:25
++@http://127.0.0.1:8787/main.dart.js:1154:45
++@http://127.0.0.1:8787/main.dart.js:8833:31
++''';
++
++const _safariJsAsyncResumed = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_setSlow\$2@http://127.0.0.1:8787/main.dart.js:8591:24
++_set\$2@http://127.0.0.1:8787/main.dart.js:8550:25
++@http://127.0.0.1:8787/main.dart.js:7847:35
++@http://127.0.0.1:8787/main.dart.js:3150:19
++call\$2@http://127.0.0.1:8787/main.dart.js:6371:22
++call\$1@http://127.0.0.1:8787/main.dart.js:6359:38
++_runUnaryZoned\$2\$3@http://127.0.0.1:8787/main.dart.js:6826:31
++call\$0@http://127.0.0.1:8787/main.dart.js:6701:56
++''';
++
++const _safariJsListCell = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_changed\$1@http://127.0.0.1:8787/main.dart.js:7975:24
++_addSlow\$1@http://127.0.0.1:8787/main.dart.js:8121:23
++add\$1@http://127.0.0.1:8787/main.dart.js:8105:25
++addItem2\$1@http://127.0.0.1:8787/main.dart.js:8817:30
++call\$0@http://127.0.0.1:8787/main.dart.js:8900:63
++@http://127.0.0.1:8787/main.dart.js:8833:31
++''';
++
++const _safariJsListCellInlined = '''
++StackTrace_current@http://127.0.0.1:8787/main.dart.js:3741:47
++_callerName@http://127.0.0.1:8787/main.dart.js:4198:39
++_methodName\$2@http://127.0.0.1:8787/main.dart.js:8650:25
++_report\$3@http://127.0.0.1:8787/main.dart.js:8603:35
++_changed\$1@http://127.0.0.1:8787/main.dart.js:7975:24
++_addSlow\$1@http://127.0.0.1:8787/main.dart.js:8121:23
++add\$1@http://127.0.0.1:8787/main.dart.js:8105:25
++call\$0@http://127.0.0.1:8787/main.dart.js:8881:45
++@http://127.0.0.1:8787/main.dart.js:8833:31
++@http://127.0.0.1:8787/main.dart.js:3150:19
++''';
++
++// safari_dart2js_min.json: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15
++const _safariJsMinified = '''
++fO@http://127.0.0.1:8786/main.dart.js:1683:26
++h8@http://127.0.0.1:8786/main.dart.js:1888:17
++af@http://127.0.0.1:8786/main.dart.js:4023:7
++aR@http://127.0.0.1:8786/main.dart.js:4001:7
++bE@http://127.0.0.1:8786/main.dart.js:3994:53
++D@http://127.0.0.1:8786/main.dart.js:3977:23
++c_@http://127.0.0.1:8786/main.dart.js:4052:19
++@http://127.0.0.1:8786/main.dart.js:450:79
++@http://127.0.0.1:8786/main.dart.js:4085:7
++@http://127.0.0.1:8786/main.dart.js:1389:65
++''';
++
++// safari_wasm.json: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15
++const _safariWasmPlus = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++Counter.plus tear-off trampoline@M:wasm-function[727]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++main closure run at file:///app/web/main.dart:76:19@M:wasm-function[139]
++main inner@M:wasm-function[135]
++_invokeMain@M:wasm-function[74]
++''';
++
++const _safariWasmSetter = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++Counter.value2@M:wasm-function[688]
++closure wrapper at file:///app/web/main.dart:94:31 trampoline@M:wasm-function[149]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++''';
++
++const _safariWasmGetter = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++Counter.total2@M:wasm-function[687]
++closure wrapper at file:///app/web/main.dart:86:23 trampoline@M:wasm-function[144]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++''';
++
++const _safariWasmBatch = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++closure wrapper at file:///app/web/main.dart:47:28 trampoline@M:wasm-function[686]
++batch@M:wasm-function[638]
++Counter.viaBatch@M:wasm-function[685]
++Counter.viaBatch tear-off trampoline@M:wasm-function[684]
++''';
++
++const _safariWasmUpdate = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++Counter.viaUpdate@M:wasm-function[680]
++Counter.viaUpdate tear-off trampoline@M:wasm-function[679]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++''';
++
++const _safariWasmStatic = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++_StoreCore.set (checked entry)@M:wasm-function[720]
++Counter.create tear-off trampoline@M:wasm-function[145]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++''';
++
++const _safariWasmClosure = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++Counter.viaClosure tear-off trampoline@M:wasm-function[723]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++main closure run at file:///app/web/main.dart:76:19@M:wasm-function[139]
++''';
++
++const _safariWasmResumed = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++Counter.bump inner@M:wasm-function[722]
++closure wrapper at org-dartlang-sdk:///lib/_internal/wasm/common/async_patch.dart:95:5 trampoline@M:wasm-function[724]
++Zone._runUnaryZoned@M:wasm-function[230]
++_Future._propagateToListeners@M:wasm-function[168]
++_Future._completeWithValue@M:wasm-function[224]
++''';
++
++const _safariWasmTopLevel = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++_StoreCore.set (body)@M:wasm-function[681]
++_StoreCore.set (checked entry)@M:wasm-function[720]
++closure wrapper at file:///app/web/main.dart:91:25 trampoline@M:wasm-function[147]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++main closure run at file:///app/web/main.dart:76:19@M:wasm-function[139]
++''';
++
++const _safariWasmAsyncStart = '''
++AsyncStore.load inner@M:wasm-function[691]
++Users.refresh tear-off trampoline@M:wasm-function[689]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++main closure run at file:///app/web/main.dart:76:19@M:wasm-function[139]
++main inner@M:wasm-function[135]
++''';
++
++const _safariWasmAsyncResumed = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_StoreCore._set@M:wasm-function[682]
++AsyncStore.load inner@M:wasm-function[691]
++closure wrapper at org-dartlang-sdk:///lib/_internal/wasm/common/async_patch.dart:115:5 trampoline@M:wasm-function[706]
++Zone._runUnaryZoned@M:wasm-function[230]
++_Future._propagateToListeners@M:wasm-function[168]
++_Future._completeWithValue@M:wasm-function[224]
++''';
++
++const _safariWasmListCell = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_MixinApplication2&Store&ListMixin&_InPlace._changed@M:wasm-function[451]
++ListCell.add (body)@M:wasm-function[442]
++Todos.addItem2@M:wasm-function[441]
++closure wrapper at file:///app/web/main.dart:98:33 trampoline@M:wasm-function[150]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++''';
++
++const _safariWasmListCellInlined = '''
++_StoreCore._methodName@M:wasm-function[472]
++_StoreCore._report@M:wasm-function[453]
++_MixinApplication2&Store&ListMixin&_InPlace._changed@M:wasm-function[451]
++ListCell.add (body)@M:wasm-function[442]
++closure wrapper at file:///app/web/main.dart:93:25 trampoline@M:wasm-function[148]
++main closure run at file:///app/web/main.dart:76:19 inner@M:wasm-function[726]
++main closure run at file:///app/web/main.dart:76:19@M:wasm-function[139]
++''';
++
++// safari_ddc.json: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15
++const _safariDdcPlus = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28   current
++package:lucia/src/core/naming.dart 129:28                            _callerName
++package:lucia/src/core/store.dart 496:12                             <fn>
++package:lucia/src/core/store.dart 433:11                             <fn>
++package:lucia/src/core/store.dart 388:7                              <fn>
++package:lucia/src/core/store.dart 358:7                              <fn>
++package:capture_flutter/main.dart 59:15                              <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 618:19  <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 643:23  <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 537:15  _asyncStartSync
++''';
++
++const _safariDdcGetter = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28       current
++package:lucia/src/core/naming.dart 129:28                                _callerName
++package:lucia/src/core/store.dart 496:12                                 <fn>
++package:lucia/src/core/store.dart 433:11                                 <fn>
++package:lucia/src/core/store.dart 388:7                                  <fn>
++package:lucia/src/core/store.dart 358:7                                  <fn>
++package:capture_flutter/main.dart 30:5                                   total
++package:capture_flutter/main.dart 67:30                                  <fn>
++package:capture_flutter/main.dart 59:15                                  <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 618:19      <fn>
++''';
++
++const _safariDdcStatic = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28       current
++package:lucia/src/core/naming.dart 129:28                                _callerName
++package:lucia/src/core/store.dart 496:12                                 <fn>
++package:lucia/src/core/store.dart 433:11                                 <fn>
++package:lucia/src/core/store.dart 388:7                                  <fn>
++package:lucia/src/core/store.dart 358:7                                  <fn>
++package:capture_flutter/main.dart 26:30                                  <fn>
++package:capture_flutter/main.dart 59:15                                  <fn>
++''';
++
++const _safariDdcResumed = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28       current
++package:lucia/src/core/naming.dart 129:28                                _callerName
++package:lucia/src/core/store.dart 496:12                                 <fn>
++package:lucia/src/core/store.dart 433:11                                 <fn>
++package:lucia/src/core/store.dart 388:7                                  <fn>
++package:lucia/src/core/store.dart 358:7                                  <fn>
++package:capture_flutter/main.dart 37:5                                   <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 618:19      <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 643:23      <fn>
++dart-sdk/lib/async/future_impl.dart 961:44                               handleValueCallback
++''';
++
++const _safariDdcAsyncStart = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28       current
++package:lucia/src/core/naming.dart 129:28                                _callerName
++package:lucia/src/core/async.dart 168:18                                 <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 618:19      <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 643:23      <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 537:15      _asyncStartSync
++package:capture_flutter/main.dart 59:15                                  <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 618:19      <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 643:23      <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 537:15      _asyncStartSync
++''';
++
++const _safariDdcListCell = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28       current
++package:lucia/src/core/naming.dart 129:28                                _callerName
++package:lucia/src/core/store.dart 496:12                                 <fn>
++package:lucia/src/core/store.dart 433:11                                 <fn>
++package:lucia/src/core/collections.dart 74:7                             <fn>
++package:lucia/src/core/collections.dart 338:5                            <fn>
++package:lucia/src/core/collections.dart 324:7                            add
++package:capture_flutter/main.dart 59:15                                  <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 618:19      <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 643:23      <fn>
++''';
++
++const _safariJsNative = '''
++StackTrace_current@http://127.0.0.1:8790/main.dart.js:3785:47
++_callerName@http://127.0.0.1:8790/main.dart.js:4259:39
++_methodName\$2@http://127.0.0.1:8790/main.dart.js:8995:25
++_report\$3@http://127.0.0.1:8790/main.dart.js:8948:35
++_setSlow\$2@http://127.0.0.1:8790/main.dart.js:8936:24
++_set\$2@http://127.0.0.1:8790/main.dart.js:8895:25
++call\$1@http://127.0.0.1:8790/main.dart.js:9251:16
++_callDartFunctionFast1@http://127.0.0.1:8790/main.dart.js:4133:31
++@http://127.0.0.1:8790/main.dart.js:9240:23
++forEach@[native code]
++call\$0@http://127.0.0.1:8790/main.dart.js:9244:14
++@http://127.0.0.1:8790/main.dart.js:9178:31
++''';
++
++/// [trace] with each Safari wasm frame `name@M:wasm-function[N]` written
++/// the way Firefox writes it (package:stack_trace's Firefox sample).
++String _asFirefoxWasm(String trace) => trace.replaceAllMapped(
++  RegExp(r'@M:wasm-function\[(\d+)\]'),
++  (m) => '@http://localhost:8080/test.wasm:wasm-function[${m[1]}]:0x14387',
++);
++
++void main() {
++  group('FR-03 Safari, dart2js: bare function names', () {
++    test('methods, setters, getters after Lucia\'s inherited members', () {
++      expect(debugCallerName(_safariJsPlus, Counter()), 'plus');
++      expect(debugCallerName(_safariJsSetter, Counter()), 'value2=');
++      expect(debugCallerName(_safariJsGetter, Counter()), 'total2');
++      expect(debugCallerName(_safariJsUpdate, Counter()), 'viaUpdate');
++    });
++
++    test('statics and named constructors', () {
++      expect(debugCallerName(_safariJsStatic, Counter()), 'create');
++      expect(debugCallerName(_safariJsConstructor, Counter()), '<init>');
++    });
++
++    test('a closure passed to Lucia (batch) leads to the method around it', () {
++      expect(debugCallerName(_safariJsBatch, Counter()), 'viaBatch');
++    });
++
++    test('a closure that is not Lucia\'s has no known owner: no name, never '
++        'the method that called it (forEach)', () {
++      expect(debugCallerName(_safariJsClosure, Counter()), isNull);
++      expect(debugCallerName(_safariJsNative, Counter()), isNull);
++    });
++
++    test('inlined into a closure of a top-level function: no name', () {
++      expect(debugCallerName(_safariJsTopLevel, Counter()), isNull);
++      expect(
++        debugCallerName(_safariJsListCellInlined, ListCell<String>()),
++        isNull,
++      );
++    });
++
++    test('a ListCell change skips the members ListCell declares', () {
++      expect(
++        debugCallerName(_safariJsListCell, ListCell<String>()),
++        'addItem2',
++      );
++    });
++
++    test('the sync start of an async Lucia call reaches the store method', () {
++      expect(debugCallerName(_safariJsAsyncStart, Users()), 'refresh');
++    });
++
++    test('an async body resumed after an await has no name', () {
++      expect(debugCallerName(_safariJsResumed, Counter()), isNull);
++      expect(debugCallerName(_safariJsAsyncResumed, Users()), isNull);
++    });
++
++    test('a member of the app\'s class named like a Lucia member of another '
++        'store class is the caller', () {
++      // `add` is ListCell's, not Counter's.
++      final trace = _safariJsPlus.replaceFirst(r'plus$0@', r'add$1@');
++      expect(debugCallerName(trace, Counter()), 'add');
++    });
++
++    test('minified release builds: no names, never a minified one', () {
++      expect(debugCallerName(_safariJsMinified, Counter()), isNull);
++    });
++  });
++
++  group('FR-03 Safari, dart2wasm: the top frames are dropped', () {
++    test('methods, setters, getters, statics, closures', () {
++      expect(debugCallerName(_safariWasmPlus, Counter()), 'plus');
++      expect(debugCallerName(_safariWasmSetter, Counter()), 'value2');
++      expect(debugCallerName(_safariWasmGetter, Counter()), 'total2');
++      expect(debugCallerName(_safariWasmUpdate, Counter()), 'viaUpdate');
++      expect(debugCallerName(_safariWasmBatch, Counter()), 'viaBatch');
++      expect(debugCallerName(_safariWasmStatic, Counter()), 'create');
++      // The closure was inlined into the method's tear-off.
++      expect(debugCallerName(_safariWasmClosure, Counter()), 'viaClosure');
++    });
++
++    test('mixin applications and ListCell members are Lucia\'s', () {
++      expect(
++        debugCallerName(_safariWasmListCell, ListCell<String>()),
++        'addItem2',
++      );
++      expect(
++        debugCallerName(_safariWasmListCellInlined, ListCell<String>()),
++        isNull,
++      );
++      expect(debugCallerName(_safariWasmTopLevel, Counter()), isNull);
++    });
++
++    test('an app async body names its method, as in V8; a Lucia async body '
++        'resumed by the event loop has no name', () {
++      expect(debugCallerName(_safariWasmResumed, Counter()), 'bump');
++      expect(debugCallerName(_safariWasmAsyncResumed, Users()), isNull);
++    });
++
++    test('without the frame of _callerName or its callers: no name', () {
++      expect(debugCallerName(_safariWasmAsyncStart, Users()), isNull);
++    });
++
++    test('older Safari: <?>.wasm-function[name]@[wasm code]', () {
++      final older = _safariWasmPlus.replaceAllMapped(
++        RegExp(r'^(.*)@M:wasm-function\[\d+\]$', multiLine: true),
++        (m) => '<?>.wasm-function[${m[1]}]@[wasm code]',
++      );
++      expect(
++        older,
++        contains(
++          '<?>.wasm-function[Counter.plus tear-off '
++          'trampoline]@[wasm code]',
++        ),
++      );
++      expect(debugCallerName(older, Counter()), 'plus');
++    });
++  });
++
++  group('FR-03 Safari, dartdevc: source-mapped, tail calls dropped', () {
++    test('a getter keeps its name', () {
++      expect(debugCallerName(_safariDdcGetter, Counter()), 'total');
++    });
++
++    test('members Safari prints as <fn>, and methods dropped by tail calls, '
++        'have no name', () {
++      expect(debugCallerName(_safariDdcPlus, Counter()), isNull);
++      expect(debugCallerName(_safariDdcStatic, Counter()), isNull);
++      expect(debugCallerName(_safariDdcResumed, Counter()), isNull);
++      expect(debugCallerName(_safariDdcAsyncStart, Users()), isNull);
++      expect(debugCallerName(_safariDdcListCell, ListCell<String>()), isNull);
++    });
++  });
++
++  group('FR-03 Firefox', () {
++    test('dart2js: bare names as in Safari', () {
++      expect(debugCallerName(_safariJsPlus, Counter()), 'plus');
++    });
++
++    test('dart2js: an anonymous function named after its parent '
++        '(zip/<) is an async body', () {
++      String firefox(String trace) => trace.replaceAll(
++        RegExp(r'^@\S+$', multiLine: true),
++        'zip/<@https://example.com/stuff.js:0',
++      );
++      expect(firefox(_safariJsAsyncStart), contains('zip/<@'));
++      expect(debugCallerName(firefox(_safariJsAsyncStart), Users()), 'refresh');
++      expect(debugCallerName(firefox(_safariJsResumed), Counter()), isNull);
++      expect(
++        debugCallerName(
++          _safariJsResumed.replaceAll(
++            RegExp(r'^@\S+$', multiLine: true),
++            r'.convertDartClosureToJS/$function</<@https://example.com/stuff.dart.js:560',
++          ),
++          Counter(),
++        ),
++        isNull,
++      );
++    });
++
++    test('qualified members (Foo._bar@…) read like V8 frames', () {
++      final trace = _safariJsPlus.replaceFirst(
++        RegExp(r'plus\$0@\S+'),
++        'Foo._bar@https://example.com/stuff.js:18056:12',
++      );
++      expect(debugCallerName(trace, Counter()), '_bar');
++    });
++
++    test('async* frames are from before an await: no name', () {
++      final trace = _safariJsPlus.replaceFirst(
++        RegExp(r'plus\$0@\S+'),
++        'async*action@/home/user/run_wasm.js:353:44',
++      );
++      expect(debugCallerName(trace, Counter()), isNull);
++    });
++
++    test('dart2wasm: name@url:wasm-function[N]:0x…', () {
++      expect(
++        debugCallerName(_asFirefoxWasm(_safariWasmPlus), Counter()),
++        'plus',
++      );
++      expect(
++        debugCallerName(
++          _asFirefoxWasm(_safariWasmListCell),
++          ListCell<String>(),
++        ),
++        'addItem2',
++      );
++      final topLevel = _safariWasmPlus.replaceFirst(
++        RegExp(r'Counter\.plus tear-off trampoline@\S+'),
++        'main tear-off trampoline@http://localhost:8080/test.wasm:'
++        'wasm-function[794]:0x14387',
++      );
++      expect(debugCallerName(topLevel, Counter()), isNull);
++    });
++  });
++}
+--- a/packages/lucia_net/CHANGELOG.md
++++ b/packages/lucia_net/CHANGELOG.md
+@@ -14,8 +14,9 @@
+   Upload progress on the web follows `XMLHttpRequest.upload`;
+   `httpTransportWith` (in `io.dart`) runs on your own `HttpClient`;
+   `withCredentials` for cross-origin cookies on the web.
+-- Retry: `retryWhen` predicate (`Net.defaultRetryWhen`: idempotent methods;
+-  offline, timeout, 429/502/503/504), a cancel ends a retry wait at once,
++- Retry: the core `RetryPolicy`, its `when` deciding which failures are
++  retried (`Net.defaultRetryWhen` when null: idempotent methods; offline,
++  timeout, 429/502/503/504), a cancel ends a retry wait at once,
+   and an overall `deadline` (default 60 s) caps a call with its retries.
+ - `AuthInterceptor` re-sends a 401 for an already replaced token without a
+   second refresh; after a re-send fails, every `onError` still sees it
+--- a/packages/lucia_net/README.md
++++ b/packages/lucia_net/README.md
+@@ -3,7 +3,8 @@
+ Optional HTTP client for Lucia:
+ 
+ - typed JSON;
+-- retry;
++- retry: idempotent calls after network failures and 429 / 502 / 503 / 504,
++  or the failures your `RetryPolicy(when: ...)` accepts;
+ - timeouts;
+ - auth interceptor with token refresh;
+ - an HTTP cache that also serves when offline;
+--- a/packages/lucia_net/lib/lucia_net.dart
++++ b/packages/lucia_net/lib/lucia_net.dart
+@@ -29,6 +29,5 @@
+         NetRequest,
+         NetResponse,
+         NetStream,
+-        Progress,
+-        RetryWhen;
++        Progress;
+ export 'src/transport.dart' show Transport, TransportRequest, TransportResponse;
+--- a/packages/lucia_net/lib/src/net.dart
++++ b/packages/lucia_net/lib/src/net.dart
+@@ -15,11 +15,6 @@
+ /// Progress of an upload or download: bytes done, and the total when known.
+ typedef Progress = void Function(int done, int? total);
+ 
+-/// Decides whether a failed call is tried again (FR-51), within
+-/// `Net.retry.times` and `Net.deadline`. [Net.defaultRetryWhen] is the
+-/// default.
+-typedef RetryWhen = bool Function(NetError error, NetRequest request);
+-
+ /// Cancels the requests it is given to (FR-51).
+ ///
+ /// ```dart
+@@ -495,7 +490,6 @@
+       times: 2,
+       delay: Duration(milliseconds: 300),
+     ),
+-    this.retryWhen = defaultRetryWhen,
+     this.deadline = const Duration(seconds: 60),
+     List<Interceptor> interceptors = const [],
+     this.cache,
+@@ -520,24 +514,25 @@
+   /// Longest a call may take, body included.
+   final Duration timeout;
+ 
+-  /// How many retries, and the first wait (doubling after each). Which
+-  /// failures are retried is [retryWhen]. Use `RetryPolicy(times: 0)` for
+-  /// none.
+-  final RetryPolicy retry;
+-
+-  /// Which failures are retried; [defaultRetryWhen] unless given. To also
+-  /// retry HTTP 500 for safe methods:
++  /// How many retries, the first wait (doubling after each), and which
++  /// failures are retried: those `retry.when` accepts, or with no `when`
++  /// those [defaultRetryWhen] accepts. Use `RetryPolicy(times: 0)` for
++  /// none. A `when` replaces the default rule, the idempotency check
++  /// included; to also retry HTTP 500 for GET:
+   ///
+   /// ```dart
+   /// Net(
+-  ///   retryWhen: (error, request) =>
+-  ///       Net.defaultRetryWhen(error, request) ||
+-  ///       (error is NetHttpError &&
+-  ///           error.status == 500 &&
+-  ///           Net.isIdempotent(request)),
++  ///   retry: RetryPolicy(
++  ///     times: 2,
++  ///     when: (error) =>
++  ///         Net.defaultRetryWhen(error) ||
++  ///         (error is NetHttpError &&
++  ///             error.status == 500 &&
++  ///             error.method == 'GET'),
++  ///   ),
+   /// )
+   /// ```
+-  final RetryWhen retryWhen;
++  final RetryPolicy retry;
+ 
+   /// The longest a call may take in all, retries and their waits included
+   /// (never less than the call's own timeout). A retry starts only when its
+@@ -551,11 +546,13 @@
+   static bool isIdempotent(NetRequest request) =>
+       _safeMethods.contains(request.method);
+ 
+-  /// The default [retryWhen]: idempotent methods ([isIdempotent]) after a
+-  /// lost connection, a timeout, or HTTP 429 / 502 / 503 / 504. POST and
+-  /// PATCH are never retried unless your [retryWhen] says so.
+-  static bool defaultRetryWhen(NetError error, NetRequest request) =>
+-      isIdempotent(request) &&
++  /// Which failures are retried when `retry.when` is null: a [NetError]
++  /// of an idempotent method ([isIdempotent]) after a lost connection, a
++  /// timeout, or HTTP 429 / 502 / 503 / 504. POST and PATCH are never
++  /// retried unless your `retry.when` says so.
++  static bool defaultRetryWhen(Object error) =>
++      error is NetError &&
++      _safeMethods.contains(error.method) &&
+       switch (error) {
+         NetOffline() || NetTimeout() => true,
+         NetHttpError(:final status) =>
+@@ -870,7 +867,7 @@
+           final answer = await fallback(error, current);
+           if (answer != null) return answer;
+         }
+-        final wait = _retryDelay(error, current, attempt);
++        final wait = _retryDelay(error, attempt);
+         if (wait != null && clock.elapsed + wait < budget) {
+           if (Lucia.logger.enabled(LogLevel.debug)) {
+             Lucia.logger.log(
+@@ -917,8 +914,8 @@
+ 
+   static const _safeMethods = {'GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'};
+ 
+-  Duration? _retryDelay(NetError error, NetRequest request, int attempt) {
+-    if (attempt >= retry.times || !retryWhen(error, request)) return null;
++  Duration? _retryDelay(NetError error, int attempt) {
++    if (attempt >= retry.times || !_retries(error)) return null;
+     if (error is NetHttpError) {
+       final after = int.tryParse(error.headers['retry-after'] ?? '');
+       if (after != null) return Duration(seconds: min(after, 60));
+@@ -926,6 +923,25 @@
+     return retry.delay * pow(2, attempt).toInt();
+   }
+ 
++  /// Whether `retry.when` (else [defaultRetryWhen]) accepts [error]. If
++  /// `when` throws, that error is logged and [error] is not retried.
++  bool _retries(NetError error) {
++    final when = retry.when;
++    if (when == null) return defaultRetryWhen(error);
++    try {
++      return when(error);
++    } catch (whenError, stackTrace) {
++      Lucia.logger.log(
++        LogLevel.error,
++        'retry.when threw for ${error.method} ${error.url.path}',
++        tag: tag,
++        error: whenError,
++        stackTrace: stackTrace,
++      );
++      return false;
++    }
++  }
++
+   Future<NetResponse?> _staleAnswer(NetError error, NetRequest request) async {
+     final cache = this.cache;
+     if (!staleWhenOffline ||
+--- a/packages/lucia_net/test/net_fixes_test.dart
++++ b/packages/lucia_net/test/net_fixes_test.dart
+@@ -72,7 +72,6 @@
+       times: 2,
+       delay: Duration(milliseconds: 1),
+     ),
+-    RetryWhen retryWhen = Net.defaultRetryWhen,
+     List<Interceptor> interceptors = const [],
+     Duration timeout = const Duration(seconds: 5),
+     Duration deadline = const Duration(seconds: 60),
+@@ -81,7 +80,6 @@
+     baseUrl: 'https://api.test',
+     transport: transport ?? fake,
+     retry: retry,
+-    retryWhen: retryWhen,
+     interceptors: interceptors,
+     timeout: timeout,
+     deadline: deadline,
+@@ -169,7 +167,7 @@
+       expect(fake.requests, hasLength(1));
+     });
+ 
+-    test('retryWhen can add 500 for idempotent methods', () async {
++    test('retry.when can add 500 for GET', () async {
+       var hits = 0;
+       fake.on(
+         'GET',
+@@ -179,17 +177,21 @@
+             : FakeResponse.json({'ok': true}),
+       );
+       final n = net(
+-        retryWhen: (error, request) =>
+-            Net.defaultRetryWhen(error, request) ||
+-            (error is NetHttpError &&
+-                error.status == 500 &&
+-                Net.isIdempotent(request)),
++        retry: RetryPolicy(
++          times: 2,
++          delay: const Duration(milliseconds: 1),
++          when: (error) =>
++              Net.defaultRetryWhen(error) ||
++              (error is NetHttpError &&
++                  error.status == 500 &&
++                  error.method == 'GET'),
++        ),
+       );
+       expect(await n.get<Object?>('/flaky'), {'ok': true});
+       expect(hits, 3);
+     });
+ 
+-    test('POST is not retried unless retryWhen opts in', () async {
++    test('POST is not retried unless retry.when opts in', () async {
+       fake.on('POST', '/pay', (_) => FakeResponse.text('x', status: 503));
+       await expectLater(
+         net().post<Object?>('/pay', json: {'a': 1}),
+@@ -199,7 +201,11 @@
+       fake.requests.clear();
+       await expectLater(
+         net(
+-          retryWhen: (e, r) => e is NetHttpError && e.status == 503,
++          retry: RetryPolicy(
++            times: 2,
++            delay: const Duration(milliseconds: 1),
++            when: (e) => e is NetHttpError && e.status == 503,
++          ),
+         ).post<Object?>('/pay', json: {'a': 1}),
+         throwsA(isA<NetHttpError>()),
+       );
+@@ -208,26 +214,87 @@
+     });
+ 
+     test('the default predicate', () {
+-      final get = NetRequest('GET', '/');
+-      final post = NetRequest('POST', '/');
+       final url = Uri.parse('https://api.test/');
+-      NetHttpError http(int status) =>
+-          NetHttpError('GET', url, status, '', const {});
++      NetHttpError http(int status, [String method = 'GET']) =>
++          NetHttpError(method, url, status, '', const {});
+       for (final status in [429, 502, 503, 504]) {
+-        expect(Net.defaultRetryWhen(http(status), get), isTrue);
+-        expect(Net.defaultRetryWhen(http(status), post), isFalse);
++        for (final method in ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']) {
++          expect(Net.defaultRetryWhen(http(status, method)), isTrue);
++        }
++        expect(Net.defaultRetryWhen(http(status, 'POST')), isFalse);
++        expect(Net.defaultRetryWhen(http(status, 'PATCH')), isFalse);
+       }
+       for (final status in [400, 401, 404, 500, 501]) {
+-        expect(Net.defaultRetryWhen(http(status), get), isFalse);
++        expect(Net.defaultRetryWhen(http(status)), isFalse);
+       }
+-      expect(Net.defaultRetryWhen(NetOffline('GET', url, 'x'), get), isTrue);
++      expect(Net.defaultRetryWhen(NetOffline('GET', url, 'x')), isTrue);
++      expect(Net.defaultRetryWhen(NetOffline('POST', url, 'x')), isFalse);
+       expect(
+         Net.defaultRetryWhen(
+           NetTimeout('GET', url, const Duration(seconds: 1)),
+-          get,
+         ),
+         isTrue,
+       );
++      expect(Net.defaultRetryWhen(NetCancelled('GET', url)), isFalse);
++      expect(Net.defaultRetryWhen(StateError('not a NetError')), isFalse);
++    });
++
++    test('a RetryPolicy without when keeps the default rule', () async {
++      fake.on('GET', '/busy', (_) => FakeResponse.text('x', status: 503));
++      fake.on('POST', '/busy', (_) => FakeResponse.text('x', status: 503));
++      final n = net(
++        retry: const RetryPolicy(times: 2, delay: Duration(milliseconds: 1)),
++      );
++      await expectLater(n.get<Object?>('/busy'), throwsA(isA<NetHttpError>()));
++      expect(fake.requests, hasLength(3));
++      fake.requests.clear();
++      await expectLater(
++        n.post<Object?>('/busy', json: {'a': 1}),
++        throwsA(isA<NetHttpError>()),
++      );
++      expect(fake.requests, hasLength(1));
++    });
++
++    test(
++      'retry.when sees the NetError and may refuse a default retry',
++      () async {
++        fake.on('GET', '/busy', (_) => FakeResponse.text('x', status: 503));
++        final seen = <Object>[];
++        await expectLater(
++          net(
++            retry: RetryPolicy(
++              times: 2,
++              delay: const Duration(milliseconds: 1),
++              when: (error) {
++                seen.add(error);
++                return false;
++              },
++            ),
++          ).get<Object?>('/busy'),
++          throwsA(isA<NetHttpError>()),
++        );
++        expect(fake.requests, hasLength(1));
++        expect(
++          seen.single,
++          isA<NetHttpError>().having((e) => e.status, 'status', 503),
++        );
++      },
++    );
++
++    test('a retry.when that throws: the call fails with its NetError, not '
++        'retried', () async {
++      fake.on('GET', '/busy', (_) => FakeResponse.text('x', status: 503));
++      await expectLater(
++        net(
++          retry: RetryPolicy(
++            times: 2,
++            delay: const Duration(milliseconds: 1),
++            when: (_) => throw StateError('bug in when'),
++          ),
++        ).get<Object?>('/busy'),
++        throwsA(isA<NetHttpError>()),
++      );
++      expect(fake.requests, hasLength(1));
+     });
+   });
+ 

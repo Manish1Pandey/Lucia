@@ -1,0 +1,54 @@
+{
+  "plain": {
+    "Lucia": {
+      "ns_per_update_median": 13,
+      "listener_calls": 200000
+    },
+    "Riverpod": {
+      "ns_per_update_median": 6269,
+      "listener_calls": 200000
+    },
+    "BLoC": {
+      "ns_per_update_median": 5307,
+      "listener_calls": 200000
+    },
+    "GetX": {
+      "ns_per_update_median": 44,
+      "listener_calls": 200000
+    },
+    "Provider": {
+      "ns_per_update_median": 22,
+      "listener_calls": 200000
+    },
+    "MobX": {
+      "ns_per_update_median": 727,
+      "listener_calls": 200000
+    },
+    "signals": {
+      "ns_per_update_median": 327,
+      "listener_calls": 200000
+    },
+    "Redux": {
+      "ns_per_update_median": 74,
+      "listener_calls": 200000
+    }
+  },
+  "derived": {
+    "Lucia": {
+      "ns_per_update_median": 34,
+      "listener_calls": 200000
+    },
+    "Riverpod": {
+      "ns_per_update_median": 15924,
+      "listener_calls": 0
+    },
+    "MobX": {
+      "ns_per_update_median": 697,
+      "listener_calls": 200000
+    },
+    "signals": {
+      "ns_per_update_median": 582,
+      "listener_calls": 200000
+    }
+  }
+}

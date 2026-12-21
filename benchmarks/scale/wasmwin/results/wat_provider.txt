@@ -1,0 +1,501 @@
+ (func $LuciaHolders.set (type $348) (param $0 (ref $Object)) (param $1 i64) (param $2 i64) (result (ref null $BoxedInt))
+  (local $3 (ref $WasmListBase))
+  (local $4 (ref $_StoreCore))
+  (if
+   (i64.ge_u
+    (local.get $1)
+    (struct.get $WasmListBase $_length
+     (local.tee $3
+      (call $LuciaHolders._cells
+       (ref.cast (ref $StackScope)
+        (local.get $0)
+       )
+      )
+     )
+    )
+   )
+   (then
+    (call $_throwIndexError)
+    (unreachable)
+   )
+  )
+  (call_indirect $0 (type $374)
+   (local.tee $4
+    (ref.cast (ref $_StoreCore)
+     (array.get $Array<Object?>
+      (struct.get $WasmListBase $_data
+       (local.get $3)
+      )
+      (i32.wrap_i64
+       (local.get $1)
+      )
+     )
+    )
+   )
+   (struct.new $BoxedInt
+    (i32.const 320)
+    (local.get $2)
+   )
+   (i32.add
+    (struct.get $_StoreCore $#classId
+     (local.get $4)
+    )
+    (i32.const 3044)
+   )
+  )
+  (ref.null none)
+ )
+ (func $_callListener (type $608) (param $0 (ref $#Closure-0-0))
+  (local $1 (ref $#Top))
+  (local $2 (ref $#Top))
+  (local $3 (ref $Object))
+  (local $4 (ref $Object))
+  (local $5 (ref exn))
+  (local $6 externref)
+  (local $scratch (tuple (ref $#Top) (ref $Object) (ref exn)))
+  (local $scratch_8 (ref $Object))
+  (local $scratch_9 (ref $#Top))
+  (local $scratch_10 (tuple externref (ref exn)))
+  (local $scratch_11 externref)
+  (local $scratch_12 (tuple (ref $#Top) (ref $Object)))
+  (block $block2
+   (call $Zone._handleUncaughtErrorZoned
+    (tuple.extract 2 0
+     (local.tee $scratch_12
+      (block $block3 (type $75) (result (ref $#Top) (ref $Object))
+       (tuple.make 2
+        (call $boxJsException
+         (local.tee $6
+          (block (result externref)
+           (local.set $scratch_11
+            (tuple.extract 2 0
+             (local.tee $scratch_10
+              (block $block1 (type $176) (result externref (ref exn))
+               (br $block3
+                (tuple.make 2
+                 (local.tee $1
+                  (block (result (ref $#Top))
+                   (local.set $scratch_9
+                    (tuple.extract 3 0
+                     (local.tee $scratch
+                      (block $block (type $150) (result (ref $#Top) (ref $Object) (ref exn))
+                       (try_table (catch_ref $tag$0 $block) (catch_ref $eimport$0 $block1)
+                        (drop
+                         (call_ref $14
+                          (struct.get $#Closure-0-0 $context
+                           (local.get $0)
+                          )
+                          (struct.get $#Vtable-0-0 $closureCallEntry-0-0
+                           (struct.get $#Closure-0-0 $vtable
+                            (local.get $0)
+                           )
+                          )
+                         )
+                        )
+                        (br $block2)
+                       )
+                       (unreachable)
+                      )
+                     )
+                    )
+                   )
+                   (local.set $3
+                    (block (result (ref $Object))
+                     (local.set $scratch_8
+                      (tuple.extract 3 1
+                       (local.get $scratch)
+                      )
+                     )
+                     (local.set $5
+                      (tuple.extract 3 2
+                       (local.get $scratch)
+                      )
+                     )
+                     (local.get $scratch_8)
+                    )
+                   )
+                   (local.get $scratch_9)
+                  )
+                 )
+                 (local.get $3)
+                )
+               )
+              )
+             )
+            )
+           )
+           (drop
+            (tuple.extract 2 1
+             (local.get $scratch_10)
+            )
+           )
+           (local.get $scratch_11)
+          )
+         )
+        )
+        (call $jsExceptionStackTrace
+         (local.get $6)
+        )
+       )
+      )
+     )
+    )
+    (tuple.extract 2 1
+     (local.get $scratch_12)
+    )
+   )
+  )
+ )
+ (func $_IntCell.set (type $374) (param $0 (ref $_StoreCore)) (param $1 (ref null $#Top))
+  (local $2 (ref $_IntCell))
+  (local $3 (ref $_Random))
+  (local $4 i64)
+  (local.set $4
+   (struct.get $BoxedInt $value
+    (ref.cast (ref $BoxedInt)
+     (local.get $1)
+    )
+   )
+  )
+  (if
+   (i32.eqz
+    (i64.eqz
+     (i64.and
+      (struct.get $_IntCell $_bits
+       (local.tee $2
+        (ref.cast (ref $_IntCell)
+         (local.get $0)
+        )
+       )
+      )
+      (i64.const 15)
+     )
+    )
+   )
+   (then
+    (call $_IntCell._sync
+     (local.get $2)
+    )
+    (call $_StoreCore._setSlow
+     (local.get $2)
+     (struct.new $BoxedInt
+      (i32.const 320)
+      (local.get $4)
+     )
+    )
+    (return)
+   )
+  )
+  (if
+   (i64.eq
+    (if (result i64)
+     (struct.get $_IntCell $_dirty
+      (local.get $2)
+     )
+     (then
+      (struct.get $_IntCell $_iv
+       (local.get $2)
+      )
+     )
+     (else
+      (struct.get $BoxedInt $value
+       (ref.cast (ref $BoxedInt)
+        (struct.get $_IntCell $_value
+         (local.get $2)
+        )
+       )
+      )
+     )
+    )
+    (local.get $4)
+   )
+   (then
+    (return)
+   )
+  )
+  (struct.set $_IntCell $_iv
+   (local.get $2)
+   (local.get $4)
+  )
+  (struct.set $_IntCell $_dirty
+   (local.get $2)
+   (i32.const 1)
+  )
+  (struct.set $_IntCell $_bits
+   (local.get $2)
+   (i64.add
+    (struct.get $_IntCell $_bits
+     (local.get $2)
+    )
+    (i64.const 16)
+   )
+  )
+  (struct.set $_Random $_state
+   (local.tee $3
+    (call $"_changeClock implicit getter")
+   )
+   (i64.add
+    (struct.get $_Random $_state
+     (local.get $3)
+    )
+    (i64.const 1)
+   )
+  )
+  (call $_Base._notifyUnbatched
+   (local.get $2)
+  )
+ )
+ (func $ProviderHolders.set (type $348) (param $0 (ref $Object)) (param $1 i64) (param $2 i64) (result (ref null $BoxedInt))
+  (local $3 (ref $_HashMap))
+  (local $4 (ref $WasmListBase))
+  (local $5 (ref null $#Closure-0-0))
+  (local $6 (ref $#Closure-0-0))
+  (local $7 (ref $#Top))
+  (local $8 (ref $#Top))
+  (local $9 (ref $#Top))
+  (local $10 (ref $Object))
+  (local $11 (ref $Object))
+  (local $12 (ref exn))
+  (local $13 externref)
+  (local $14 i64)
+  (local $scratch (tuple (ref $#Top) (ref $Object) (ref exn)))
+  (local $scratch_16 (ref $Object))
+  (local $scratch_17 (ref $#Top))
+  (local $scratch_18 (tuple externref (ref exn)))
+  (local $scratch_19 externref)
+  (local $scratch_20 (tuple (ref $#Top) (ref $Object)))
+  (local $scratch_21 (ref $#Top))
+  (local $scratch_22 (ref $Object))
+  (if
+   (i64.ge_u
+    (local.get $1)
+    (struct.get $WasmListBase $_length
+     (local.tee $4
+      (call $LuciaHolders._cells
+       (ref.cast (ref $StackScope)
+        (local.get $0)
+       )
+      )
+     )
+    )
+   )
+   (then
+    (call $_throwIndexError)
+    (unreachable)
+   )
+  )
+  (if
+   (i32.eqz
+    (i64.eqz
+     (struct.get $_HashMap $_elementCount
+      (local.tee $3
+       (ref.cast (ref $_HashMap)
+        (array.get $Array<Object?>
+         (struct.get $WasmListBase $_data
+          (local.get $4)
+         )
+         (i32.wrap_i64
+          (local.get $1)
+         )
+        )
+       )
+      )
+     )
+    )
+   )
+   (then
+    (struct.set $_HashMap $_modificationCount
+     (local.get $3)
+     (i64.add
+      (struct.get $_HashMap $_modificationCount
+       (local.get $3)
+      )
+      (i64.const 1)
+     )
+    )
+    (local.set $1
+     (struct.get $_HashMap $_elementCount
+      (local.get $3)
+     )
+    )
+    (loop $label
+     (if
+      (i64.gt_s
+       (local.get $1)
+       (local.get $14)
+      )
+      (then
+       (block $block2
+        (call $Error.throwWithStackTrace
+         (local.tee $8
+          (block (result (ref $#Top))
+           (local.set $scratch_21
+            (tuple.extract 2 0
+             (local.tee $scratch_20
+              (block $block3 (type $75) (result (ref $#Top) (ref $Object))
+               (tuple.make 2
+                (call $boxJsException
+                 (local.tee $13
+                  (block (result externref)
+                   (local.set $scratch_19
+                    (tuple.extract 2 0
+                     (local.tee $scratch_18
+                      (block $block1 (type $176) (result externref (ref exn))
+                       (br $block3
+                        (tuple.make 2
+                         (local.tee $7
+                          (block (result (ref $#Top))
+                           (local.set $scratch_17
+                            (tuple.extract 3 0
+                             (local.tee $scratch
+                              (block $block (type $150) (result (ref $#Top) (ref $Object) (ref exn))
+                               (try_table (catch_ref $tag$0 $block) (catch_ref $eimport$0 $block1)
+                                (if
+                                 (i64.ge_u
+                                  (local.get $14)
+                                  (struct.get $WasmListBase $_length
+                                   (local.tee $4
+                                    (struct.get $_HashMap $_buckets
+                                     (local.get $3)
+                                    )
+                                   )
+                                  )
+                                 )
+                                 (then
+                                  (call $_throwIndexError)
+                                  (unreachable)
+                                 )
+                                )
+                                (if
+                                 (i32.eqz
+                                  (ref.is_null
+                                   (local.tee $5
+                                    (ref.cast (ref null $#Closure-0-0)
+                                     (array.get $Array<Object?>
+                                      (struct.get $WasmListBase $_data
+                                       (local.get $4)
+                                      )
+                                      (i32.wrap_i64
+                                       (local.get $14)
+                                      )
+                                     )
+                                    )
+                                   )
+                                  )
+                                 )
+                                 (then
+                                  (drop
+                                   (call_ref $14
+                                    (struct.get $#Closure-0-0 $context
+                                     (local.tee $6
+                                      (ref.as_non_null
+                                       (local.get $5)
+                                      )
+                                     )
+                                    )
+                                    (struct.get $#Vtable-0-0 $closureCallEntry-0-0
+                                     (struct.get $#Closure-0-0 $vtable
+                                      (local.get $6)
+                                     )
+                                    )
+                                   )
+                                  )
+                                 )
+                                )
+                                (br $block2)
+                               )
+                               (unreachable)
+                              )
+                             )
+                            )
+                           )
+                           (local.set $10
+                            (block (result (ref $Object))
+                             (local.set $scratch_16
+                              (tuple.extract 3 1
+                               (local.get $scratch)
+                              )
+                             )
+                             (local.set $12
+                              (tuple.extract 3 2
+                               (local.get $scratch)
+                              )
+                             )
+                             (local.get $scratch_16)
+                            )
+                           )
+                           (local.get $scratch_17)
+                          )
+                         )
+                         (local.get $10)
+                        )
+                       )
+                      )
+                     )
+                    )
+                   )
+                   (drop
+                    (tuple.extract 2 1
+                     (local.get $scratch_18)
+                    )
+                   )
+                   (local.get $scratch_19)
+                  )
+                 )
+                )
+                (call $jsExceptionStackTrace
+                 (local.get $13)
+                )
+               )
+              )
+             )
+            )
+           )
+           (local.set $11
+            (tuple.extract 2 1
+             (local.get $scratch_20)
+            )
+           )
+           (local.get $scratch_21)
+          )
+         )
+         (block (result (ref $Object))
+          (local.set $scratch_22
+           (local.get $11)
+          )
+          (drop
+           (block $block4 (result (ref $"dummy struct"))
+            (br_on_non_null $block4
+             (global.get $Listenable.onError)
+            )
+            (call $"Listenable.onError field initializer")
+           )
+          )
+          (local.get $scratch_22)
+         )
+        )
+        (unreachable)
+       )
+       (local.set $14
+        (i64.add
+         (local.get $14)
+         (i64.const 1)
+        )
+       )
+       (br $label)
+      )
+     )
+    )
+    (struct.set $_HashMap $_modificationCount
+     (local.get $3)
+     (i64.sub
+      (struct.get $_HashMap $_modificationCount
+       (local.get $3)
+      )
+      (i64.const 1)
+     )
+    )
+   )
+  )
+  (ref.null none)
+ )

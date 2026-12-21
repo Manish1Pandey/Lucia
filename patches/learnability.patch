@@ -1,0 +1,290 @@
+diff -ruN a/packages/lucia/lib/src/core/async.dart b/packages/lucia/lib/src/core/async.dart
+--- a/packages/lucia/lib/src/core/async.dart	2026-12-19 06:32:44.826609561 +0530
++++ b/packages/lucia/lib/src/core/async.dart	2026-12-19 06:32:44.832586579 +0530
+@@ -169,6 +169,7 @@
+     if (_disposed) return;
+     final token = ++_loadToken;
+     final name = _nameNow();
++    final trace = _traceNow();
+     bool stale() {
+       final run = Zone.current[_runKey];
+       return _disposed || token != _loadToken || (run is _Run && run.cancelled);
+@@ -184,13 +185,13 @@
+         if (stale()) return;
+         if (retry != null &&
+             attempt < retry.times &&
+-            _retries(retry, error, stackTrace, name)) {
++            _retries(retry, error, stackTrace, _nameFrom(name, trace))) {
+           await Future<void>.delayed(retry.delay * (1 << attempt));
+           if (stale()) return;
+           continue;
+         }
+         _set(AsyncError<T>(error, stackTrace, previousData: peek.data), name);
+-        _reportError(error, stackTrace, name);
++        _reportError(error, stackTrace, _nameFrom(name, trace));
+         return;
+       }
+     }
+diff -ruN a/packages/lucia/lib/src/core/extras.dart b/packages/lucia/lib/src/core/extras.dart
+--- a/packages/lucia/lib/src/core/extras.dart	2026-12-19 06:32:44.850322509 +0530
++++ b/packages/lucia/lib/src/core/extras.dart	2026-12-19 06:32:44.855876324 +0530
+@@ -70,6 +70,7 @@
+   /// not rethrown.
+   Future<void> run(FutureOr<T> Function() action) {
+     final name = _nameNow();
++    final trace = _traceNow();
+     return droppable(run, () async {
+       _set(AsyncLoading<T>(), name);
+       final event = this.event;
+@@ -85,7 +86,7 @@
+         if (event != null) {
+           Lucia.track('${event}_failed', {'error': '${error.runtimeType}'});
+         }
+-        _reportError(error, stackTrace, name);
++        _reportError(error, stackTrace, _nameFrom(name, trace));
+       }
+     });
+   }
+diff -ruN a/packages/lucia/lib/src/core/naming.dart b/packages/lucia/lib/src/core/naming.dart
+--- a/packages/lucia/lib/src/core/naming.dart	2026-12-19 06:32:44.872938845 +0530
++++ b/packages/lucia/lib/src/core/naming.dart	2026-12-19 06:32:44.878167038 +0530
+@@ -99,7 +99,7 @@
+ 
+ /// This function's own frame, or that of one of its two callers: dart2wasm
+ /// in Safari drops the top frames of a trace, this function's among them.
+-final RegExp _selfFrame = RegExp(r'\b(?:_callerName|_methodName|_nameNow)\b');
++final RegExp _selfFrame = RegExp(r'\b(?:_callerName|_methodName|_nameNow|_traceNow)\b');
+ 
+ /// Lucia's own classes, mixins, extensions and top-level functions in this
+ /// library: web builds have no `package:` URI on most frames, so Lucia's
+@@ -148,6 +148,7 @@
+ const Set<String> _storeMembers = {
+   '_addObserver', '_checkAction', '_ensureFresh', '_execute', //
+   '_inCancelledRun', '_markReady', '_methodName', '_nameNow', '_notify', //
++  '_traceNow', '_nameFrom', //
+   '_notifyNow', '_notifyUnbatched', '_onChanged', '_onFirstListener', //
+   '_onNoListeners', '_prepare', '_read', '_removeObserver', //
+   '_replaceForTest', '_report', '_reportError', '_restart', '_select', //
+@@ -363,7 +364,10 @@
+ /// A VM frame: [member] such as `CounterStore.increment.<anonymous
+ /// closure>`, at [location] (a `package:` or `dart:` URI).
+ String? _vmMethod(String member, String location) {
+-  if (location.startsWith('package:lucia/') || location.startsWith('dart:')) {
++  if (location.startsWith('package:lucia/') ||
++      location.startsWith('dart:') ||
++      // Zone machinery of `Chain.capture` (as in `flutter test`).
++      location.startsWith('package:stack_trace/')) {
+     return _skip;
+   }
+   return _methodOf(member);
+diff -ruN a/packages/lucia/lib/src/core/store.dart b/packages/lucia/lib/src/core/store.dart
+--- a/packages/lucia/lib/src/core/store.dart	2026-12-19 06:32:44.800379556 +0530
++++ b/packages/lucia/lib/src/core/store.dart	2026-12-19 06:32:44.807239439 +0530
+@@ -13,8 +13,11 @@
+ /// One execution of a task body. Once cancelled, it can no longer change
+ /// any store (FR-06, FR-07).
+ final class _Run {
+-  _Run(this.name);
++  _Run(this.name, [this.trace]);
+   final String? name;
++
++  /// The call's stack when [name] was not read at call time (`_traceNow`).
++  final StackTrace? trace;
+   bool cancelled = false;
+   List<void Function()>? _onCancel;
+ 
+@@ -231,7 +234,7 @@
+     final task = _tasks.putIfAbsent(key, _TaskState.new);
+     final running = task.inFlight;
+     if (running != null) return running;
+-    final (_, future) = _start(body, _nameNow());
++    final (_, future) = _start(body, _nameNow(), _traceNow());
+     task.inFlight = future;
+     unawaited(
+       _settled(future).whenComplete(() {
+@@ -248,7 +251,7 @@
+   Future<void> restartable(Function key, FutureOr<void> Function() body) {
+     if (_disposed) return Future<void>.value();
+     final task = _tasks.putIfAbsent(key, _TaskState.new);
+-    return _restart(task, body, _nameNow());
++    return _restart(task, body, _nameNow(), _traceNow());
+   }
+ 
+   /// Runs calls with the same [key] one after another, in call order. A
+@@ -258,9 +261,10 @@
+     if (_disposed) return Future<void>.value();
+     final task = _tasks.putIfAbsent(key, _TaskState.new);
+     final name = _nameNow();
++    final trace = _traceNow();
+     final future = task.tail.then<void>((_) {
+       if (_disposed) return null;
+-      return _start(body, name).$2;
++      return _start(body, name, trace).$2;
+     });
+     task.tail = _settled(future);
+     return future;
+@@ -286,10 +290,11 @@
+     final waiter = Completer<void>();
+     task.waiting = waiter;
+     final name = _nameNow();
++    final trace = _traceNow();
+     task.timer = Timer(duration, () {
+       task.timer = null;
+       task.waiting = null;
+-      waiter.complete(_disposed ? null : _restart(task, body, name));
++      waiter.complete(_disposed ? null : _restart(task, body, name, trace));
+     });
+     return waiter.future;
+   }
+@@ -306,7 +311,7 @@
+     final task = _tasks.putIfAbsent(key, _TaskState.new);
+     if (task.timer != null) return Future<void>.value();
+     task.timer = Timer(duration, () => task.timer = null);
+-    return _start(body, _nameNow()).$2;
++    return _start(body, _nameNow(), _traceNow()).$2;
+   }
+ 
+   /// Disposes the store: pending work, timers and effects stop, and later
+@@ -554,19 +559,40 @@
+       ? null
+       : _callerName(this);
+ 
++  /// When changes are not reported, [_nameNow] reads no name. An error the
++  /// call reports later (after an `await`, where the stack no longer shows
++  /// the caller) must still be named, so the call's stack is kept: taking
++  /// it costs about a microsecond, reading it happens only for an error.
++  @pragma('vm:never-inline')
++  @pragma('dart2js:noInline')
++  @pragma('wasm:never-inline')
++  StackTrace? _traceNow() =>
++      (_reporting || _crumbing) || !Lucia.captureMethodNames
++      ? null
++      : StackTrace.current;
++
++  /// [name], or the method read from [trace] (from [_traceNow]).
++  String? _nameFrom(String? name, StackTrace? trace) =>
++      name ?? (trace == null ? null : _callerNameIn(trace.toString(), this));
++
+   Future<void> _restart(
+     _TaskState task,
+     FutureOr<void> Function() body,
+-    String? name,
+-  ) {
++    String? name, [
++    StackTrace? trace,
++  ]) {
+     task.current?.cancel();
+-    final (run, future) = _start(body, name);
++    final (run, future) = _start(body, name, trace);
+     task.current = run;
+     return future;
+   }
+ 
+-  (_Run, Future<void>) _start(FutureOr<void> Function() body, String? name) {
+-    final run = _Run(name);
++  (_Run, Future<void>) _start(
++    FutureOr<void> Function() body,
++    String? name, [
++    StackTrace? trace,
++  ]) {
++    final run = _Run(name, trace);
+     _more.runs.add(run);
+     return (run, _execute(run, body));
+   }
+@@ -576,7 +602,7 @@
+       await runZoned(() => Future<void>.sync(body), zoneValues: {_runKey: run});
+     } catch (error, stackTrace) {
+       if (run.cancelled || _disposed) return;
+-      _reportError(error, stackTrace, run.name);
++      _reportError(error, stackTrace, _nameFrom(run.name, run.trace));
+       rethrow;
+     } finally {
+       _extras?.runs.remove(run);
+diff -ruN a/packages/lucia/test/v10_error_names_test.dart b/packages/lucia/test/v10_error_names_test.dart
+--- a/packages/lucia/test/v10_error_names_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ b/packages/lucia/test/v10_error_names_test.dart	2026-12-19 06:32:44.897888197 +0530
+@@ -0,0 +1,84 @@
++// FR-03 for errors: with changes not reported (the default under
++// `flutter test`, and any level above trace without an observer), an error
++// that a Mutation, a load or a task reports after an `await` is still named
++// after the store method that started it, never after a frame of the zone
++// machinery (`StackZoneSpecification._registerCallback`) or `<unknown>`.
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
++// ignore: implementation_imports
++import 'package:lucia/src/core.dart' show debugCallerName;
++
++class Checkout extends Store<int> {
++  Checkout() : super(0);
++
++  final payment = Mutation<void>();
++
++  Future<void> pay() => payment.run(() async {
++    await Future<void>.delayed(Duration.zero);
++    throw StateError('declined');
++  });
++
++  Future<void> refresh() => restartable(refresh, () async {
++    await Future<void>.delayed(Duration.zero);
++    throw StateError('offline');
++  });
++
++  Future<void> search(String q) =>
++      debounced(search, const Duration(milliseconds: 1), () async {
++        await Future<void>.delayed(Duration.zero);
++        throw StateError('no $q');
++      });
++}
++
++class Quote extends AsyncStore<String> {
++  Future<void> fetch() => load(() async {
++    await Future<void>.delayed(Duration.zero);
++    throw StateError('down');
++  });
++}
++
++void main() {
++  late MemorySink sink;
++
++  setUp(() {
++    sink = MemorySink();
++    // Debug level, no observer, no transition log: changes not reported.
++    Lucia.logger = Logger(level: LogLevel.debug, sinks: [sink]);
++  });
++  tearDown(Lucia.resetServices);
++
++  List<String> errors() => [
++    for (final r in sink.records)
++      if (r.level == LogLevel.error) '${r.tag} ${r.message}',
++  ];
++
++  test('Mutation.run error after an await names the method', () async {
++    await Checkout().pay();
++    expect(errors(), ['Mutation<void> pay failed']);
++  });
++
++  test('AsyncStore.load error after an await names the method', () async {
++    await Quote().fetch();
++    expect(errors(), ['Quote fetch failed']);
++  });
++
++  test('task error after an await names the method', () async {
++    await expectLater(Checkout().refresh(), throwsStateError);
++    expect(errors(), ['Checkout refresh failed']);
++  });
++
++  test('debounced error names the method that was called', () async {
++    await expectLater(Checkout().search('tea'), throwsStateError);
++    expect(errors(), ['Checkout search failed']);
++  });
++
++  test('stack_trace zone frames on the VM are skipped', () {
++    const trace = '''
++#0      _callerName (package:lucia/src/core/naming.dart:237:5)
++#1      _StoreCore._execute (package:lucia/src/core/store.dart:576:7)
++#2      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
++#3      _rootRun (dart:async/zone.dart:1525:13)
++''';
++    expect(debugCallerName(trace), isNull);
++  });
++}

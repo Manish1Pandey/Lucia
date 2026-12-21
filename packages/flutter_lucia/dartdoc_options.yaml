@@ -1,0 +1,5 @@
+# The testing library re-exports package:flutter_test, so its matchers
+# have more than one home; that is intended.
+dartdoc:
+  ignore:
+    - ambiguous-reexport

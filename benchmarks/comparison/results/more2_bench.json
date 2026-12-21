@@ -1,0 +1,48 @@
+{
+  "plain": {
+    "Lucia": {
+      "ns_per_update_median": 7,
+      "listener_calls": 200000,
+      "updates": 200000
+    },
+    "async_redux": {
+      "ns_per_update_median": 398,
+      "listener_calls": 200000,
+      "updates": 200000
+    },
+    "states_rebuilder": {
+      "ns_per_update_median": 2023,
+      "listener_calls": 200000,
+      "updates": 200000
+    }
+  },
+  "derived": {
+    "Lucia": {
+      "ns_per_update_median": 25,
+      "listener_calls": 200000,
+      "updates": 200000
+    },
+    "states_rebuilder": {
+      "ns_per_update_median": 2234,
+      "listener_calls": 200000,
+      "updates": 200000
+    }
+  },
+  "collection": {
+    "Lucia": {
+      "ns_per_update_median": 13,
+      "listener_calls": 10000,
+      "updates": 10000
+    },
+    "async_redux": {
+      "ns_per_update_median": 1722,
+      "listener_calls": 10000,
+      "updates": 10000
+    },
+    "states_rebuilder": {
+      "ns_per_update_median": 2020,
+      "listener_calls": 10000,
+      "updates": 10000
+    }
+  }
+}

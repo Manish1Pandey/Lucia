@@ -1,0 +1,50 @@
+{
+  "lucia_net": {
+    "runs_mb": [
+      278.0,
+      130.3,
+      106.3
+    ],
+    "median_mb": 130.3
+  },
+  "http": {
+    "runs_mb": [
+      37.5,
+      54.9,
+      61.2
+    ],
+    "median_mb": 54.9
+  },
+  "dio": {
+    "runs_mb": [
+      50.4,
+      42.9,
+      39.4
+    ],
+    "median_mb": 42.9
+  },
+  "chopper": {
+    "runs_mb": [
+      53.6,
+      47.6,
+      49.0
+    ],
+    "median_mb": 49.0
+  },
+  "retrofit": {
+    "runs_mb": [
+      43.8,
+      38.9,
+      46.8
+    ],
+    "median_mb": 43.8
+  },
+  "GetConnect": {
+    "runs_mb": [
+      48.0,
+      40.0,
+      44.5
+    ],
+    "median_mb": 44.5
+  }
+}

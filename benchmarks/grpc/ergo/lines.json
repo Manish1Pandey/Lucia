@@ -1,0 +1,5 @@
+{
+  "lucia_grpc + flutter_lucia": 40,
+  "package:grpc + Riverpod": 44,
+  "package:grpc + BLoC": 62
+}

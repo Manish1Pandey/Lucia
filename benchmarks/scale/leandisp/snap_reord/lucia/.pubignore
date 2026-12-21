@@ -1,0 +1,8 @@
+# Files left out of the pub.dev archive.
+/build/
+.dart_tool/
+pubspec_overrides.yaml
+# Debug symbols of the prebuilt DevTools extension; not needed to run it.
+extension/devtools/build/**/*.symbols
+# Scratch folders tests create.
+/test/_*/

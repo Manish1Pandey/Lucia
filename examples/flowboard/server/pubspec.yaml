@@ -1,0 +1,19 @@
+name: flowboard_server
+description: Flowboard's API server (dart:io HttpServer + SQLite).
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  crypto: ^3.0.8
+  sqlite3: ^3.9.3
+
+dev_dependencies:
+  test: ^1.25.0
+
+hooks:
+  user_defines:
+    sqlite3:
+      # The SQLite that ships with the OS; nothing is downloaded.
+      source: system

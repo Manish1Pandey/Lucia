@@ -1,0 +1,25 @@
+name: fresh_repro
+description: Repro tests from the fresh review.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia:
+    path: ../../packages/lucia
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+dependency_overrides:
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia:
+    path: ../../packages/lucia

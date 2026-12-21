@@ -1,0 +1,35 @@
+{
+  "lucia_net": {
+    "seq_rps": 2398.029778733792,
+    "par_rps": 2998.078231853382,
+    "download_ms": 2.528
+  },
+  "http": {
+    "seq_rps": 2210.5407424764244,
+    "par_rps": 2551.4499890287652,
+    "download_ms": 6.407
+  },
+  "dio": {
+    "seq_rps": 1601.6657323616562,
+    "par_rps": 1929.183530946033,
+    "download_ms": 2.906
+  },
+  "chopper": {
+    "seq_rps": 1248.35217512883,
+    "par_rps": 1277.8997462091104,
+    "download_ms": 2.29
+  },
+  "retrofit": {
+    "seq_rps": 1027.0240847418113,
+    "par_rps": 1494.212169162748,
+    "download_ms": 3.294
+  },
+  "GetConnect": {
+    "seq_rps": 1675.7464193488386,
+    "par_rps": 1841.1764380968864,
+    "download_ms": 2.406
+  },
+  "lucia_net (stream download)": {
+    "download_ms": 2.304
+  }
+}

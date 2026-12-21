@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package interop;
+
+// The messages and service the interop tests drive (lucia_grpc client
+// against the official package:grpc server).
+message Echo {
+  string text = 1;
+  bytes body = 2;
+  int32 count = 3;   // server streaming: how many replies
+  int32 status = 4;  // Fail: the status to answer with
+  int32 sleep_ms = 5;
+}
+
+message ErrorInfo {
+  string reason = 1;
+  string domain = 2;
+}
+
+service Interop {
+  rpc Unary(Echo) returns (Echo);
+  rpc ServerStream(Echo) returns (stream Echo);
+  rpc ClientStream(stream Echo) returns (Echo);
+  rpc Bidi(stream Echo) returns (stream Echo);
+  // Echoes request metadata back as headers and trailers.
+  rpc Metadata(Echo) returns (Echo);
+  // Fails with `status`, message `text`, and an ErrorInfo detail.
+  rpc Fail(Echo) returns (Echo);
+  // Answers after sleep_ms; records whether it saw the cancel.
+  rpc Sleep(Echo) returns (Echo);
+  // Did the last Sleep see the client go away?
+  rpc LastSleepCancelled(Echo) returns (Echo);
+}

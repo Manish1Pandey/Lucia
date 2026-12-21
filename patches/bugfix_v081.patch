@@ -1,0 +1,1277 @@
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/flutter_lucia/lib/src/scope.dart lucia_bugfix/packages/flutter_lucia/lib/src/scope.dart
+--- lucia_bugfix_base/packages/flutter_lucia/lib/src/scope.dart	2026-12-19 02:36:09.000000000 +0530
++++ lucia_bugfix/packages/flutter_lucia/lib/src/scope.dart	2026-12-19 02:39:36.127029400 +0530
+@@ -489,8 +489,12 @@
+   final _ScopeState? _state;
+   final ScopeLink? _link;
+ 
++  /// The scope, or null for a [Scope.linked] whose Scope is gone (or not
++  /// built yet): treated as no scope at all.
++  _ScopeState? get liveState => _state ?? _link?._state;
++
+   _ScopeState get state {
+-    final state = _state ?? _link!._state;
++    final state = liveState;
+     if (state == null) {
+       throw FlutterError(
+         'Lucia: the Scope this widget is linked to is not alive (yet).',
+@@ -541,7 +545,8 @@
+   T of(BuildContext context) {
+     final marker = context
+         .getElementForInheritedWidgetOfExactType<_ScopeMarker>();
+-    final scoped = (marker?.widget as _ScopeMarker?)?.state._findRef(this);
++    // A dead link counts as no scope: fall back to the app-wide instance.
++    final scoped = (marker?.widget as _ScopeMarker?)?.liveState?._findRef(this);
+     return scoped as T? ?? instance;
+   }
+ 
+@@ -565,6 +570,6 @@
+   /// Disposes and forgets the [T] created for [key] (FR-22).
+   void evict<T extends Object>(Object? key) {
+     final marker = getElementForInheritedWidgetOfExactType<_ScopeMarker>();
+-    (marker?.widget as _ScopeMarker?)?.state.evict<T>(key);
++    (marker?.widget as _ScopeMarker?)?.liveState?.evict<T>(key);
+   }
+ }
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/flutter_lucia/test/v08_adversarial_widget_test.dart lucia_bugfix/packages/flutter_lucia/test/v08_adversarial_widget_test.dart
+--- lucia_bugfix_base/packages/flutter_lucia/test/v08_adversarial_widget_test.dart	2026-12-19 01:51:36.000000000 +0530
++++ lucia_bugfix/packages/flutter_lucia/test/v08_adversarial_widget_test.dart	2026-12-19 02:39:36.130599434 +0530
+@@ -1,7 +1,6 @@
+ // v0.8 adversarial widget tests: StoreRef families / auto-dispose with
+ // Scope (FR-74), collections and AsyncCell in Watch (FR-73, FR-77), strict
+-// actions from widgets (FR-75). Tests that expose a real bug are kept with
+-// `skip: 'BUG: ...'`.
++// actions from widgets (FR-75).
+ import 'dart:async';
+ 
+ import 'package:flutter/widgets.dart';
+@@ -247,36 +246,21 @@
+         expect(error, isNull);
+         expect(seen, same(counter.instance));
+       },
+-      skip: _bug(
+-        'BUG (minor): StoreRefOf.of (scope.dart:366) calls '
+-        '_ScopeMarker.state, which throws "not alive" for a linked marker '
+-        'whose Scope is gone, instead of falling back to the app-wide '
+-        'instance as documented',
+-      ),
+     );
+ 
+-    testWidgets(
+-      'a Scope given `() => ref.instance` does not leave a disposed '
+-      'app-wide store behind',
+-      (tester) async {
+-        await tester.pumpWidget(
+-          _app(
+-            Scope(
+-              create: [() => counter.instance],
+-              child: _reader((c) => c.of<Counter>()),
+-            ),
++    testWidgets('a Scope given `() => ref.instance` does not leave a disposed '
++        'app-wide store behind', (tester) async {
++      await tester.pumpWidget(
++        _app(
++          Scope(
++            create: [() => counter.instance],
++            child: _reader((c) => c.of<Counter>()),
+           ),
+-        );
+-        await tester.pumpWidget(_app(const SizedBox()));
+-        expect(counter.read().isDisposed, isFalse);
+-      },
+-      skip: _bug(
+-        'BUG: StoreRef.instance returns a cached instance even after it '
+-        'was disposed (store_ref.dart:71-74); here the Scope disposes the '
+-        'shared app-wide store on unmount and every later read gets the '
+-        'dead store',
+-      ),
+-    );
++        ),
++      );
++      await tester.pumpWidget(_app(const SizedBox()));
++      expect(counter.read().isDisposed, isFalse);
++    });
+   });
+ 
+   group('autoDispose with widgets', () {
+@@ -518,6 +502,3 @@
+     });
+   });
+ }
+-
+-/// testWidgets takes `skip` as a bool: this keeps the bug note next to it.
+-bool _bug(String why) => true;
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/lucia/lib/src/core/async.dart lucia_bugfix/packages/lucia/lib/src/core/async.dart
+--- lucia_bugfix_base/packages/lucia/lib/src/core/async.dart	2026-12-19 01:14:14.000000000 +0530
++++ lucia_bugfix/packages/lucia/lib/src/core/async.dart	2026-12-19 02:39:36.133201137 +0530
+@@ -213,8 +213,16 @@
+ 
+   /// Sets loading, runs [fetch], then sets data or error; only the newest
+   /// call's result is applied. Public, unlike [AsyncStore.load].
++  ///
++  /// A direct call is newer than a [loadDebounced] call still waiting for
++  /// its quiet time, so that one is dropped (its future completes).
+   @override
+   Future<void> load(FutureOr<T> Function() fetch, {RetryPolicy? retry}) {
++    _extras?.tasks[loadDebounced]?.stop();
++    return _load(fetch, retry);
++  }
++
++  Future<void> _load(FutureOr<T> Function() fetch, RetryPolicy? retry) {
+     _lastFetch = fetch;
+     _lastRetry = retry;
+     return super.load(fetch, retry: retry);
+@@ -227,7 +235,7 @@
+     Duration wait,
+     FutureOr<T> Function() fetch, {
+     RetryPolicy? retry,
+-  }) => debounced(loadDebounced, wait, () => load(fetch, retry: retry));
++  }) => debounced(loadDebounced, wait, () => _load(fetch, retry));
+ 
+   /// Runs the last fetch again (a Retry button). Does nothing before the
+   /// first load.
+@@ -237,9 +245,13 @@
+     return load(fetch, retry: _lastRetry);
+   }
+ 
+-  /// Replaces the state. Public, unlike [Store.set].
++  /// Replaces the state. Public, unlike [Store.set]. A load still running
++  /// is older than this call, so its result is dropped.
+   @override
+-  void set(Async<T> value) => super.set(value);
++  void set(Async<T> value) {
++    super.set(value); // may throw under ActionRule.required: no change
++    _loadToken++;
++  }
+ }
+ 
+ /// How `AsyncStore.load` retries a failed fetch (FR-24): up to [times]
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/lucia/lib/src/core/collections.dart lucia_bugfix/packages/lucia/lib/src/core/collections.dart
+--- lucia_bugfix_base/packages/lucia/lib/src/core/collections.dart	2026-12-19 01:53:13.000000000 +0530
++++ lucia_bugfix/packages/lucia/lib/src/core/collections.dart	2026-12-19 02:39:36.135825589 +0530
+@@ -1,5 +1,34 @@
+ part of '../core.dart';
+ 
++/// The read-only live view a collection cell returns from `state`: the same
++/// object before and after a change, so [Derived] compares the owning
++/// cell's version instead.
++abstract interface class _LiveView {
++  int get _ownerVersion;
++}
++
++final class _ListView<E> extends UnmodifiableListView<E> implements _LiveView {
++  _ListView(this._owner) : super(_owner._value);
++  final ListCell<E> _owner;
++  @override
++  int get _ownerVersion => _owner._version;
++}
++
++final class _SetView<E> extends UnmodifiableSetView<E> implements _LiveView {
++  _SetView(this._owner) : super(_owner._value);
++  final SetCell<E> _owner;
++  @override
++  int get _ownerVersion => _owner._version;
++}
++
++final class _MapView<K, V> extends UnmodifiableMapView<K, V>
++    implements _LiveView {
++  _MapView(this._owner) : super(_owner._value);
++  final MapCell<K, V> _owner;
++  @override
++  int get _ownerVersion => _owner._version;
++}
++
+ /// Change-in-place plumbing shared by [ListCell], [SetCell] and [MapCell]
+ /// (FR-73). The collection itself is `_value`; `state` is a read-only view.
+ mixin _InPlace<T extends Object> on _StoreCore<T> {
+@@ -13,6 +42,10 @@
+   /// collection object (so [_view] stays valid).
+   void _assign(T contents);
+ 
++  /// Whether [other] holds the same contents as now (so `set(other)`
++  /// changes nothing). Reads [_value] only: it does not subscribe.
++  bool _sameContents(T other);
++
+   /// Whether a change may happen now: not disposed, not from a cancelled
+   /// run, not while time traveling; enforces [Lucia.actionRule]. Call it
+   /// only once the call is known to change something.
+@@ -60,7 +93,11 @@
+   /// Replaces the contents with a copy of [value].
+   @override
+   void set(T value) {
+-    if (identical(value, _value) || identical(value, _view) || !_open()) {
++    if (identical(value, _value) ||
++        identical(value, _view) ||
++        identical(value, this) ||
++        _sameContents(value) ||
++        !_open()) {
+       return;
+     }
+     final before = _before();
+@@ -127,7 +164,7 @@
+   List<E> _snapshot() => List<E>.unmodifiable(_value);
+ 
+   @override
+-  late final List<E> _view = UnmodifiableListView<E>(_value);
++  late final List<E> _view = _ListView<E>(this);
+ 
+   @override
+   void _assign(List<E> contents) {
+@@ -137,6 +174,35 @@
+       ..addAll(copy);
+   }
+ 
++  @override
++  bool _sameContents(List<E> other) {
++    final value = _value;
++    final length = value.length;
++    if (other.length != length) return false;
++    for (var i = 0; i < length; i++) {
++      if (value[i] != other[i]) return false;
++    }
++    return true;
++  }
++
++  /// [iterable] as a list that stays valid while [_value] changes: a copy
++  /// when it is this cell or its view (`addAll(self)` works like `List`).
++  List<E> _items(Iterable<E> iterable) {
++    if (identical(iterable, this) || identical(iterable, _view)) {
++      return List<E>.of(_value);
++    }
++    return iterable is List<E> ? iterable : iterable.toList();
++  }
++
++  /// Whether `_value[start + i] == items[i]` for every i of [items].
++  bool _equalAt(int start, List<E> items) {
++    final value = _value;
++    for (var i = 0; i < items.length; i++) {
++      if (value[start + i] != items[i]) return false;
++    }
++    return true;
++  }
++
+   /// Replaces the contents with a copy of [value].
+   @override
+   void set(List<E> value) => super.set(value);
+@@ -270,7 +336,7 @@
+ 
+   @override
+   void addAll(Iterable<E> iterable) {
+-    final items = iterable is List<E> ? iterable : iterable.toList();
++    final items = _items(iterable);
+     if (items.isEmpty || !_open()) return;
+     final before = _before();
+     _value.addAll(items);
+@@ -289,7 +355,7 @@
+   @override
+   void insertAll(int index, Iterable<E> iterable) {
+     RangeError.checkValueInInterval(index, 0, _value.length, 'index');
+-    final items = iterable is List<E> ? iterable : iterable.toList();
++    final items = _items(iterable);
+     if (items.isEmpty || !_open()) return;
+     final before = _before();
+     _value.insertAll(index, items);
+@@ -298,8 +364,12 @@
+ 
+   @override
+   void setAll(int index, Iterable<E> iterable) {
+-    final items = iterable is List<E> ? iterable : iterable.toList();
+-    if (items.isEmpty || !_open()) return;
++    final items = _items(iterable);
++    // Range first, like insert: a bad index is a RangeError whatever the
++    // action rule says.
++    RangeError.checkValueInInterval(index, 0, _value.length, 'index');
++    RangeError.checkValidRange(index, index + items.length, _value.length);
++    if (items.isEmpty || _equalAt(index, items) || !_open()) return;
+     final before = _before();
+     _value.setAll(index, items);
+     _changed(before);
+@@ -308,16 +378,33 @@
+   @override
+   void setRange(int start, int end, Iterable<E> iterable, [int skipCount = 0]) {
+     RangeError.checkValidRange(start, end, _value.length);
+-    if (start == end || !_open()) return;
++    if (start == end) return;
++    RangeError.checkNotNegative(skipCount, 'skipCount');
++    final source = identical(iterable, this) || identical(iterable, _view)
++        ? List<E>.of(_value)
++        : iterable;
++    final items = source.skip(skipCount).take(end - start).toList();
++    if (items.length < end - start) {
++      _value.setRange(start, end, items); // throws "too few" like List
++    }
++    if (_equalAt(start, items) || !_open()) return;
+     final before = _before();
+-    _value.setRange(start, end, iterable, skipCount);
++    _value.setRange(start, end, items);
+     _changed(before);
+   }
+ 
+   @override
+   void fillRange(int start, int end, [E? fill]) {
+     RangeError.checkValidRange(start, end, _value.length);
+-    if (start == end || !_open()) return;
++    if (start == end) return;
++    var same = true;
++    for (var i = start; i < end; i++) {
++      if (_value[i] != fill) {
++        same = false;
++        break;
++      }
++    }
++    if (same || !_open()) return;
+     final before = _before();
+     _value.fillRange(start, end, fill);
+     _changed(before);
+@@ -326,10 +413,10 @@
+   @override
+   void replaceRange(int start, int end, Iterable<E> replacements) {
+     RangeError.checkValidRange(start, end, _value.length);
+-    final items = replacements is List<E>
+-        ? replacements
+-        : replacements.toList();
+-    if ((start == end && items.isEmpty) || !_open()) return;
++    final items = _items(replacements);
++    if ((items.length == end - start && _equalAt(start, items)) || !_open()) {
++      return;
++    }
+     final before = _before();
+     _value.replaceRange(start, end, items);
+     _changed(before);
+@@ -347,7 +434,10 @@
+ 
+   @override
+   E removeAt(int index) {
+-    final removed = _value[index]; // throws RangeError like List
++    // The platform list checks the range, so the error is the one List
++    // throws (IndexError on the VM, RangeError on the web).
++    if (index < 0 || index >= _value.length) _value.removeAt(index);
++    final removed = _value[index];
+     if (!_open()) return removed;
+     final before = _before();
+     _value.removeAt(index);
+@@ -382,30 +472,46 @@
+   }
+ 
+   @override
+-  void removeWhere(bool Function(E element) test) {
+-    if (!_value.any(test) || !_open()) return;
++  void removeWhere(bool Function(E element) test) => _removeWhere(test, true);
++
++  @override
++  void retainWhere(bool Function(E element) test) => _removeWhere(test, false);
++
++  /// One pass of [test] per element, like `List`; nothing changes (and no
++  /// notification) when [test] throws or matches nothing.
++  void _removeWhere(bool Function(E element) test, bool removeMatches) {
++    final value = _value;
++    final keep = <E>[];
++    for (final element in value) {
++      if (test(element) != removeMatches) keep.add(element);
++    }
++    if (keep.length == value.length || !_open()) return;
+     final before = _before();
+-    _value.removeWhere(test);
++    value
++      ..setRange(0, keep.length, keep)
++      ..length = keep.length;
+     _changed(before);
+   }
+ 
+   @override
+-  void retainWhere(bool Function(E element) test) =>
+-      removeWhere((element) => !test(element));
+-
+-  @override
+   void sort([int Function(E a, E b)? compare]) {
+-    if (_value.length < 2 || !_open()) return;
+-    final before = _before();
+-    _value.sort(compare);
+-    _changed(before);
++    if (_value.length < 2) return;
++    // Sorted on a copy: a comparator that throws leaves the list as it
++    // was, and an already sorted list notifies nothing.
++    _reorder(List<E>.of(_value)..sort(compare));
+   }
+ 
+   @override
+   void shuffle([Random? random]) {
+-    if (_value.length < 2 || !_open()) return;
++    if (_value.length < 2) return;
++    _reorder(List<E>.of(_value)..shuffle(random));
++  }
++
++  /// Takes [reordered] (same length) as the contents, if it differs.
++  void _reorder(List<E> reordered) {
++    if (_equalAt(0, reordered) || !_open()) return;
+     final before = _before();
+-    _value.shuffle(random);
++    _value.setRange(0, reordered.length, reordered);
+     _changed(before);
+   }
+ 
+@@ -446,7 +552,7 @@
+   Set<E> _snapshot() => Set<E>.unmodifiable(_value);
+ 
+   @override
+-  late final Set<E> _view = UnmodifiableSetView<E>(_value);
++  late final Set<E> _view = _SetView<E>(this);
+ 
+   @override
+   void _assign(Set<E> contents) {
+@@ -456,6 +562,16 @@
+       ..addAll(copy);
+   }
+ 
++  @override
++  bool _sameContents(Set<E> other) {
++    final value = _value;
++    if (other.length != value.length) return false;
++    for (final element in other) {
++      if (!value.contains(element)) return false;
++    }
++    return true;
++  }
++
+   /// Replaces the contents with a copy of [value].
+   @override
+   void set(Set<E> value) => super.set(value);
+@@ -549,18 +665,24 @@
+   }
+ 
+   @override
+-  void removeWhere(bool Function(E element) test) {
+-    if (!_value.any(test) || !_open()) return;
++  void removeWhere(bool Function(E element) test) => _removeWhere(test, true);
++
++  @override
++  void retainWhere(bool Function(E element) test) => _removeWhere(test, false);
++
++  /// One pass of [test] per element, like `Set`.
++  void _removeWhere(bool Function(E element) test, bool removeMatches) {
++    final drop = <E>[
++      for (final element in _value)
++        if (test(element) == removeMatches) element,
++    ];
++    if (drop.isEmpty || !_open()) return;
+     final before = _before();
+-    _value.removeWhere(test);
++    _value.removeAll(drop);
+     _changed(before);
+   }
+ 
+   @override
+-  void retainWhere(bool Function(E element) test) =>
+-      removeWhere((element) => !test(element));
+-
+-  @override
+   void clear() {
+     if (_value.isEmpty || !_open()) return;
+     final before = _before();
+@@ -596,7 +718,7 @@
+   Map<K, V> _snapshot() => Map<K, V>.unmodifiable(_value);
+ 
+   @override
+-  late final Map<K, V> _view = UnmodifiableMapView<K, V>(_value);
++  late final Map<K, V> _view = _MapView<K, V>(this);
+ 
+   @override
+   void _assign(Map<K, V> contents) {
+@@ -606,6 +728,17 @@
+       ..addAll(copy);
+   }
+ 
++  @override
++  bool _sameContents(Map<K, V> other) {
++    final value = _value;
++    if (other.length != value.length) return false;
++    for (final e in other.entries) {
++      final key = e.key;
++      if (value[key] != e.value || !value.containsKey(key)) return false;
++    }
++    return true;
++  }
++
+   /// Replaces the contents with a copy of [value].
+   @override
+   void set(Map<K, V> value) => super.set(value);
+@@ -701,13 +834,15 @@
+   /// Adds [newEntries].
+   @override
+   void addEntries(Iterable<MapEntry<K, V>> newEntries) {
+-    final changes = [
+-      for (final e in newEntries)
+-        if (!_value.containsKey(e.key) || _value[e.key] != e.value) e,
+-    ];
+-    if (changes.isEmpty || !_open()) return;
++    // The last value per key wins, as in Map.addEntries; only keys whose
++    // final value differs from now count as a change.
++    final last = <K, V>{for (final e in newEntries) e.key: e.value};
++    last.removeWhere(
++      (key, value) => _value.containsKey(key) && _value[key] == value,
++    );
++    if (last.isEmpty || !_open()) return;
+     final before = _before();
+-    _value.addEntries(changes);
++    _value.addAll(last);
+     _changed(before);
+   }
+ 
+@@ -771,10 +906,16 @@
+   /// Removes the entries where [test] is true.
+   @override
+   void removeWhere(bool Function(K key, V value) test) {
+-    final any = _value.entries.any((e) => test(e.key, e.value));
+-    if (!any || !_open()) return;
++    // One pass of [test] per entry, like Map.removeWhere.
++    final drop = <K>[
++      for (final e in _value.entries)
++        if (test(e.key, e.value)) e.key,
++    ];
++    if (drop.isEmpty || !_open()) return;
+     final before = _before();
+-    _value.removeWhere(test);
++    for (final key in drop) {
++      _value.remove(key);
++    }
+     _changed(before);
+   }
+ 
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/lucia/lib/src/core/derived.dart lucia_bugfix/packages/lucia/lib/src/core/derived.dart
+--- lucia_bugfix_base/packages/lucia/lib/src/core/derived.dart	2026-12-19 01:53:13.000000000 +0530
++++ lucia_bugfix/packages/lucia/lib/src/core/derived.dart	2026-12-19 02:39:36.138556959 +0530
+@@ -22,6 +22,11 @@
+ 
+   void _aborted() => _computing = false;
+   late T _cache;
++
++  /// When [_cache] is a collection cell's live view: that cell's version
++  /// when it was cached, so an in-place change is seen although the view
++  /// object stays the same.
++  int _cacheVersion = 0;
+   bool _hasValue = false;
+   bool _computing = false;
+   int _verifiedAt = -1;
+@@ -109,7 +114,13 @@
+   void _store(T value, int startedAt) {
+     final hadValue = _hasValue;
+     _verifiedAt = startedAt;
+-    if (hadValue && value == _cache) return;
++    if (hadValue && value == _cache) {
++      // A live view is the same object before and after its cell changes.
++      if (value is! _LiveView || value._ownerVersion == _cacheVersion) {
++        return;
++      }
++    }
++    if (value is _LiveView) _cacheVersion = value._ownerVersion;
+     _cache = value;
+     _hasValue = true;
+     _version++;
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/lucia/lib/src/core/observer.dart lucia_bugfix/packages/lucia/lib/src/core/observer.dart
+--- lucia_bugfix_base/packages/lucia/lib/src/core/observer.dart	2026-12-19 00:05:19.000000000 +0530
++++ lucia_bugfix/packages/lucia/lib/src/core/observer.dart	2026-12-19 02:39:36.140318038 +0530
+@@ -141,8 +141,13 @@
+   /// ```dart
+   /// Lucia.action('pick', () => selected.set(id), data: id);
+   /// ```
++  ///
++  /// An error thrown by [body], or by the `Future` it returns, is reported
++  /// under [name] to the log and crash reporting (and to the observer when
++  /// run through `Store.action`), then rethrown. An error already reported
++  /// on its way out (by `update`, `load` or a task) is not reported twice.
+   static R action<R>(String name, R Function() body, {Object? data}) =>
+-      runZoned(body, zoneValues: {_actionKey: _Action(name, data)});
++      _runAction(name, body, data, null);
+ 
+   /// The app-wide observer, or null for none. Method names are only captured
+   /// while an observer or a [log] is set, so leaving both null costs nothing.
+@@ -312,6 +317,74 @@
+   _refreshSlowSet();
+ }
+ 
++/// Runs an action body (FR-71) and reports what it throws under [name]:
++/// to the observer when [store] is known, and to the log and crash
++/// reporting.
++R _runAction<R>(
++  String name,
++  R Function() body,
++  Object? data,
++  _StoreCore<Object?>? store,
++) {
++  final R result;
++  try {
++    result = runZoned(body, zoneValues: {_actionKey: _Action(name, data)});
++  } catch (error, stackTrace) {
++    _reportActionError(store, name, error, stackTrace);
++    rethrow;
++  }
++  if (result is Future) {
++    // catchError keeps the future's own type, so the cast holds; an error
++    // is reported, then passed on unchanged to whoever awaits it.
++    return result.catchError((Object error, StackTrace stackTrace) {
++          _reportActionError(store, name, error, stackTrace);
++          Error.throwWithStackTrace(error, stackTrace);
++        })
++        as R;
++  }
++  return result;
++}
++
++void _reportActionError(
++  _StoreCore<Object?>? store,
++  String name,
++  Object error,
++  StackTrace stackTrace,
++) {
++  if (_wasReported(error)) return;
++  _markReported(error);
++  if (store != null) {
++    _guardObserver(
++      (observer) => observer.onError(store, name, error, stackTrace),
++    );
++  }
++  _serviceError(store, name, error, stackTrace);
++}
++
++/// Errors already sent to the observer and services, so an error that
++/// passes through several layers (update, task, action) is reported once.
++final Expando<bool> _reportedErrors = Expando('lucia reported error');
++
++/// The last reported error that cannot be an [Expando] key (a string,
++/// number, bool or record thrown as an error).
++Object? _lastReportedValue;
++
++void _markReported(Object error) {
++  try {
++    _reportedErrors[error] = true;
++  } on ArgumentError {
++    _lastReportedValue = error;
++  }
++}
++
++bool _wasReported(Object error) {
++  try {
++    return _reportedErrors[error] ?? false;
++  } on ArgumentError {
++    return identical(_lastReportedValue, error);
++  }
++}
++
+ void _guardObserver(void Function(LuciaObserver observer) call) {
+   final observer = Lucia.observer;
+   if (observer == null) return;
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/lucia/lib/src/core/services.dart lucia_bugfix/packages/lucia/lib/src/core/services.dart
+--- lucia_bugfix_base/packages/lucia/lib/src/core/services.dart	2026-12-18 23:20:14.000000000 +0530
++++ lucia_bugfix/packages/lucia/lib/src/core/services.dart	2026-12-19 02:39:36.142694450 +0530
+@@ -566,12 +566,13 @@
+ }
+ 
+ void _serviceError(
+-  Readable<Object?> store,
++  Readable<Object?>? store,
+   String method,
+   Object error,
+   StackTrace stackTrace,
+ ) {
+-  final type = store.runtimeType.toString();
++  // An error from `Lucia.action` outside a store is tagged `action`.
++  final type = store == null ? 'action' : store.runtimeType.toString();
+   final bug = error is! ReportableError || error.isBug;
+   Lucia.logger.log(
+     bug ? LogLevel.error : LogLevel.warn,
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/lucia/lib/src/core/store.dart lucia_bugfix/packages/lucia/lib/src/core/store.dart
+--- lucia_bugfix_base/packages/lucia/lib/src/core/store.dart	2026-12-19 02:08:05.000000000 +0530
++++ lucia_bugfix/packages/lucia/lib/src/core/store.dart	2026-12-19 02:39:36.145511610 +0530
+@@ -136,7 +136,7 @@
+   /// ```
+   @protected
+   R action<R>(String name, R Function() body, {Object? data}) =>
+-      Lucia.action(name, body, data: data);
++      _runAction(name, body, data, this);
+ 
+   /// Runs [body] now and again whenever a store it read changes, until this
+   /// store is disposed (FR-19).
+@@ -154,7 +154,12 @@
+       () =>
+           Lucia._actionRule != ActionRule.optional &&
+               Zone.current[_actionKey] == null
+-          ? Lucia.action('effect', body)
++          // Not through Lucia.action: an effect's error reporting must not
++          // depend on the action rule.
++          ? runZoned(
++              body,
++              zoneValues: {_actionKey: const _Action('effect', null)},
++            )
+           : body(),
+     );
+     if (_disposed) {
+@@ -456,6 +461,7 @@
+     final method = action is _Action
+         ? action.name
+         : _methodName(name, Zone.current[_runKey]);
++    _markReported(error);
+     _guardObserver(
+       (observer) => observer.onError(this, method, error, stackTrace),
+     );
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/lucia/lib/src/core/store_ref.dart lucia_bugfix/packages/lucia/lib/src/core/store_ref.dart
+--- lucia_bugfix_base/packages/lucia/lib/src/core/store_ref.dart	2026-12-19 02:36:09.000000000 +0530
++++ lucia_bugfix/packages/lucia/lib/src/core/store_ref.dart	2026-12-19 02:39:36.152750345 +0530
+@@ -72,7 +72,7 @@
+     final family = _family;
+     if (family != null) return family._instanceFor(_key, create);
+     final existing = _instance;
+-    if (existing != null) return existing;
++    if (existing != null && !_isDisposed(existing)) return existing;
+     final created = create();
+     _instance = created;
+     _live.add(this);
+@@ -85,8 +85,12 @@
+   /// Whether the app-wide instance exists.
+   bool get hasInstance {
+     final family = _family;
+-    if (family != null) return family._instances.containsKey(_key);
+-    return _instance != null;
++    if (family != null) {
++      final member = family._instances[_key];
++      return member != null && !_isDisposed(member);
++    }
++    final existing = _instance;
++    return existing != null && !_isDisposed(existing);
+   }
+ 
+   /// Disposes the app-wide instance (when [Disposable]) and forgets it; the
+@@ -168,11 +172,14 @@
+   Function get _create => create;
+ 
+   /// Keys that currently have an app-wide member.
+-  Iterable<K> get keys => _instances.keys.cast<K>();
++  Iterable<K> get keys => [
++    for (final e in _instances.entries)
++      if (!_isDisposed(e.value)) e.key as K,
++  ];
+ 
+   T _instanceFor(Object? key, T Function() make) {
+     final existing = _instances[key];
+-    if (existing != null) return existing as T;
++    if (existing != null && !_isDisposed(existing)) return existing as T;
+     final created = make();
+     _instances[key] = created;
+     _live.add(this as StoreFamilyRef<Object?, Object>);
+@@ -200,6 +207,13 @@
+   String toString() => 'StoreRef.family<$K, $T>';
+ }
+ 
++/// Whether a cached instance was disposed from outside (say by a `Scope`
++/// given `() => ref.instance`): it is then treated as missing and a new one
++/// is created on the next read.
++@pragma('vm:prefer-inline')
++bool _isDisposed(Object instance) =>
++    instance is _Base<Object?> && instance._disposed;
++
+ /// After a [StoreRef] creates [created]: onReady once, and with
+ /// [autoDispose] a reset once nothing listens (FR-74).
+ void _afterCreate(Object created, bool autoDispose, void Function() release) {
+diff -ruN -x .dart_tool -x build lucia_bugfix_base/packages/lucia/test/v08_adversarial_test.dart lucia_bugfix/packages/lucia/test/v08_adversarial_test.dart
+--- lucia_bugfix_base/packages/lucia/test/v08_adversarial_test.dart	2026-12-19 01:51:36.000000000 +0530
++++ lucia_bugfix/packages/lucia/test/v08_adversarial_test.dart	2026-12-19 02:39:36.155942338 +0530
+@@ -31,6 +31,9 @@
+     await flush();
+     throw StateError('later');
+   });
++  void updateInAction() =>
++      action('wrap', () => update((_) => throw StateError('in update')));
++  void nested() => action('outer', () => action('inner', throwing));
+   Future<void> taskInAction() => action('outer', () async {
+     await flush();
+     await restartable(taskInAction, () async {
+@@ -197,62 +200,68 @@
+         expect(items, [1, 2, 3]);
+         expect(notified, 0);
+       },
+-      skip:
+-          'BUG: sort/fillRange/setAll/setRange/replaceRange/set that keep '
+-          'the contents equal still notify (collections.dart:300-336, 397, '
+-          '62)',
+     );
+ 
+-    test(
+-      'set(itself) notifies nothing',
+-      () {
+-        final items = ListCell<int>([1, 2])..addListener(count);
+-        items.set(items);
+-        final set = SetCell<int>({1})..addListener(count);
+-        set.set(set);
+-        final map = MapCell<int, int>({1: 1})..addListener(count);
+-        map.set(map);
+-        expect(notified, 0);
+-      },
+-      skip:
+-          'BUG: set(cell itself) is not caught by the identical checks '
+-          'in _InPlace.set (collections.dart:63) and notifies',
+-    );
++    test('set(itself) notifies nothing', () {
++      final items = ListCell<int>([1, 2])..addListener(count);
++      items.set(items);
++      final set = SetCell<int>({1})..addListener(count);
++      set.set(set);
++      final map = MapCell<int, int>({1: 1})..addListener(count);
++      map.set(map);
++      expect(notified, 0);
++    });
+   });
+ 
+   group('ListCell: self-referential arguments behave like List', () {
+-    List<int> plainAfter(void Function(List<int>) call) {
++    // The argument is read as it was before the call, as List does for
++    // setRange(self). (A plain growable List throws on addAll(self) and
++    // insertAll(i, self) on some platforms, so the reference result is the
++    // same call on a plain list with a copy of itself as the argument.)
++    List<int> plainAfter(void Function(List<int>, List<int>) call) {
+       final plain = [1, 2, 3];
+-      call(plain);
++      call(plain, List.of(plain));
+       return plain;
+     }
+ 
+-    final cases = <String, void Function(List<int>)>{
+-      'addAll(self)': (l) => l.addAll(l),
+-      'insertAll(0, self)': (l) => l.insertAll(0, l),
+-      'insertAll(1, self)': (l) => l.insertAll(1, l),
+-      'setRange(1, 3, self)': (l) => l.setRange(1, 3, l),
+-      'setRange(0, 2, self, 1)': (l) => l.setRange(0, 2, l, 1),
+-      'addAll(self.state)': (l) => l.addAll(l is ListCell<int> ? l.state : l),
+-      'insertAll(1, self.state)': (l) =>
+-          l.insertAll(1, l is ListCell<int> ? l.state : l),
+-      'replaceRange(0, 1, self)': (l) => l.replaceRange(0, 1, l),
++    final cases = <String, (bool, void Function(List<int>, List<int>))>{
++      'addAll(self)': (false, (l, src) => l.addAll(src)),
++      'insertAll(0, self)': (false, (l, src) => l.insertAll(0, src)),
++      'insertAll(1, self)': (false, (l, src) => l.insertAll(1, src)),
++      'setRange(1, 3, self)': (false, (l, src) => l.setRange(1, 3, src)),
++      'setRange(0, 2, self, 1)': (false, (l, src) => l.setRange(0, 2, src, 1)),
++      'addAll(self.state)': (true, (l, src) => l.addAll(src)),
++      'insertAll(1, self.state)': (true, (l, src) => l.insertAll(1, src)),
++      'setRange(1, 3, self.state)': (true, (l, src) => l.setRange(1, 3, src)),
++      'setAll(1, self.state.take(2))': (
++        true,
++        (l, src) => l.setAll(1, src.take(2)),
++      ),
++      'replaceRange(0, 1, self)': (
++        false,
++        (l, src) => l.replaceRange(0, 1, src),
++      ),
++      'replaceRange(1, 2, self.state)': (
++        true,
++        (l, src) => l.replaceRange(1, 2, src),
++      ),
+     };
+-    cases.forEach((name, call) {
++    cases.forEach((name, entry) {
++      final (useState, call) = entry;
+       for (final reporting in [false, true]) {
+         test('$name${reporting ? ' (reporting)' : ''}', () {
+           if (reporting) Lucia.observer = observer;
+           final items = ListCell<int>([1, 2, 3])..addListener(count);
+           Object? error;
+           try {
+-            call(items);
++            call(items, useState ? items.state : items);
+           } catch (e) {
+             error = e;
+           }
+           expect(error, isNull, reason: '$name threw $error');
+           expect(items.toList(), plainAfter(call), reason: name);
+           expect(notified, 1);
+-        }, skip: _selfBugs[name]);
++        });
+       }
+     });
+ 
+@@ -269,71 +278,55 @@
+   });
+ 
+   group('ListCell: failing callbacks', () {
+-    bothPaths(
+-      'a comparator that throws leaves the list as it was, or '
+-      'notifies if it changed it',
+-      () {
+-        final items = ListCell<int>([5, 4, 3, 2, 1])..addListener(count);
+-        var compares = 0;
+-        expect(
+-          () => items.sort((a, b) {
+-            if (++compares > 3) throw StateError('cmp');
+-            return a.compareTo(b);
+-          }),
+-          throwsStateError,
+-        );
+-        final changed = !const ListEquality().equals(items.peek, [
+-          5,
+-          4,
+-          3,
+-          2,
+-          1,
+-        ]);
+-        expect(
+-          notified,
+-          changed ? 1 : 0,
+-          reason: 'contents now ${items.peek}; listeners must not miss it',
+-        );
+-      },
+-      skip:
+-          'BUG: sort() sorts _value in place before notifying '
+-          '(collections.dart:397-401); a comparator that throws leaves it '
+-          'half sorted with no notification, version bump or transition',
+-    );
++    bothPaths('a comparator that throws leaves the list as it was, or '
++        'notifies if it changed it', () {
++      final items = ListCell<int>([5, 4, 3, 2, 1])..addListener(count);
++      var compares = 0;
++      expect(
++        () => items.sort((a, b) {
++          if (++compares > 3) throw StateError('cmp');
++          return a.compareTo(b);
++        }),
++        throwsStateError,
++      );
++      final changed = !const ListEquality().equals(items.peek, [5, 4, 3, 2, 1]);
++      expect(
++        notified,
++        changed ? 1 : 0,
++        reason: 'contents now ${items.peek}; listeners must not miss it',
++      );
++    });
+ 
+-    test(
+-      'removeWhere calls its test once per element, like List',
+-      () {
+-        final items = ListCell<int>([1, 2, 3]);
+-        var calls = 0;
+-        items.removeWhere((e) {
+-          calls++;
+-          return e == 3;
+-        });
+-        expect(calls, 3);
+-      },
+-      skip:
+-          'BUG: ListCell.removeWhere runs the test twice per element '
+-          '(any + removeWhere, collections.dart:386-388); same for SetCell '
+-          '(553-555) and MapCell (774-777)',
+-    );
++    test('removeWhere calls its test once per element, like List', () {
++      final items = ListCell<int>([1, 2, 3]);
++      var calls = 0;
++      items.removeWhere((e) {
++        calls++;
++        return e == 3;
++      });
++      expect(calls, 3);
++    });
+ 
+-    test(
+-      'a non-deterministic removeWhere never reports a change it did not '
+-      'make',
+-      () {
+-        Lucia.observer = observer;
+-        final items = ListCell<int>([1, 2, 3, 4])..addListener(count);
+-        var call = 0;
+-        // true during the pre-check pass only
+-        items.removeWhere((_) => call++ < 4 && call == 1);
+-        expect(items.length, 4);
+-        expect(notified, 0, reason: 'nothing was removed');
+-      },
+-      skip:
+-          'BUG: same cause: removeWhere pre-checks with any() then '
+-          'removes, so a stateful test can notify with no change',
+-    );
++    test('a non-deterministic removeWhere never reports a change it did not '
++        'make', () {
++      Lucia.observer = observer;
++      final items = ListCell<int>([1, 2, 3, 4])..addListener(count);
++      var call = 0;
++      // True on the first call only. A pre-check pass (any, then
++      // removeWhere) would see true, then remove nothing and still
++      // notify; one pass removes the first element and notifies once.
++      items.removeWhere((_) => call++ == 0);
++      expect(call, 4);
++      expect(items, [2, 3, 4]);
++      expect(notified, 1);
++      expect(observer.transitions, hasLength(1));
++      // True on no call: nothing removed, nothing reported.
++      call = 0;
++      items.removeWhere((_) => call++ >= 3);
++      expect(items, [2, 3, 4]);
++      expect(notified, 1, reason: 'nothing was removed');
++      expect(observer.transitions, hasLength(1));
++    });
+   });
+ 
+   group('ListCell: tracking inside Derived', () {
+@@ -384,21 +377,14 @@
+       });
+     });
+ 
+-    test(
+-      'Derived returning the live view still notifies its listeners',
+-      () {
+-        final items = ListCell<int>([1]);
+-        final view = Derived(() => items.state)..addListener(count);
+-        expect(view.state, [1]);
+-        items.add(2);
+-        expect(view.state, [1, 2]);
+-        expect(notified, 1);
+-      },
+-      skip:
+-          'BUG: state is the same cached view object every time, so '
+-          "Derived's `value == _cache` (derived.dart:112) swallows the "
+-          'change: Derived(() => cell.state) never notifies',
+-    );
++    test('Derived returning the live view still notifies its listeners', () {
++      final items = ListCell<int>([1]);
++      final view = Derived(() => items.state)..addListener(count);
++      expect(view.state, [1]);
++      items.add(2);
++      expect(view.state, [1, 2]);
++      expect(notified, 1);
++    });
+ 
+     test('peek does not subscribe', () {
+       final items = ListCell<int>([1]);
+@@ -639,19 +625,12 @@
+       expect(map, {'a': 3, 'b': 4});
+     });
+ 
+-    test(
+-      'addEntries with a repeated key that ends equal is a no-op',
+-      () {
+-        final map = MapCell<String, int>({'a': 1})..addListener(count);
+-        map.addEntries(const [MapEntry('a', 2), MapEntry('a', 1)]);
+-        expect(map, {'a': 1});
+-        expect(notified, 0);
+-      },
+-      skip:
+-          'BUG (minor): addEntries filters entries one by one against '
+-          'the old map (collections.dart:704-707), so [a:2, a:1] on {a:1} '
+-          'notifies with no change',
+-    );
++    test('addEntries with a repeated key that ends equal is a no-op', () {
++      final map = MapCell<String, int>({'a': 1})..addListener(count);
++      map.addEntries(const [MapEntry('a', 2), MapEntry('a', 1)]);
++      expect(map, {'a': 1});
++      expect(notified, 0);
++    });
+ 
+     test(
+       'removing while iterating keys throws ConcurrentModificationError',
+@@ -782,21 +761,14 @@
+   });
+ 
+   group('FR-75 strict actions: edge cases', () {
+-    test(
+-      'required: invalid-argument calls throw the argument error, not the '
+-      'action error',
+-      () {
+-        Lucia.actionRule = ActionRule.required;
+-        final items = ListCell<int>([1]);
+-        expect(() => items.setAll(5, [1]), throwsRangeError);
+-        expect(() => items.insert(5, 1), throwsRangeError);
+-        expect(() => items.removeAt(5), throwsRangeError);
+-      },
+-      skip:
+-          'BUG (minor): ListCell.setAll checks the action rule before '
+-          'the range (collections.dart:302), so a bad index throws '
+-          'StateError under ActionRule.required',
+-    );
++    test('required: invalid-argument calls throw the argument error, not the '
++        'action error', () {
++      Lucia.actionRule = ActionRule.required;
++      final items = ListCell<int>([1]);
++      expect(() => items.setAll(5, [1]), throwsRangeError);
++      expect(() => items.insert(5, 1), throwsRangeError);
++      expect(() => items.removeAt(5), throwsRangeError);
++    });
+ 
+     test('required: no-ops outside an action do not throw', () {
+       Lucia.actionRule = ActionRule.required;
+@@ -968,26 +940,56 @@
+       expect(cell.state, 7);
+     });
+ 
+-    test(
+-      'FR-71: an error thrown in an action body is reported under the '
+-      'action name (sync)',
+-      () {
+-        Lucia.observer = observer;
+-        expect(Named().throwing, throwsStateError);
+-        expect(observer.errors.map((e) => e.$1), ['boom']);
+-      },
+-      skip:
+-          'BUG: Lucia.action (observer.dart:144) is a bare runZoned; a '
+-          'throw in the body is never reported (FR-71 says it is). Only '
+-          'errors raised through update/load are.',
+-    );
++    test('FR-71: an error thrown in an action body is reported under the '
++        'action name (sync)', () {
++      Lucia.observer = observer;
++      expect(Named().throwing, throwsStateError);
++      expect(observer.errors.map((e) => e.$1), ['boom']);
++    });
+ 
+     test('FR-71: an error thrown after await in an action body is reported '
+         'under the action name', () async {
+       Lucia.observer = observer;
+       await expectLater(Named().throwingLater(), throwsStateError);
+       expect(observer.errors.map((e) => e.$1), ['boomLater']);
+-    }, skip: 'BUG: same cause as the sync case');
++    });
++
++    test('FR-71: an error already reported by update or an inner action is '
++        'reported once', () {
++      Lucia.observer = observer;
++      expect(Named().updateInAction, throwsStateError);
++      expect(observer.errors.map((e) => e.$1), ['wrap']);
++      observer.errors.clear();
++      expect(Named().nested, throwsStateError);
++      expect(observer.errors.map((e) => e.$1), ['boom']);
++    });
++
++    test(
++      'FR-71: Lucia.action outside a store reports to crash reporting',
++      () async {
++        final crashes = _ActionCrashes();
++        Lucia.crashes = crashes;
++        try {
++          expect(
++            () => Lucia.action('pick', () => throw StateError('x')),
++            throwsStateError,
++          );
++          await expectLater(
++            Lucia.action('later', () async {
++              await flush();
++              throw 'a string';
++            }),
++            throwsA('a string'),
++          );
++          expect(crashes.reasons, [
++            'action.pick failed',
++            'action.later failed',
++          ]);
++        } finally {
++          Lucia.crashes = null;
++        }
++      },
++    );
+ 
+     test('Lucia.action returns the body result, sync and async', () async {
+       expect(Lucia.action('x', () => 42), 42);
+@@ -1132,22 +1134,15 @@
+       expect(calls, 1);
+     });
+ 
+-    test(
+-      'set during a pending load wins over the older load',
+-      () async {
+-        final cell = AsyncCell<int>();
+-        final c = Completer<int>();
+-        final f = cell.load(() => c.future);
+-        cell.set(const AsyncData(99));
+-        c.complete(1);
+-        await f;
+-        expect(cell.state, const AsyncData(99));
+-      },
+-      skip:
+-          'BUG: AsyncCell.set (async.dart:242) does not bump '
+-          '_loadToken, so a load started earlier overwrites the newer '
+-          'set value when it finishes',
+-    );
++    test('set during a pending load wins over the older load', () async {
++      final cell = AsyncCell<int>();
++      final c = Completer<int>();
++      final f = cell.load(() => c.future);
++      cell.set(const AsyncData(99));
++      c.complete(1);
++      await f;
++      expect(cell.state, const AsyncData(99));
++    });
+ 
+     test('loadDebounced: rapid calls run one fetch, the last', () async {
+       final cell = AsyncCell<String>();
+@@ -1211,10 +1206,6 @@
+         await debounced;
+         expect(cell.state, const AsyncData('direct'));
+       },
+-      skip:
+-          'BUG (debatable): load() does not cancel a pending '
+-          'loadDebounced timer (async.dart:226-235), so an older debounced '
+-          'call fires later and replaces the newer direct load',
+     );
+ 
+     test(
+@@ -1394,23 +1385,14 @@
+       expect(ref.read(), same(b));
+     });
+ 
+-    test(
+-      'an app-wide instance disposed directly is not handed out again',
+-      () {
+-        final ref = StoreRef(() => Cell(0));
+-        ref.read().dispose();
+-        expect(ref.read().isDisposed, isFalse);
+-        final f = StoreRef.family(Cell<int>.new);
+-        f(1).read().dispose();
+-        expect(f(1).read().isDisposed, isFalse);
+-      },
+-      skip:
+-          'BUG: StoreRef.instance (store_ref.dart:71-74, 169-171) '
+-          'returns the cached instance even when it was disposed (e.g. by '
+-          'a Scope given `() => ref.instance`); every later change is '
+-          'silently ignored. Suggest: treat an `isDisposed` cached '
+-          'instance as missing and create a new one',
+-    );
++    test('an app-wide instance disposed directly is not handed out again', () {
++      final ref = StoreRef(() => Cell(0));
++      ref.read().dispose();
++      expect(ref.read().isDisposed, isFalse);
++      final f = StoreRef.family(Cell<int>.new);
++      f(1).read().dispose();
++      expect(f(1).read().isDisposed, isFalse);
++    });
+ 
+     test('collections and AsyncCell work as StoreRef targets', () async {
+       final list = StoreRef(ListCell<int>.new, autoDispose: true);
+@@ -1425,20 +1407,6 @@
+   });
+ }
+ 
+-/// Self-referential ListCell calls that do not match List.
+-const String _aliasBug =
+-    'BUG: ListCell.addAll/insertAll pass the cell itself (or its live view) '
+-    'straight to _value (collections.dart:273-276, 292-295): addAll(self) '
+-    'throws ConcurrentModificationError after adding one element; '
+-    'insertAll(1, self) throws RangeError and leaves nulls in a List<int>. '
+-    'No notification either way';
+-const Map<String, String> _selfBugs = {
+-  'addAll(self)': _aliasBug,
+-  'insertAll(1, self)': _aliasBug,
+-  'addAll(self.state)': _aliasBug,
+-  'insertAll(1, self.state)': _aliasBug,
+-};
+-
+ /// Minimal list equality, so the test needs no package:collection import.
+ class ListEquality {
+   const ListEquality();
+@@ -1450,3 +1418,15 @@
+     return true;
+   }
+ }
++
++class _ActionCrashes extends CrashReporter {
++  final reasons = <String?>[];
++  @override
++  void record(
++    Object error,
++    StackTrace stackTrace, {
++    bool fatal = false,
++    String? reason,
++    Map<String, Object?> context = const {},
++  }) => reasons.add(reason);
++}

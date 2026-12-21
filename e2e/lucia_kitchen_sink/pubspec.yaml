@@ -1,0 +1,41 @@
+name: lucia_kitchen_sink
+description: Exercises every Lucia package feature on a real device (end-to-end tests).
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.47.0"
+
+# SDK only, plus the Lucia packages from this machine.
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia:
+    path: ../../packages/lucia
+  lucia_net:
+    path: ../../packages/lucia_net
+  lucia_paths:
+    path: ../../packages/lucia_paths
+  lucia_router:
+    path: ../../packages/lucia_router
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  lucia_test:
+    path: ../../packages/lucia_test
+
+# Lucia is not on pub.dev yet: the packages' own ^0.8.0 constraints point here.
+dependency_overrides:
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia:
+    path: ../../packages/lucia
+
+flutter:
+  uses-material-design: false

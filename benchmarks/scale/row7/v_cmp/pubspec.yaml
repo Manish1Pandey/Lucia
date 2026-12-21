@@ -1,0 +1,60 @@
+name: lucia_comparison
+description: Same Shop screen in Lucia, Riverpod, BLoC and GetX, measured side by side.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lucia:
+    path: ../../../../packages/flutter_lucia
+  lucia_net:
+    path: ../../../../packages/lucia_net
+  lucia_router:
+    path: ../../../../packages/lucia_router
+  go_router: 18.2.1
+  material_ui: ^1.14.0
+  flutter_riverpod: 3.5.0
+  flutter_bloc: 9.1.4
+  bloc_concurrency: 0.3.2
+  stream_transform: 2.1.2
+  get: 4.7.3
+  provider: ^6.1.6
+  mobx: ^2.8.1
+  flutter_mobx: ^2.5.1
+  signals_flutter: ^7.1.0
+  redux: ^5.0.0
+  flutter_redux: ^0.10.0
+  riverpod_annotation: ^4.0.8
+  get_it: ^9.3.0
+  watch_it: ^2.6.0
+  flutter_solidart: ^2.7.4
+  state_beacon: ^4.0.0
+  async_redux: ^30.0.0
+  states_rebuilder: ^6.4.0
+  flutter_hooks: ^0.21.4
+  fast_immutable_collections: ^12.0.0
+
+dev_dependencies:
+  lucia_test:
+    path: ../../../../packages/lucia_test
+  build_runner: ^2.16.2+1
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  mobx_codegen: ^2.8.1
+  riverpod_generator: ^4.0.10
+
+# Lucia is not on pub.dev yet: use the local packages.
+dependency_overrides:
+  lucia:
+    path: ../../../../packages/lucia
+  flutter_lucia:
+    path: ../../../../packages/flutter_lucia
+  lucia_test:
+    path: ../../../../packages/lucia_test

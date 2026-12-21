@@ -1,0 +1,104 @@
+{
+  "lucia_router": {
+    "push": {
+      "dirtyFirst": 201.0,
+      "allFirst": 301.0,
+      "dirtyTotal": 307.0,
+      "allTotal": 424.0,
+      "allPerAnimFrame": 4.555555555555556,
+      "frames": 27.0
+    },
+    "pop": {
+      "dirtyFirst": 89.0,
+      "allFirst": 131.0,
+      "dirtyTotal": 167.0,
+      "allTotal": 216.0,
+      "allPerAnimFrame": 3.148148148148147,
+      "frames": 27.0
+    },
+    "deepLink": {
+      "dirtyFirst": 150.0,
+      "allFirst": 237.0,
+      "dirtyTotal": 230.0,
+      "allTotal": 389.0,
+      "allPerAnimFrame": 5.066666666666664,
+      "frames": 30.0
+    },
+    "deepLinkSameTab": {
+      "dirtyFirst": 175.0,
+      "allFirst": 258.0,
+      "dirtyTotal": 277.0,
+      "allTotal": 376.0,
+      "allPerAnimFrame": 4.370370370370371,
+      "frames": 27.0
+    }
+  },
+  "go_router": {
+    "push": {
+      "dirtyFirst": 453.0,
+      "allFirst": 717.0,
+      "dirtyTotal": 1321.0,
+      "allTotal": 2482.0,
+      "allPerAnimFrame": 65.37037037037037,
+      "frames": 27.0
+    },
+    "pop": {
+      "dirtyFirst": 398.0,
+      "allFirst": 636.0,
+      "dirtyTotal": 1227.0,
+      "allTotal": 2333.0,
+      "allPerAnimFrame": 62.85185185185187,
+      "frames": 27.0
+    },
+    "deepLink": {
+      "dirtyFirst": 212.0,
+      "allFirst": 333.0,
+      "dirtyTotal": 292.0,
+      "allTotal": 485.0,
+      "allPerAnimFrame": 5.066666666666664,
+      "frames": 30.0
+    },
+    "deepLinkSameTab": {
+      "dirtyFirst": 391.0,
+      "allFirst": 606.0,
+      "dirtyTotal": 391.0,
+      "allTotal": 606.0,
+      "allPerAnimFrame": 0.0,
+      "frames": 1.0
+    }
+  },
+  "getx": {
+    "push": {
+      "dirtyFirst": 216.0,
+      "allFirst": 346.0,
+      "dirtyTotal": 652.0,
+      "allTotal": 1234.0,
+      "allPerAnimFrame": 49.33333333333335,
+      "frames": 18.0
+    },
+    "pop": {
+      "dirtyFirst": 107.0,
+      "allFirst": 179.0,
+      "dirtyTotal": 526.0,
+      "allTotal": 1038.0,
+      "allPerAnimFrame": 47.7222222222222,
+      "frames": 18.0
+    },
+    "deepLink": {
+      "dirtyFirst": 943.5,
+      "allFirst": 1481.5,
+      "dirtyTotal": 1403.5,
+      "allTotal": 2407.5,
+      "allPerAnimFrame": 51.4444444444444,
+      "frames": 18.0
+    },
+    "deepLinkSameTab": {
+      "dirtyFirst": 1035.0,
+      "allFirst": 1626.0,
+      "dirtyTotal": 1499.0,
+      "allTotal": 2558.0,
+      "allPerAnimFrame": 51.777777777777814,
+      "frames": 18.0
+    }
+  }
+}

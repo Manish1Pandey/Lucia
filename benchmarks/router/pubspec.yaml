@@ -1,0 +1,39 @@
+name: lucia_router_comparison
+description: "lucia_router vs go_router vs GetX: the same routing app, measured."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  lucia: ^0.8.0
+  flutter_lucia: ^0.8.0
+  lucia_router:
+    path: ../../packages/lucia_router
+  go_router: 18.2.1
+  get: 4.7.3
+
+# lucia_router depends on hosted flutter_lucia/lucia ^0.8.0; inside the lucia
+# workspace those resolve to the local packages, here the overrides do it.
+dependency_overrides:
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia:
+    path: ../../packages/lucia
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # The profile-mode bench (integration_test/profile_bench_test.dart).
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

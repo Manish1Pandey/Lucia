@@ -1,0 +1,27 @@
+name: lucia_comparison_stacked
+description: "The Shop screen in stacked vs Lucia (separate project: stacked pins get_it ^8)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia:
+    path: ../../packages/lucia
+  stacked: ^3.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+
+dependency_overrides:
+  lucia:
+    path: ../../packages/lucia

@@ -1,0 +1,27 @@
+name: lucia_grpc_comparison
+description: Interop tests and measured comparison of lucia_grpc against package:grpc.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  grpc: 5.2.1
+  protobuf: 6.1.0
+  fixnum: any
+  lucia: any
+  lucia_net: any
+  lucia_grpc: any
+
+dev_dependencies:
+  protoc_plugin: 25.1.0
+  test: any
+
+dependency_overrides:
+  lucia:
+    path: ../../packages/lucia
+  lucia_net:
+    path: ../../packages/lucia_net
+  lucia_grpc:
+    path: ../../packages/lucia_grpc

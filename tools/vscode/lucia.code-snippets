@@ -1,0 +1,91 @@
+{
+  // Lucia snippets for VS Code. Copy this file to your project's .vscode/
+  // folder (or to your user snippets) and type the prefix in a Dart file.
+  "Lucia store": {
+    "scope": "dart",
+    "prefix": "lstore",
+    "body": [
+      "class ${1:Counter}Store extends Store<${2:int}> {",
+      "  ${1:Counter}Store() : super(${3:0});",
+      "",
+      "  void ${4:increment}() => set(${5:state + 1});",
+      "}"
+    ],
+    "description": "A Store with one method"
+  },
+  "Lucia async store": {
+    "scope": "dart",
+    "prefix": "lasync",
+    "body": [
+      "class ${1:Todo}Store extends AsyncStore<${2:List<String>}> {",
+      "  ${1:Todo}Store(this.api) {",
+      "    refresh();",
+      "  }",
+      "",
+      "  final ${3:Api} api;",
+      "",
+      "  Future<void> refresh() => load(api.${4:fetch});",
+      "}"
+    ],
+    "description": "An AsyncStore that loads on creation"
+  },
+  "Lucia Watch": {
+    "scope": "dart",
+    "prefix": "lwatch",
+    "body": ["Watch((context) => ${1:Text('\\${${2:store}.state\\}')})"],
+    "description": "A widget that rebuilds for what it reads"
+  },
+  "Lucia WatchWidget": {
+    "scope": "dart",
+    "prefix": "lwidget",
+    "body": [
+      "class ${1:Name} extends WatchWidget {",
+      "  const ${1:Name}({super.key});",
+      "",
+      "  @override",
+      "  Widget build(BuildContext context) {",
+      "    final ${2:store} = context.of<${3:Store}>();",
+      "    return ${4:Text('\\${${2:store}.state\\}')};",
+      "  }",
+      "}"
+    ],
+    "description": "A widget whose whole build is tracked"
+  },
+  "Lucia when": {
+    "scope": "dart",
+    "prefix": "lwhen",
+    "body": [
+      "${1:store}.state.when(",
+      "  loading: () => ${2:const Text('Loading')},",
+      "  error: (e) => ${3:Text('\\$e')},",
+      "  data: (${4:value}) => ${5:Text('\\$${4:value}')},",
+      ")"
+    ],
+    "description": "Show loading, error and data of an Async"
+  },
+  "Lucia Scope": {
+    "scope": "dart",
+    "prefix": "lscope",
+    "body": ["Scope(", "  create: [${1:Store}.new],", "  child: ${2:child},", ")"],
+    "description": "Provide stores to a subtree"
+  },
+  "Lucia StoreRef": {
+    "scope": "dart",
+    "prefix": "lref",
+    "body": ["final ${1:counter} = StoreRef(${2:CounterStore}.new);"],
+    "description": "Declare a store once, at the top level"
+  },
+  "Lucia storeTest": {
+    "scope": "dart",
+    "prefix": "lstoretest",
+    "body": [
+      "storeTest<${1:CounterStore}>(",
+      "  '${2:increments}',",
+      "  build: ${1:CounterStore}.new,",
+      "  act: (s) => s.${3:increment}(),",
+      "  expect: [${4:1}],",
+      ");"
+    ],
+    "description": "A store unit test"
+  }
+}

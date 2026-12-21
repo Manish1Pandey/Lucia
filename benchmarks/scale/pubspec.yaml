@@ -1,0 +1,34 @@
+name: lucia_scale
+description: The same 8-screen shop app in Lucia and in BLoC, for FR-37 scale measurements.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  bloc_concurrency: ^0.3.0
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.1.4
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  hydrated_bloc: ^11.0.2
+  material_ui: ^1.4.0
+  path_provider: ^2.1.7
+  stream_transform: ^2.1.0
+
+# Lucia is not on pub.dev yet: use the local packages.
+dependency_overrides:
+  lucia:
+    path: ../../packages/lucia
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

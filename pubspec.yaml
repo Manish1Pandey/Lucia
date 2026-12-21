@@ -1,0 +1,15 @@
+name: lucia_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+workspace:
+  - packages/lucia
+  - packages/lucia_test
+  - packages/lucia_paths
+  - packages/flutter_lucia
+  - packages/lucia_net
+  - packages/lucia_grpc
+  - packages/lucia_router
+  - packages/lucia_router/example

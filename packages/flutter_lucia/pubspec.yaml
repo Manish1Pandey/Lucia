@@ -1,0 +1,36 @@
+name: flutter_lucia
+description: >-
+  Flutter widgets for Lucia state management: Scope, Watch, React and
+  listenable. Rebuilds only what changed. No code generation, no globals.
+version: 0.8.0
+homepage: https://github.com/Manish1Pandey/Lucia
+repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/flutter_lucia
+issue_tracker: https://github.com/Manish1Pandey/Lucia/issues
+
+topics:
+  - state-management
+  - flutter
+  - widgets
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.35.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Only for lib/testing.dart (test helpers). It ships with Flutter, and
+  # lib/flutter_lucia.dart does not import it, so release builds do not
+  # contain it.
+  flutter_test:
+    sdk: flutter
+  lucia: ^0.8.0
+
+dev_dependencies:
+  # Only for compiling the doc snippets (test/docs_test.dart).
+  lucia_grpc: ^0.8.0
+  lucia_net: ^0.8.0
+  lucia_router: ^0.8.0
+  lucia_test: ^0.8.0

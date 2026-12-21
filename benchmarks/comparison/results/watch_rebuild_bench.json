@@ -1,0 +1,20 @@
+{
+  "counter": {
+    "flutter setState (floor)": 201.47,
+    "lucia (Scope + context.of)": 198.62,
+    "lucia (direct)": 120.93,
+    "getx Obx": 112.68,
+    "provider Consumer": 139.75,
+    "provider context.watch": 111.52,
+    "signals Watch": 171.48,
+    "mobx Observer": 108.2
+  },
+  "list add": {
+    "flutter setState (floor)": 140.97,
+    "lucia (Scope + context.of)": 133.09,
+    "getx Obx": 97.28,
+    "provider Consumer": 92.01,
+    "signals Watch": 399.17,
+    "mobx Observer": 92.25
+  }
+}

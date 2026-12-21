@@ -1,0 +1,1333 @@
+diff -ruN -X meta_excl.txt lucia_meta_base/SPEC.md lucia_meta/SPEC.md
+--- lucia_meta_base/SPEC.md	2026-12-19 02:10:54.000000000 +0530
++++ lucia_meta/SPEC.md	2026-12-19 02:51:25.951335782 +0530
+@@ -238,7 +238,7 @@
+ 
+ ### FR-31..37
+ 
+-- **FR-31 Enforced changes.** `set`, `update`, `effect` and the task helpers are `@protected` (package:meta, already pinned by Flutter). Calling them from outside the store gives `invalid_use_of_protected_member`. `Cell.set` stays public by design.
++- **FR-31 Enforced changes.** `set`, `update`, `effect` and the task helpers are `@protected` (Lucia's own annotation from `package:lucia/annotations.dart`; no `package:meta`). Calling them from outside the store gives `lucia_protected_member` from `lucia_lint` (same rules as the analyzer's `invalid_use_of_protected_member`). `Cell.set` stays public by design.
+   *Accept:* an analyzer fixture calling `store.set` from a widget reports the diagnostic; `cell.set` does not.
+ - **FR-32 Transition log and time travel.** Opt-in `Lucia.log = TransitionLog(limit: 500)`: ring buffer of transitions, `toJson()` export, `jumpTo(i)` restores every store to that point (debug only), `resume()` returns to live.
+   *Accept:* 3 changes on 2 stores, jumpTo(1) shows the states after change 1 in all stores, resume restores the latest.
+@@ -248,7 +248,7 @@
+   *As built:* the fake is `whenStates(store, states, {interval})`: it drives a real store of the app's own type through fixed states (BLoC's `whenListen` idea) instead of a separate fake class, so widgets keep reading the type they expect.
+   *Accept:* each option has a passing test and a mutation check.
+ - **FR-35 Pure Dart core.** `lucia` (Store, Derived, Async, Persist, Undo, testing without Flutter) usable in a Dart server or CLI; `flutter_lucia` adds Scope, Watch, React, listenable. Same API names.
+-  *As built:* three packages in one pub workspace: `lucia` (pure Dart, depends only on `meta`), `lucia_test` (`storeTest`, `whenStates`; depends on `test`, so the core carries no test dependency), `flutter_lucia` (re-exports `lucia`; also `flutter_lucia/file_storage.dart`).
++  *As built:* three packages in one pub workspace: `lucia` (pure Dart, no dependencies), `lucia_test` (`storeTest`, `whenStates`; depends on `test`, so the core carries no test dependency), `flutter_lucia` (re-exports `lucia`; also `flutter_lucia/file_storage.dart`).
+   *Accept:* `dart test` on the core package passes with no Flutter SDK import.
+ - **FR-36 Docs.** README quick start, guide (stores, async, derived, testing, architecture layers), cookbook (auth, pagination, forms, offline), BLoC → Lucia mapping table with side-by-side code.
+   *Accept:* every snippet in the docs compiles (doc snippets run as tests).
+@@ -311,13 +311,13 @@
+ layer"; answers: analytics/crash = all (service-neutral core, Firebase ready-made, custom
+ always possible); network = support everything, no future debt; log = all kinds, by environment.
+ 
+-Principles: the core stays pure Dart with one dependency (`meta`); every service sits behind a
++Principles: the core stays pure Dart with no dependencies; every service sits behind a
+ small interface, so an app can swap vendors without touching stores; vendor code lives in
+ optional packages; everything is off or silent until set up, and costs nothing when off.
+ 
+ | Package | Adds | Depends on |
+ |---|---|---|
+-| `lucia` | `Lucia.env`, `Lucia.logger`, `Lucia.analytics`, `Lucia.crashes`, automatic wiring | `meta` |
++| `lucia` | `Lucia.env`, `Lucia.logger`, `Lucia.analytics`, `Lucia.crashes`, automatic wiring | none |
+ | `flutter_lucia` | `catchErrors()` (Flutter + platform errors), `LuciaRouteObserver` (screen views) | Flutter |
+ | `lucia_firebase` | Firebase Analytics, Crashlytics, log breadcrumbs | `firebase_*` |
+ | `lucia_net` | HTTP client on a swappable transport; `package:http` transport | `lucia`, `http` |
+diff -ruN -X meta_excl.txt lucia_meta_base/doc/services.md lucia_meta/doc/services.md
+--- lucia_meta_base/doc/services.md	2026-12-19 01:45:04.000000000 +0530
++++ lucia_meta/doc/services.md	2026-12-19 02:47:10.163015232 +0530
+@@ -186,7 +186,7 @@
+ ```dart
+ import 'package:lucia/lucia.dart';
+ import 'package:lucia_test/lucia_test.dart';
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ class CartStore extends Store<int> {
+   CartStore() : super(0);
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/CHANGELOG.md lucia_meta/packages/lucia/CHANGELOG.md
+--- lucia_meta_base/packages/lucia/CHANGELOG.md	2026-12-19 01:49:16.000000000 +0530
++++ lucia_meta/packages/lucia/CHANGELOG.md	2026-12-19 02:51:31.196447377 +0530
+@@ -5,6 +5,14 @@
+ 
+ New in 0.8:
+ 
++- No dependencies: `@protected` is Lucia's own annotation
++  (`package:lucia/annotations.dart`, enforced by `lucia_lint`'s
++  `lucia_protected_member`), not `package:meta`'s. Not exported from
++  `lucia.dart`, so it never clashes with Flutter's `protected`.
++- Method names (transitions, logs, strict-action messages) are read in web
++  builds too: dartdevc, dart2js and dart2wasm. Minified release web builds
++  carry no names; the strict-action message then asks for
++  `action('name', ...)`.
+ - `ListCell`, `SetCell` and `MapCell`: collections that are also stores and
+   change in place (no copy per change). Reading inside `Watch`, `Derived` or
+   `React` subscribes; each mutating call is one change.
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/lib/annotations.dart lucia_meta/packages/lucia/lib/annotations.dart
+--- lucia_meta_base/packages/lucia/lib/annotations.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia_meta/packages/lucia/lib/annotations.dart	2026-12-19 02:17:57.295707117 +0530
+@@ -0,0 +1,11 @@
++/// Lucia's own annotations (zero dependencies: no `package:meta`).
++///
++/// [protected] marks store members only the store itself may use;
++/// `lucia_lint`'s `lucia_protected_member` rule enforces it in the IDE and
++/// in `dart analyze`. Not exported from `package:lucia/lucia.dart`, so it
++/// never clashes with the `protected` that `package:flutter/foundation.dart`
++/// exports from `package:meta`; import this library (with a prefix if the
++/// file also imports Flutter) to mark your own store members.
++library;
++
++export 'src/core/annotations.dart' show protected;
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/lib/src/core/annotations.dart lucia_meta/packages/lucia/lib/src/core/annotations.dart
+--- lucia_meta_base/packages/lucia/lib/src/core/annotations.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia_meta/packages/lucia/lib/src/core/annotations.dart	2026-12-19 02:17:57.297287864 +0530
+@@ -0,0 +1,24 @@
++/// Lucia's own annotations, so the core needs no package outside the Dart
++/// SDK (zero dependencies).
++library;
++
++/// Marks a store member that only the store itself (and its subclasses)
++/// may use, such as `Store.set`, `Store.update` and the concurrency tasks.
++///
++/// Lucia's replacement for `package:meta`'s `@protected`. The Dart analyzer
++/// knows nothing about it; `lucia_lint`'s `lucia_protected_member` rule
++/// reports every use outside the declaring class or its subclasses, with
++/// the same rules the analyzer applies to `package:meta`'s `@protected`.
++/// `lucia_lint` matches it by element (the top-level constant `protected`
++/// declared in a library of package `lucia`), so a same-named annotation
++/// from another package never counts.
++///
++/// Exported from `package:lucia/annotations.dart` only, not from
++/// `package:lucia/lucia.dart`: `package:flutter/foundation.dart` exports
++/// `package:meta`'s `protected`, and two imported `protected` names would
++/// make every `@protected` in a Flutter app that imports both ambiguous.
++const protected = _Protected();
++
++class _Protected {
++  const _Protected();
++}
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/lib/src/core/naming.dart lucia_meta/packages/lucia/lib/src/core/naming.dart
+--- lucia_meta_base/packages/lucia/lib/src/core/naming.dart	2026-12-18 16:08:31.000000000 +0530
++++ lucia_meta/packages/lucia/lib/src/core/naming.dart	2026-12-19 02:41:34.703364879 +0530
+@@ -1,35 +1,328 @@
+ part of '../core.dart';
+ 
+-final RegExp _frame = RegExp(r'^#\d+\s+(.+?) \((.+)\)$');
++// Reads the name of the store method that called into Lucia from the stack
++// (FR-03). Four trace formats are understood:
++//
++// * Dart VM: `#3      CounterStore.increment (package:app/counter.dart:9:5)`.
++// * dartdevc, debug web builds (`flutter run -d chrome`), source-mapped:
++//   `package:app/counter.dart 9:5     increment`. Members carry no class
++//   name (`plus`, `get total`, `[_load]`, `<fn>` for closures).
++// * dart2js in V8 (Chrome, Edge): `at CounterStore.increment$0 (http://…)`.
++//   The type is the receiver's class, so Lucia's inherited store members
++//   show up under the app's class name (`CounterStore.set$1`). Async
++//   bodies are anonymous (`at http://…`).
++// * dart2wasm in V8: `at M.CounterStore.increment (http://…wasm…)`, with
++//   the declaring class; `inner` marks an async body, `closure at <uri>` a
++//   closure, `_MixinApplication3&Store&_InPlace` a mixin application.
++//
++// Minified release web builds and obfuscated builds carry no names; they
++// are recognized by `_callerName`'s own frame not showing by name.
++
++/// A Dart VM frame.
++final RegExp _vmFrame = RegExp(r'^#\d+\s+(.+?) \((.+)\)$');
++
++/// A source-mapped dartdevc frame: location, line[:column], member.
++final RegExp _mappedFrame = RegExp(r'^(\S+)\s+\d+(?::\d+)?\s+(.+)$');
++
++/// A V8 frame with a name: `at [new ]name (location)`.
++final RegExp _jsFrame = RegExp(r'^at (?:new )?(.+?) \((.+)\)$');
++
++/// A V8 frame of an anonymous function: `at http://host/main.dart.js:9:5`.
++final RegExp _jsAnonymous = RegExp(r'^at [^ ()]+:\d+:\d+$');
++
++/// A dart2js closure class: `CounterStore_increment_closure`, with the
++/// enclosing method after the class name.
++final RegExp _jsClosure = RegExp(
++  r'^(_?[A-Z][A-Za-z0-9]*)_(_?\$?[A-Za-z][A-Za-z0-9]*)_+closure\d*$',
++);
++
++/// A dart2js static member compiled as `Object.CounterStore_create`.
++final RegExp _jsStatic = RegExp(r'^(_?[A-Z][A-Za-z0-9]*)_([A-Za-z]\w*)$');
++
++/// The last part of a dart2js mixin application class name.
++final RegExp _lastPart = RegExp(r'(?:^|_)(_?[A-Za-z][A-Za-z0-9]*)$');
++
++/// This function's own frame.
++final RegExp _selfFrame = RegExp(r'\b_callerName\b');
++
++/// Lucia's own classes, mixins, extensions and top-level functions in this
++/// library: web builds have no `package:` URI on most frames, so Lucia's
++/// frames are told apart by these names there. `test/web_naming_names_test.dart`
++/// checks the set against the sources.
++const Set<String> _luciaNames = {
++  'ActionRule', 'Analytics', 'Async', 'AsyncCell', 'AsyncData', //
++  'AsyncError', 'AsyncLoading', 'AsyncStore', 'BatchSink', 'Cell', //
++  'CellOf', 'ConsoleSink', 'CrashReporter', 'Derived', 'Disposable', //
++  'Effect', 'Family', 'ListCell', 'LogLevel', 'LogRecord', 'LogSink', //
++  'Logger', 'Lucia', 'LuciaEnv', 'LuciaObserver', 'LuciaStorage', //
++  'MapCell', 'MemorySink', 'MemoryStorage', 'MultiAnalytics', //
++  'MultiCrashReporter', 'MultiObserver', 'Mutation', 'Persist', //
++  'Readable', 'ReportableError', 'RetryPolicy', 'SetCell', 'Store', //
++  'StoreFamilyRef', 'StoreRef', 'Tracker', 'Transition', //
++  'TransitionLog', 'Undo', '_Action', '_Base', '_ChangeClock', '_Dep', //
++  '_InPlace', '_InPlaceUpdate', '_Run', '_Selection', '_StoreCore', //
++  '_StoreExtras', '_TaskState', '_afterCreate', '_callListener', //
++  '_callObserver', '_callerName', '_guardObserver', '_guardService', //
++  '_isEmpty', '_jsonSafe', '_jsonValue', '_logJson', '_noop', //
++  '_postChanged', '_postFrom', '_refreshSlowSet', '_registerExtensions', //
++  '_serviceError', '_serviceTransition', '_settled', '_storesJson', //
++  '_trackStore', '_untracked', '_unwindTo', '_updateReporting', 'batch', //
++  'debugListenerCount', 'debugReplaceState', 'inCancelledRun', //
++  'isLuciaStore', 'markStoreReady', 'onRunCancel', //
++  'setStoreRefScopedLookup', '_callerNameIn', '_vmMethod', '_methodOf', //
++  '_mappedMethod', '_jsMethod', '_jsName', '_declaringType', //
++  '_isTypeName', '_membersOf', 'debugCallerName', //
++};
++
++/// Members an app's store inherits from `_Base`, `_StoreCore` and `Store`
++/// that lead into this function. dart2js names a frame after the receiver,
++/// so these show up as `CounterStore.set$1`. Hooks an app overrides
++/// (`onReady`, `dispose`, ...) are not listed: their frames are the app's.
++const Set<String> _storeMembers = {
++  '_addObserver', '_checkAction', '_ensureFresh', '_execute', //
++  '_inCancelledRun', '_markReady', '_methodName', '_nameNow', '_notify', //
++  '_notifyNow', '_notifyUnbatched', '_onChanged', '_onFirstListener', //
++  '_onNoListeners', '_prepare', '_read', '_removeObserver', //
++  '_replaceForTest', '_report', '_reportError', '_restart', '_select', //
++  '_set', '_setSlow', '_start', '_travelTo', '_unwatched', 'action', //
++  'addListener', 'debounced', 'droppable', 'effect', 'once', //
++  'removeListener', 'restartable', 'select', 'sequential', 'set', //
++  'throttled', 'track', 'update', //
++};
++
++/// Members an app's store inherits from `AsyncStore`, `Undo` and `Persist`.
++const Set<String> _asyncMembers = {'load'};
++const Set<String> _undoMembers = {
++  '_record', '_replay', 'clearHistory', 'redo', 'undo', //
++};
++const Set<String> _persistMembers = {
++  '_restore', '_save', '_scheduleSave', 'clearPersisted', //
++};
++
++/// Marks a frame that belongs to Lucia (skip it and read on).
++const String _skip = '\u0000';
++
++/// Marks a Lucia frame of a closure or of an async body resumed after an
++/// `await` (dart2js, dart2wasm). Such a frame is called by the event loop
++/// or a zone, not by a store method, so the frame after it is not the
++/// caller.
++const String _resumed = '\u0001';
+ 
+ /// Name of the store method that called into Lucia, read from the stack
+-/// (FR-03). Skips Lucia's own frames and `dart:` frames; returns null when
+-/// the first remaining frame is not a class method (for example a test
+-/// body), or when the trace carries no symbols (obfuscated builds).
+-String? _callerName() {
+-  for (final raw in StackTrace.current.toString().split('\n')) {
+-    final match = _frame.firstMatch(raw.trim());
+-    if (match == null) continue;
+-    final location = match.group(2)!;
+-    if (location.startsWith('package:lucia/') || location.startsWith('dart:')) {
++/// (FR-03), on the Dart VM and in web builds (dartdevc, dart2js,
++/// dart2wasm); [store] is the store being changed, if any. Skips Lucia's
++/// own frames and SDK frames; returns null when the first remaining frame
++/// is not a class method (for example a test body), and when the trace
++/// carries no names (obfuscated VM builds, minified release web builds).
++@pragma('vm:never-inline')
++@pragma('dart2js:noInline')
++@pragma('wasm:never-inline')
++String? _callerName([Object? store]) =>
++    _callerNameIn(StackTrace.current.toString(), store);
++
++/// [_callerName] for [trace]. For tests: `debugCallerName`.
++String? _callerNameIn(String trace, Object? store) {
++  Set<String>? members;
++  var self = false;
++  var resumed = false;
++  // dart2js: an anonymous async body was just seen; it is a synchronous
++  // start when `_asyncStartSync` follows, else it was resumed.
++  var asyncBody = false;
++  for (final raw in trace.split('\n')) {
++    final line = raw.trim();
++    final String? name;
++    if (_vmFrame.firstMatch(line) case final vm?) {
++      name = _vmMethod(vm.group(1)!, vm.group(2)!);
++    } else if (_jsFrame.firstMatch(line) case final js?) {
++      final member = js.group(1)!;
++      if (asyncBody) {
++        if (member.startsWith('_wrapJsFunctionForAsync_closure.')) continue;
++        asyncBody = false;
++        if (member == 'Object._asyncStartSync') continue;
++        return null;
++      }
++      name = _jsMethod(member, js.group(2)!, members ??= _membersOf(store));
++    } else if (_jsAnonymous.hasMatch(line)) {
++      if (self) asyncBody = true;
++      continue;
++    } else if (_mappedFrame.firstMatch(line) case final mapped?) {
++      name = _mappedMethod(mapped.group(2)!.trim(), mapped.group(1)!);
++    } else {
+       continue;
+     }
+-    return _methodOf(match.group(1)!);
++    if (!self) {
++      // Frames above (StackTrace.current itself) are skipped; names count
++      // only once this function's own frame shows up by name.
++      self = name == _skip && _selfFrame.hasMatch(line);
++      continue;
++    }
++    if (name == _skip || name == _resumed) {
++      resumed = name == _resumed;
++      continue;
++    }
++    return resumed ? null : name;
+   }
+   return null;
+ }
+ 
++/// The Lucia members [store]'s class inherits (dart2js frames).
++Set<String> _membersOf(Object? store) => {
++  if (store is _StoreCore<Object?>) ..._storeMembers,
++  if (store is AsyncStore<Object?>) ..._asyncMembers,
++  if (store is Undo<Object?>) ..._undoMembers,
++  if (store is Persist<Object?>) ..._persistMembers,
++};
++
++/// A VM frame: [member] such as `CounterStore.increment.<anonymous
++/// closure>`, at [location] (a `package:` or `dart:` URI).
++String? _vmMethod(String member, String location) {
++  if (location.startsWith('package:lucia/') || location.startsWith('dart:')) {
++    return _skip;
++  }
++  return _methodOf(member);
++}
++
+ String? _methodOf(String member) {
+   if (member.startsWith('new ')) return '<init>';
+   final parts = member.split('.');
+   if (parts.length < 2) return null;
+   final type = parts[0];
+-  if (type.isEmpty) return null;
+-  final first = type[0];
+-  final isClass = first == '_' || first != first.toLowerCase();
+-  if (!isClass) return null;
++  if (!_isTypeName(type)) return null;
+   final method = parts[1];
+   if (method.startsWith('<')) return null;
+   if (method.isEmpty || method == 'new') return '<init>';
+   return method;
+ }
++
++bool _isTypeName(String name) {
++  if (name.isEmpty) return false;
++  final first = name[0];
++  return first == '_' || first != first.toLowerCase();
++}
++
++/// A source-mapped dartdevc frame: [member] has no class name, so any
++/// named member outside Lucia and the SDK counts; closures (`<fn>`) do not.
++String? _mappedMethod(String member, String location) {
++  if (location.startsWith('package:lucia/') ||
++      location.startsWith('dart:') ||
++      location.startsWith('dart-sdk/') ||
++      location.startsWith('org-dartlang-sdk:') ||
++      // Zone machinery of `Chain.capture` (as in `flutter test`).
++      location.startsWith('package:stack_trace/')) {
++    return _skip;
++  }
++  var name = member;
++  var setter = false;
++  if (name.startsWith('get ')) {
++    name = name.substring(4);
++  } else if (name.startsWith('set ')) {
++    name = name.substring(4);
++    setter = true;
++  }
++  if (name.startsWith('[') && name.endsWith(']')) {
++    name = name.substring(1, name.length - 1);
++  }
++  if (name.isEmpty || name.startsWith('<')) return null;
++  if (name == 'new' || name.contains('.')) return '<init>';
++  return setter ? '$name=' : name;
++}
++
++/// A V8 frame of a dart2js or dart2wasm build: [member] as V8 prints it,
++/// at [location] (a URL, never a `package:` URI). [members]: the Lucia
++/// members the changed store inherits.
++String? _jsMethod(String member, String location, Set<String> members) {
++  var name = member;
++  var resumed = false;
++  final wasm = location.contains('.wasm');
++  if (wasm) {
++    // dart2wasm: `M.Type.method`, `M.topLevel`, `M.Type.method closure at
++    // <uri>`, `M.Type.method inner` (an async body), `M.closure wrapper at
++    // <uri> trampoline`.
++    final dot = name.indexOf('.');
++    if (dot > 0) name = name.substring(dot + 1);
++    if (name.startsWith('closure wrapper')) return _skip;
++    final closure = name.indexOf(' closure at ');
++    if (closure > 0) {
++      name = name.substring(0, closure);
++      resumed = true;
++    }
++    if (name.endsWith(' inner')) {
++      name = name.substring(0, name.length - 6);
++      resumed = true;
++    }
++  }
++  final lucia = resumed ? _resumed : _skip;
++  final dot = name.indexOf('.');
++  if (dot < 0) return _luciaNames.contains(name) ? lucia : null;
++  var type = name.substring(0, dot);
++  var method = name.substring(dot + 1);
++  if (type == 'Object') {
++    // dart2js top-level function (`Object.batch`) or static member
++    // (`Object.Lucia_action`).
++    if (_luciaNames.contains(method)) return lucia;
++    final static = _jsStatic.firstMatch(method);
++    if (static == null) return null;
++    if (_luciaNames.contains(static.group(1))) return lucia;
++    return _jsName(static.group(2)!, static.group(1)!);
++  }
++  final closure = _jsClosure.firstMatch(type);
++  if (closure != null) {
++    // dart2js closure: `CounterStore_increment_closure.call$0`.
++    type = closure.group(1)!;
++    method = closure.group(2)!;
++    if (_luciaNames.contains(type)) return _resumed;
++  } else if (type.contains('closure')) {
++    // A closure in a top-level function, or of an unknown shape.
++    return _luciaNames.any(type.startsWith) ? _resumed : null;
++  }
++  if (_luciaNames.contains(_declaringType(type))) {
++    return method.startsWith(r'$async$') ? _resumed : lucia;
++  }
++  if (!_isTypeName(type)) return null;
++  final dart = _jsName(method, type);
++  // dart2js: a Lucia member inherited by the app's store class.
++  if (!wasm && dart != null && members.contains(dart)) return _skip;
++  return dart;
++}
++
++/// The class or mixin that declares a method of [type]: for a mixin
++/// application, its last mixin (dart2wasm `_MixinApplication3&Store&_InPlace`,
++/// dart2js `_ListCell_Store_ListMixin__InPlace`), else [type] itself.
++String _declaringType(String type) {
++  if (_luciaNames.contains(type)) return type;
++  final amp = type.lastIndexOf('&');
++  if (amp >= 0) return type.substring(amp + 1);
++  return _lastPart.firstMatch(type)?.group(1) ?? type;
++}
++
++/// [method] as dart2js or dart2wasm names it in [type], back in Dart terms:
++/// `increment$0` → `increment`, `get$total` → `total`, `set$total` →
++/// `total=`, `$set$1` → `set`, `load$body$AsyncStore` → `load`,
++/// `CounterStore$named$0` (a constructor body) → `<init>`.
++String? _jsName(String method, String type) {
++  var name = method;
++  var setter = false;
++  if (name.startsWith(r'get$')) {
++    name = name.substring(4);
++  } else if (name.startsWith(r'set$')) {
++    name = name.substring(4);
++    setter = true;
++  }
++  if (name.startsWith(r'$async$')) {
++    name = name.substring(7);
++  } else if (name.startsWith(r'$')) {
++    name = name.substring(1); // escaped, as `$set$1` for `set`
++  }
++  if (name == type || name.startsWith('$type\$')) return '<init>';
++  final dollar = name.length > 1 ? name.indexOf(r'$', 1) : -1;
++  if (dollar > 0) name = name.substring(0, dollar);
++  if (name.isEmpty || name.startsWith(r'$') || name.startsWith('<')) {
++    return null;
++  }
++  return setter ? '$name=' : name;
++}
++
++/// [_callerName] for a recorded [trace] of a change to [store]. For
++/// Lucia's own tests of the trace formats; not exported from `lucia.dart`.
++String? debugCallerName(String trace, [Object? store]) =>
++    _callerNameIn(trace, store);
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/lib/src/core/observer.dart lucia_meta/packages/lucia/lib/src/core/observer.dart
+--- lucia_meta_base/packages/lucia/lib/src/core/observer.dart	2026-12-19 00:05:19.000000000 +0530
++++ lucia_meta/packages/lucia/lib/src/core/observer.dart	2026-12-19 02:41:46.318034133 +0530
+@@ -16,8 +16,12 @@
+   final Readable<T> store;
+ 
+   /// Name of the store method that caused the change: the name given to
+-  /// `action` (FR-71), else captured from the stack trace. `<unknown>` when it
+-  /// cannot be read, `<off>` when capturing is off (release builds).
++  /// `action` (FR-71), else captured from the stack trace (on the Dart VM
++  /// and in dartdevc, dart2js and dart2wasm web builds). `<unknown>` when it
++  /// cannot be read: outside a store method, in minified release web builds
++  /// and obfuscated builds, and in JS web builds after an `await` in the
++  /// store's own async method (name those with `action`, or run them as a
++  /// task). `<off>` when capturing is off (release builds).
+   final String method;
+ 
+   /// The data given to the `action` that made this change (FR-71), or null.
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/lib/src/core/store.dart lucia_meta/packages/lucia/lib/src/core/store.dart
+--- lucia_meta_base/packages/lucia/lib/src/core/store.dart	2026-12-19 02:08:05.000000000 +0530
++++ lucia_meta/packages/lucia/lib/src/core/store.dart	2026-12-19 02:38:47.367719960 +0530
+@@ -386,10 +386,19 @@
+     if (_actionExempt > 0 || Zone.current[_actionKey] != null) return;
+     final method = _methodName(null, Zone.current[_runKey]);
+     final where = '$runtimeType.$method';
+-    final message =
+-        'Lucia: $where changed state outside an action '
+-        '(Lucia.actionRule is ${Lucia._actionRule.name}). '
+-        "Wrap the change: action('$method', () => ...).";
++    final message = method == '<unknown>' || method == '<off>'
++        // No method name: names are off (Lucia.captureMethodNames), the
++        // change came from outside a store method, or the build carries no
++        // names (minified release web builds, obfuscated builds).
++        ? 'Lucia: $runtimeType changed state outside an action '
++              '(Lucia.actionRule is ${Lucia._actionRule.name}), and the '
++              'calling method could not be named here (outside a store '
++              'method, Lucia.captureMethodNames off, or a minified or '
++              'obfuscated build). Wrap the change in a named action: '
++              "action('name', () => ...)."
++        : 'Lucia: $where changed state outside an action '
++              '(Lucia.actionRule is ${Lucia._actionRule.name}). '
++              "Wrap the change: action('$method', () => ...).";
+     if (Lucia._actionRule == ActionRule.required && !_isProduct) {
+       throw StateError(message);
+     }
+@@ -448,7 +457,7 @@
+   String _methodName(String? given, Object? run) {
+     if (given != null) return given;
+     if (!Lucia.captureMethodNames) return '<off>';
+-    return _callerName() ?? (run is _Run ? run.name : null) ?? '<unknown>';
++    return _callerName(this) ?? (run is _Run ? run.name : null) ?? '<unknown>';
+   }
+ 
+   void _reportError(Object error, StackTrace stackTrace, String? name) {
+@@ -463,7 +472,7 @@
+   }
+ 
+   String? _nameNow() =>
+-      !_reporting || !Lucia.captureMethodNames ? null : _callerName();
++      !_reporting || !Lucia.captureMethodNames ? null : _callerName(this);
+ 
+   Future<void> _restart(
+     _TaskState task,
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/lib/src/core.dart lucia_meta/packages/lucia/lib/src/core.dart
+--- lucia_meta_base/packages/lucia/lib/src/core.dart	2026-12-19 02:07:28.000000000 +0530
++++ lucia_meta/packages/lucia/lib/src/core.dart	2026-12-19 02:17:57.298609944 +0530
+@@ -7,7 +7,7 @@
+ import 'dart:developer' as developer;
+ import 'dart:math' show Random;
+ 
+-import 'package:meta/meta.dart';
++import 'core/annotations.dart';
+ 
+ part 'core/readable.dart';
+ part 'core/tracking.dart';
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/pubspec.yaml lucia_meta/packages/lucia/pubspec.yaml
+--- lucia_meta_base/packages/lucia/pubspec.yaml	2026-12-19 01:49:27.000000000 +0530
++++ lucia_meta/packages/lucia/pubspec.yaml	2026-12-19 02:17:57.300114316 +0530
+@@ -15,8 +15,6 @@
+ 
+ resolution: workspace
+ 
+-dependencies:
+-  meta: ^1.15.0
+-
+ dev_dependencies:
+-  test: ^1.25.0
++  flutter_test:
++    sdk: flutter
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/async_test.dart lucia_meta/packages/lucia/test/async_test.dart
+--- lucia_meta_base/packages/lucia/test/async_test.dart	2026-12-18 17:38:44.000000000 +0530
++++ lucia_meta/packages/lucia/test/async_test.dart	2026-12-19 02:17:57.301572313 +0530
+@@ -1,4 +1,4 @@
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ import 'package:lucia/lucia.dart';
+ 
+ import 'support.dart';
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/derived_test.dart lucia_meta/packages/lucia/test/derived_test.dart
+--- lucia_meta_base/packages/lucia/test/derived_test.dart	2026-12-18 17:38:44.000000000 +0530
++++ lucia_meta/packages/lucia/test/derived_test.dart	2026-12-19 02:17:57.302972976 +0530
+@@ -1,7 +1,7 @@
+ // Tests change some stores directly to check the store itself.
+ // ignore_for_file: invalid_use_of_protected_member
+ 
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ import 'package:lucia/lucia.dart';
+ 
+ import 'support.dart';
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/fast_path_test.dart lucia_meta/packages/lucia/test/fast_path_test.dart
+--- lucia_meta_base/packages/lucia/test/fast_path_test.dart	2026-12-18 17:38:44.000000000 +0530
++++ lucia_meta/packages/lucia/test/fast_path_test.dart	2026-12-19 02:17:57.304527598 +0530
+@@ -3,7 +3,7 @@
+ // cancelled runs that leave work behind.
+ import 'dart:async';
+ 
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ import 'package:lucia/lucia.dart';
+ 
+ class LeftBehind extends Store<int> {
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/fr26_file_storage_test.dart lucia_meta/packages/lucia/test/fr26_file_storage_test.dart
+--- lucia_meta_base/packages/lucia/test/fr26_file_storage_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia_meta/packages/lucia/test/fr26_file_storage_test.dart	2026-12-19 02:22:11.634855316 +0530
+@@ -0,0 +1,70 @@
++// FR-26 persistence through FileStorage (dart:io, so VM only). Moved out of
++// v02_core_test.dart so the rest of that file also runs in the browser.
++@TestOn('vm')
++library;
++
++import 'dart:convert';
++import 'dart:io';
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/file_storage.dart';
++import 'package:lucia/lucia.dart';
++
++import 'support.dart';
++
++class Settings extends Store<int> with Persist<int> {
++  Settings() : super(1);
++  @override
++  String get persistKey => 'settings';
++  @override
++  Object? toJson(int state) => {'v': state};
++  @override
++  int fromJson(Object? json) => (json! as Map<String, Object?>)['v']! as int;
++  void change(int v) => set(v);
++}
++
++void main() {
++  setUp(() => Lucia.observer = RecordingObserver());
++  tearDown(() {
++    Lucia.observer = null;
++    Lucia.storage = null;
++    Lucia.captureMethodNames = true;
++  });
++
++  group('FR-26 persist', () {
++    group('FileStorage', () {
++      late Directory dir;
++      setUp(() async => dir = await Directory.systemTemp.createTemp('lucia'));
++      tearDown(() => dir.delete(recursive: true));
++
++      test('round trip through the file, with coalesced writes', () async {
++        final storage = await FileStorage.open(dir);
++        Lucia.storage = storage;
++        final settings = Settings()..change(5);
++        await flush();
++        await Future.wait([storage.write('a', 1), storage.write('b', 2)]);
++        await storage.delete('a');
++        final reopened = await FileStorage.open(dir);
++        expect(reopened.read('settings'), {'v': 5});
++        expect(reopened.read('a'), isNull);
++        expect(reopened.read('b'), 2);
++        expect(settings.state, 5);
++        expect(File('${dir.path}/lucia_state.json.tmp').existsSync(), isFalse);
++      });
++
++      test('a corrupt file is kept aside and storage starts empty', () async {
++        File('${dir.path}/lucia_state.json').writeAsStringSync('{broken');
++        final storage = await FileStorage.open(dir);
++        expect(storage.read('settings'), isNull);
++        expect(
++          File('${dir.path}/lucia_state.json.corrupt').existsSync(),
++          isTrue,
++        );
++
++        File('${dir.path}/other.json').writeAsStringSync(jsonEncode([1, 2]));
++        final notObject = await FileStorage.open(dir, fileName: 'other.json');
++        expect(notObject.read('x'), isNull);
++      });
++    });
++  });
++}
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/fr31_protected_test.dart lucia_meta/packages/lucia/test/fr31_protected_test.dart
+--- lucia_meta_base/packages/lucia/test/fr31_protected_test.dart	2026-12-18 23:56:13.000000000 +0530
++++ lucia_meta/packages/lucia/test/fr31_protected_test.dart	2026-12-19 02:22:19.335935971 +0530
+@@ -1,8 +1,13 @@
+ // FR-31: changing a store from outside it is an analyzer diagnostic;
+-// a Cell may be set by anyone. Runs the real `dart analyze` on a sample.
++// a Cell may be set by anyone. Runs the real `dart analyze` on a sample,
++// with the lucia_lint plugin (whose `lucia_protected_member` rule enforces
++// Lucia's own `@protected`) enabled from this workspace by path.
++@TestOn('vm')
++library;
++
+ import 'dart:io';
+ 
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ const _sample = '''
+ import 'package:lucia/lucia.dart';
+@@ -31,6 +36,13 @@
+       final dir = Directory('test/_fr31_sample')..createSync();
+       addTearDown(() => dir.deleteSync(recursive: true));
+       File('${dir.path}/sample.dart').writeAsStringSync(_sample);
++      final lint = Directory('../lucia_lint').absolute.path;
++      File('${dir.path}/analysis_options.yaml').writeAsStringSync(
++        'include: ../../analysis_options.yaml\n'
++        'plugins:\n'
++        '  lucia_lint:\n'
++        '    path: $lint\n',
++      );
+ 
+       // Under `flutter test` the running executable is the Flutter tester,
+       // not dart: find dart next to it via FLUTTER_ROOT.
+@@ -46,12 +58,12 @@
+       final lines =
+           '${result.stdout}${result.stderr}'
+               .split('\n')
+-              .where((l) => l.contains('INVALID_USE_OF_PROTECTED_MEMBER'))
++              .where((l) => l.contains('LUCIA_PROTECTED_MEMBER'))
+               .map((l) => int.parse(l.split('|')[4]))
+               .toList()
+             ..sort();
+       expect(lines, [10, 11, 12, 13]);
+     },
+-    timeout: const Timeout(Duration(minutes: 2)),
++    timeout: const Timeout(Duration(minutes: 5)),
+   );
+ }
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/fr32_log_test.dart lucia_meta/packages/lucia/test/fr32_log_test.dart
+--- lucia_meta_base/packages/lucia/test/fr32_log_test.dart	2026-12-18 17:38:44.000000000 +0530
++++ lucia_meta/packages/lucia/test/fr32_log_test.dart	2026-12-19 02:17:57.307301675 +0530
+@@ -1,7 +1,7 @@
+ import 'dart:convert';
+ 
+ import 'package:lucia/lucia.dart';
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ import 'support.dart';
+ 
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/fr33_devtools_test.dart lucia_meta/packages/lucia/test/fr33_devtools_test.dart
+--- lucia_meta_base/packages/lucia/test/fr33_devtools_test.dart	2026-12-18 23:57:34.000000000 +0530
++++ lucia_meta/packages/lucia/test/fr33_devtools_test.dart	2026-12-19 02:22:19.337501676 +0530
+@@ -1,10 +1,13 @@
+ // FR-33: the service extensions the DevTools panel uses, called over a real
+ // VM service connection, as DevTools does.
++@TestOn('vm')
++library;
++
+ import 'dart:async';
+ import 'dart:convert';
+ import 'dart:io';
+ 
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ void main() {
+   late Process app;
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/fr46_file_sink_test.dart lucia_meta/packages/lucia/test/fr46_file_sink_test.dart
+--- lucia_meta_base/packages/lucia/test/fr46_file_sink_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia_meta/packages/lucia/test/fr46_file_sink_test.dart	2026-12-19 02:22:11.654597309 +0530
+@@ -0,0 +1,44 @@
++// FR-46 FileSink (dart:io, so VM only). Moved out of v05_services_test.dart
++// so the rest of that file also runs in the browser.
++@TestOn('vm')
++library;
++
++import 'dart:io';
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/file_log.dart';
++import 'package:lucia/lucia.dart';
++
++void main() {
++  setUp(() {
++    Lucia.env = LuciaEnv.development;
++    Lucia.analytics = null;
++    Lucia.crashes = null;
++    Lucia.logger = Logger(level: LogLevel.off);
++  });
++
++  group('FR-46 log', () {
++    test('FileSink writes lines and rolls over', () {
++      final dir = Directory.systemTemp.createTempSync('lucia_log');
++      addTearDown(() => dir.deleteSync(recursive: true));
++      final sink = FileSink(dir, maxBytes: 200, keep: 2);
++      final log = Logger(sinks: [sink]);
++      for (var i = 0; i < 16; i++) {
++        log.i('line $i ${'x' * 20}');
++      }
++      sink.close();
++      final files = sink.files;
++      expect(files.map((f) => f.uri.pathSegments.last), [
++        'lucia.log',
++        'lucia.1.log',
++        'lucia.2.log',
++      ]);
++      expect(files.first.readAsStringSync(), contains('line 15'));
++      for (final f in files) {
++        expect(f.lengthSync(), lessThanOrEqualTo(200));
++      }
++      final all = files.reversed.map((f) => f.readAsStringSync()).join();
++      expect(all, isNot(contains('line 0 '))); // oldest rolled away
++    });
++  });
++}
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/notify_path_test.dart lucia_meta/packages/lucia/test/notify_path_test.dart
+--- lucia_meta_base/packages/lucia/test/notify_path_test.dart	2026-12-19 02:00:01.000000000 +0530
++++ lucia_meta/packages/lucia/test/notify_path_test.dart	2026-12-19 02:17:57.310008919 +0530
+@@ -4,7 +4,7 @@
+ // and `Persist` restoring on first read.
+ import 'dart:async';
+ 
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ import 'package:lucia/lucia.dart';
+ 
+ class Saved extends Store<int> with Persist<int> {
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/store_test.dart lucia_meta/packages/lucia/test/store_test.dart
+--- lucia_meta_base/packages/lucia/test/store_test.dart	2026-12-18 17:38:44.000000000 +0530
++++ lucia_meta/packages/lucia/test/store_test.dart	2026-12-19 02:31:20.711542018 +0530
+@@ -3,7 +3,7 @@
+ 
+ import 'dart:async';
+ 
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ import 'package:lucia/lucia.dart';
+ 
+ import 'support.dart';
+@@ -68,10 +68,17 @@
+       expect(observer.methods, ['addTwo']);
+     });
+ 
+-    test('method name survives an await', () async {
+-      await CounterStore().incrementLater();
+-      expect(observer.methods, ['incrementLater']);
+-    });
++    // JS builds (dartdevc, dart2js) run an async body after its first
++    // await in an anonymous function with no caller frames, so there the
++    // name is `<unknown>` unless the change is in an action or a task.
++    test(
++      'method name survives an await',
++      () async {
++        await CounterStore().incrementLater();
++        expect(observer.methods, ['incrementLater']);
++      },
++      testOn: '!js',
++    );
+ 
+     test('method name survives an await inside a task', () async {
+       final store = SearchStore();
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/v02_core_test.dart lucia_meta/packages/lucia/test/v02_core_test.dart
+--- lucia_meta_base/packages/lucia/test/v02_core_test.dart	2026-12-18 17:38:44.000000000 +0530
++++ lucia_meta/packages/lucia/test/v02_core_test.dart	2026-12-19 02:23:03.582918380 +0530
+@@ -3,11 +3,7 @@
+ 
+ import 'dart:async';
+ 
+-import 'dart:convert';
+-import 'dart:io';
+-
+-import 'package:test/test.dart';
+-import 'package:lucia/file_storage.dart';
++import 'package:flutter_test/flutter_test.dart';
+ import 'package:lucia/lucia.dart';
+ 
+ import 'support.dart';
+@@ -395,41 +391,6 @@
+       expect(editor.state, 1);
+       expect(SavedEditor().state, 1);
+     });
+-
+-    group('FileStorage', () {
+-      late Directory dir;
+-      setUp(() async => dir = await Directory.systemTemp.createTemp('lucia'));
+-      tearDown(() => dir.delete(recursive: true));
+-
+-      test('round trip through the file, with coalesced writes', () async {
+-        final storage = await FileStorage.open(dir);
+-        Lucia.storage = storage;
+-        final settings = Settings()..change(5);
+-        await flush();
+-        await Future.wait([storage.write('a', 1), storage.write('b', 2)]);
+-        await storage.delete('a');
+-        final reopened = await FileStorage.open(dir);
+-        expect(reopened.read('settings'), {'v': 5});
+-        expect(reopened.read('a'), isNull);
+-        expect(reopened.read('b'), 2);
+-        expect(settings.state, 5);
+-        expect(File('${dir.path}/lucia_state.json.tmp').existsSync(), isFalse);
+-      });
+-
+-      test('a corrupt file is kept aside and storage starts empty', () async {
+-        File('${dir.path}/lucia_state.json').writeAsStringSync('{broken');
+-        final storage = await FileStorage.open(dir);
+-        expect(storage.read('settings'), isNull);
+-        expect(
+-          File('${dir.path}/lucia_state.json.corrupt').existsSync(),
+-          isTrue,
+-        );
+-
+-        File('${dir.path}/other.json').writeAsStringSync(jsonEncode([1, 2]));
+-        final notObject = await FileStorage.open(dir, fileName: 'other.json');
+-        expect(notObject.read('x'), isNull);
+-      });
+-    });
+   });
+ 
+   group('FR-27 undo', () {
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/v04_core_test.dart lucia_meta/packages/lucia/test/v04_core_test.dart
+--- lucia_meta_base/packages/lucia/test/v04_core_test.dart	2026-12-18 17:01:29.000000000 +0530
++++ lucia_meta/packages/lucia/test/v04_core_test.dart	2026-12-19 02:17:57.314279451 +0530
+@@ -4,7 +4,7 @@
+ 
+ import 'package:lucia/lucia.dart';
+ import 'package:lucia/src/core.dart' show debugListenerCount;
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ class Counter extends Store<int> {
+   Counter() : super(0);
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/v05_services_test.dart lucia_meta/packages/lucia/test/v05_services_test.dart
+--- lucia_meta_base/packages/lucia/test/v05_services_test.dart	2026-12-18 18:41:23.000000000 +0530
++++ lucia_meta/packages/lucia/test/v05_services_test.dart	2026-12-19 02:23:01.522619144 +0530
+@@ -1,10 +1,8 @@
+ // v0.5: FR-45 environment, FR-46 log, FR-47 analytics, FR-48 crashes.
+ import 'dart:async';
+-import 'dart:io';
+ 
+-import 'package:lucia/file_log.dart';
+ import 'package:lucia/lucia.dart';
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ class Recorded extends Analytics {
+   final calls = <String>[];
+@@ -211,7 +209,7 @@
+           interval: const Duration(milliseconds: 30),
+           keep: 3,
+           send: (batch) async {
+-            if (failing) throw const SocketException('offline');
++            if (failing) throw StateError('offline');
+             sent.add([for (final r in batch) r.message]);
+           },
+         );
+@@ -242,29 +240,6 @@
+       },
+     );
+ 
+-    test('FileSink writes lines and rolls over', () {
+-      final dir = Directory.systemTemp.createTempSync('lucia_log');
+-      addTearDown(() => dir.deleteSync(recursive: true));
+-      final sink = FileSink(dir, maxBytes: 200, keep: 2);
+-      final log = Logger(sinks: [sink]);
+-      for (var i = 0; i < 16; i++) {
+-        log.i('line $i ${'x' * 20}');
+-      }
+-      sink.close();
+-      final files = sink.files;
+-      expect(files.map((f) => f.uri.pathSegments.last), [
+-        'lucia.log',
+-        'lucia.1.log',
+-        'lucia.2.log',
+-      ]);
+-      expect(files.first.readAsStringSync(), contains('line 15'));
+-      for (final f in files) {
+-        expect(f.lengthSync(), lessThanOrEqualTo(200));
+-      }
+-      final all = files.reversed.map((f) => f.readAsStringSync()).join();
+-      expect(all, isNot(contains('line 0 '))); // oldest rolled away
+-    });
+-
+     test('in a store, logger is tagged with the store type', () {
+       final sink = MemorySink();
+       Lucia.logger = memoryLogger(sink, LogLevel.info);
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/v07_test.dart lucia_meta/packages/lucia/test/v07_test.dart
+--- lucia_meta_base/packages/lucia/test/v07_test.dart	2026-12-19 00:11:14.000000000 +0530
++++ lucia_meta/packages/lucia/test/v07_test.dart	2026-12-19 02:17:57.316546863 +0530
+@@ -1,7 +1,7 @@
+ // v0.7: named actions (FR-71), store references (FR-70), the set fast
+ // path (FR-72).
+ import 'package:lucia/lucia.dart';
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ import 'support.dart';
+ 
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/v08_adversarial_test.dart lucia_meta/packages/lucia/test/v08_adversarial_test.dart
+--- lucia_meta_base/packages/lucia/test/v08_adversarial_test.dart	2026-12-19 01:51:36.000000000 +0530
++++ lucia_meta/packages/lucia/test/v08_adversarial_test.dart	2026-12-19 02:17:57.318652483 +0530
+@@ -7,7 +7,7 @@
+ import 'package:lucia/lucia.dart';
+ // ignore: implementation_imports
+ import 'package:lucia/src/core.dart' show debugReplaceState;
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ import 'support.dart';
+ 
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/v08_test.dart lucia_meta/packages/lucia/test/v08_test.dart
+--- lucia_meta_base/packages/lucia/test/v08_test.dart	2026-12-19 01:14:54.000000000 +0530
++++ lucia_meta/packages/lucia/test/v08_test.dart	2026-12-19 02:17:57.320115480 +0530
+@@ -2,7 +2,7 @@
+ import 'dart:async';
+ 
+ import 'package:lucia/lucia.dart';
+-import 'package:test/test.dart';
++import 'package:flutter_test/flutter_test.dart';
+ 
+ import 'support.dart';
+ 
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/web_naming_names_test.dart lucia_meta/packages/lucia/test/web_naming_names_test.dart
+--- lucia_meta_base/packages/lucia/test/web_naming_names_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia_meta/packages/lucia/test/web_naming_names_test.dart	2026-12-19 02:41:19.089608981 +0530
+@@ -0,0 +1,81 @@
++// FR-03 on the web: Lucia's frames are told apart by name there, so every
++// class, mixin, extension and top-level function of the core library must
++// be known to naming.dart. Reads the sources, so VM only.
++@TestOn('vm')
++library;
++
++import 'dart:io';
++
++import 'package:flutter_test/flutter_test.dart';
++// ignore: implementation_imports
++import 'package:lucia/src/core.dart' show debugCallerName;
++
++final _type = RegExp(
++  r'^(?:(?:abstract|final|base|sealed|interface|mixin)\s+)*'
++  r'(?:class|mixin|enum|extension type|extension)\s+(\w+)',
++);
++final _function = RegExp(
++  r'^[\w<>?,\s\[\]]*?\b(?:get\s+)?(\w+)(?:<[^>]*>)?\s*(?:\(|=>|\{)',
++);
++final _notFunction = RegExp(
++  r'^(part|import|export|library|typedef|const|final|var|late|@)\b',
++);
++
++/// Names declared at the top level of the core library's sources.
++({Set<String> types, Set<String> functions}) _declared() {
++  final types = <String>{};
++  final functions = <String>{};
++  final files = [
++    File('lib/src/core.dart'),
++    ...Directory('lib/src/core').listSync().whereType<File>().where(
++      (f) => f.path.endsWith('.dart') && !f.path.endsWith('annotations.dart'),
++    ),
++  ];
++  for (final file in files) {
++    for (final line in file.readAsLinesSync()) {
++      final type = _type.firstMatch(line);
++      if (type != null) {
++        types.add(type.group(1)!);
++        continue;
++      }
++      if (!RegExp('^[A-Za-z_]').hasMatch(line) || _notFunction.hasMatch(line)) {
++        continue;
++      }
++      final function = _function.firstMatch(line);
++      if (function == null) continue;
++      final name = function.group(1)!;
++      // `void Function()? onRunCancel(...)`: the name follows `Function`.
++      if (name == 'Function') {
++        final real = RegExp(r'\)\??\s+(\w+)\(').firstMatch(line);
++        if (real != null) functions.add(real.group(1)!);
++        continue;
++      }
++      if (line.split(name).first.contains('=')) continue;
++      functions.add(name);
++    }
++  }
++  return (types: types, functions: functions);
++}
++
++String _wasmTrace(String luciaFrame) =>
++    '''
++    at M._callerName (http://h/main.dart.wasm:wasm-function[1]:0x1)
++    at M.$luciaFrame (http://h/main.dart.wasm:wasm-function[2]:0x2)
++    at M.AppStore.save (http://h/main.dart.wasm:wasm-function[3]:0x3)
++''';
++
++void main() {
++  test('every core type and top-level function is skipped as Lucia\'s own '
++      'in web traces', () {
++    final (:types, :functions) = _declared();
++    expect(types, contains('_StoreCore'));
++    expect(functions, containsAll(['batch', '_callerName', 'onRunCancel']));
++    final missing = [
++      for (final type in types)
++        if (debugCallerName(_wasmTrace('$type.run')) != 'save') type,
++      for (final function in functions)
++        if (debugCallerName(_wasmTrace(function)) != 'save') function,
++    ];
++    expect(missing, isEmpty, reason: 'add these to _luciaNames');
++  });
++}
+diff -ruN -X meta_excl.txt lucia_meta_base/packages/lucia/test/web_naming_test.dart lucia_meta/packages/lucia/test/web_naming_test.dart
+--- lucia_meta_base/packages/lucia/test/web_naming_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia_meta/packages/lucia/test/web_naming_test.dart	2026-12-19 02:52:31.787311754 +0530
+@@ -0,0 +1,259 @@
++// FR-03 method names from the stack traces of every compiler: the Dart VM,
++// dartdevc (debug web), dart2js and dart2wasm. The traces are recorded from
++// real runs (Chrome 2026-12, Flutter 3.50); they are parsed here on any
++// platform. The live check in the browser is store_test.dart and friends
++// under `flutter test --platform chrome [--wasm]`.
++import 'package:flutter_test/flutter_test.dart';
++import 'package:lucia/lucia.dart';
++// ignore: implementation_imports
++import 'package:lucia/src/core.dart' show debugCallerName;
++
++class Counter extends Store<int> {
++  Counter() : super(0);
++  void plus() => set(state + 1);
++}
++
++class Users extends AsyncStore<String> {}
++
++const _ddc = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28                get current
++package:lucia/src/core/naming.dart 67:30                                          _callerName
++package:lucia/src/core/store.dart 460:26                                          [_methodName]
++package:lucia/src/core/store.dart 421:13                                          [_report]
++package:lucia/src/core/store.dart 379:21                                          [_setSlow]
++package:lucia/src/core/store.dart 350:7                                           [_set]
++package:lucia/src/core/store.dart 126:24                                          set
++counter.dart 5:62                                                                 %MEMBER%
++main.dart 9:65                                                                    <fn>
++package:test_api/src/backend/declarer.dart 253:25                                 <fn>
++''';
++
++const _ddcAsyncStart = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28                get current
++package:lucia/src/core/naming.dart 67:30                                          _callerName
++package:lucia/src/core/store.dart 475:57                                          [_nameNow]
++package:lucia/src/core/async.dart 168:18                                          <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 618:19               <fn>
++package:stack_trace/src/stack_zone_specification.dart 138:43                      <fn>
++package:stack_trace/src/stack_zone_specification.dart 207:15                      [_run]
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 537:3                _asyncStartSync
++package:lucia/src/core/async.dart 165:16                                          load
++support.dart 113:29                                                               refresh
++main.dart 4:108                                                                   <fn>
++''';
++
++const _ddcResumed = '''
++dart-sdk/lib/_internal/js_dev_runtime/patch/core_patch.dart 749:28                get current
++package:lucia/src/core/naming.dart 67:30                                          _callerName
++package:lucia/src/core/store.dart 460:26                                          [_methodName]
++package:lucia/src/core/store.dart 350:7                                           [_set]
++package:lucia/src/core/store.dart 126:24                                          set
++support.dart 39:5                                                                 <fn>
++dart-sdk/lib/_internal/js_dev_runtime/patch/async_patch.dart 618:19               <fn>
++dart-sdk/lib/async/zone.dart 843:24                                               [_runUnaryZoned]
++''';
++
++const _wasm = '''
++    at M._callerName (http://localhost:59075/main.dart.wasm:wasm-function[8037]:0xc81c0)
++    at M._StoreCore._methodName (http://localhost:59075/main.dart.wasm:wasm-function[7992]:0xc7890)
++    at M._StoreCore._report closure at file:///app/lucia/lib/src/core/store.dart:418:20 (http://localhost:59075/main.dart.wasm:wasm-function[7736]:0xb8bb3)
++    at M.closure wrapper at file:///app/lucia/lib/src/core/store.dart:418:20 trampoline (http://localhost:59075/main.dart.wasm:wasm-function[7681]:0xb803a)
++    at M._guardObserver (http://localhost:59075/main.dart.wasm:wasm-function[7682]:0xb808b)
++    at M._StoreCore._report (http://localhost:59075/main.dart.wasm:wasm-function[7671]:0xb7f40)
++    at M._MixinApplication45&Store&ListMixin&_InPlace._changed (http://localhost:59075/main.dart.wasm:wasm-function[8643]:0xd19fb)
++    at M.ListCell.add (body) (http://localhost:59075/main.dart.wasm:wasm-function[8639]:0xd1897)
++    at M.ListCell.add (unchecked entry) (http://localhost:59075/main.dart.wasm:wasm-function[8638]:0xd1871)
++    at M.%MEMBER% (http://localhost:59075/main.dart.wasm:wasm-function[9586]:0xe12d3)
++    at M.main closure at org-dartlang-app:///main.dart:132:65 (http://localhost:59075/main.dart.wasm:wasm-function[9585]:0xe12a4)
++''';
++
++const _wasmResumed = '''
++    at M._callerName (http://localhost:59075/main.dart.wasm:wasm-function[8037]:0xc81c0)
++    at M._StoreCore._methodName (http://localhost:59075/main.dart.wasm:wasm-function[7992]:0xc7890)
++    at M._StoreCore._set (http://localhost:59075/main.dart.wasm:wasm-function[7643]:0xb78ea)
++    at M.AsyncStore.load inner (http://localhost:59075/main.dart.wasm:wasm-function[7628]:0xb608d)
++    at M._awaitHelper closure at org-dartlang-sdk:///dart-sdk/lib/_internal/wasm/common/async_patch.dart:95:5 (http://localhost:59075/main.dart.wasm:wasm-function[5011]:0x8d04d)
++    at M.StackZoneSpecification._run (http://localhost:59075/main.dart.wasm:wasm-function[746]:0x4a880)
++''';
++
++const _dart2js = '''
++Error
++    at Object.StackTrace_current (http://localhost/main.dart.js:2203:38)
++    at Object._callerName (http://localhost/main.dart.js:4011:20)
++    at Counter._methodName\$2 (http://localhost/main.dart.js:4102:16)
++    at Counter._report\$3 (http://localhost/main.dart.js:4123:16)
++    at Counter._setSlow\$2 (http://localhost/main.dart.js:4140:12)
++    at Counter._set\$2 (http://localhost/main.dart.js:4155:12)
++    at Counter.\$set\$1 (http://localhost/main.dart.js:4160:12)
++    at Counter.%MEMBER% (http://localhost/main.dart.js:5012:12)
++    at http://localhost/main.dart.js:5959:18
++    at _wrapJsFunctionForAsync_closure.\$protected (http://localhost/main.dart.js:3001:15)
++''';
++
++const _dart2jsAsyncStart = '''
++Error
++    at Object.StackTrace_current (http://localhost/main.dart.js:2203:38)
++    at Object._callerName (http://localhost/main.dart.js:4011:20)
++    at http://localhost/main.dart.js:7306:79
++    at _wrapJsFunctionForAsync_closure.\$protected (http://localhost/main.dart.js:3001:15)
++    at _wrapJsFunctionForAsync_closure.call\$2 (http://localhost/main.dart.js:3010:12)
++    at Object._asyncStartSync (http://localhost/main.dart.js:2990:20)
++    at Users.load\$body\$AsyncStore (http://localhost/main.dart.js:7330:14)
++    at Users.load\$1 (http://localhost/main.dart.js:7340:19)
++    at Users.refresh\$0 (http://localhost/main.dart.js:8100:19)
++    at http://localhost/main.dart.js:4529:47
++''';
++
++const _dart2jsResumed = '''
++Error
++    at Object.StackTrace_current (http://localhost/main.dart.js:2203:38)
++    at Object._callerName (http://localhost/main.dart.js:4011:20)
++    at Counter._methodName\$2 (http://localhost/main.dart.js:4102:16)
++    at Counter._set\$2 (http://localhost/main.dart.js:4155:12)
++    at Counter.\$set\$1 (http://localhost/main.dart.js:4160:12)
++    at http://localhost/main.dart.js:11624:27
++    at _wrapJsFunctionForAsync_closure.\$protected (http://localhost/main.dart.js:3001:15)
++    at _wrapJsFunctionForAsync_closure.call\$2 (http://localhost/main.dart.js:3010:12)
++    at _awaitOnObject_closure.call\$1 (http://localhost/main.dart.js:3020:12)
++    at _RootZone.runUnary\$2\$2 (http://localhost/main.dart.js:3500:12)
++''';
++
++const _dart2jsMinified = '''
++Error
++    at Object.r (http://localhost/main.dart.js:968:17)
++    at Object.a2 (http://localhost/main.dart.js:1201:17)
++    at W.b4 (http://localhost/main.dart.js:1257:14)
++    at W.F (http://localhost/main.dart.js:1260:14)
++    at cA (http://localhost/main.dart.js:1057:26)
++''';
++
++const _vm = '''
++#0      _callerName (package:lucia/src/core/naming.dart:131:5)
++#1      _StoreCore._methodName (package:lucia/src/core/store.dart:460:12)
++#2      _StoreCore._report (package:lucia/src/core/store.dart:421:13)
++#3      _StoreCore._set (package:lucia/src/core/store.dart:350:7)
++#4      _StoreCore.set (package:lucia/src/core/store.dart:126:24)
++#5      %MEMBER% (package:app/counter.dart:5:62)
++#6      main.<anonymous closure> (file:///app/test/counter_test.dart:9:65)
++''';
++
++String _with(String trace, String member) =>
++    trace.replaceFirst('%MEMBER%', member);
++
++void main() {
++  group('FR-03 method names from every compiler', () {
++    test('Dart VM', () {
++      expect(debugCallerName(_with(_vm, 'Counter.plus')), 'plus');
++      expect(debugCallerName(_with(_vm, 'Counter.value=')), 'value=');
++      expect(
++        debugCallerName(_with(_vm, 'Counter.plus.<anonymous closure>')),
++        'plus',
++      );
++      expect(debugCallerName(_with(_vm, 'new Counter')), '<init>');
++      expect(debugCallerName(_with(_vm, 'topLevel')), isNull);
++    });
++
++    test('dartdevc (debug web): members without a class', () {
++      expect(debugCallerName(_with(_ddc, 'plus')), 'plus');
++      expect(debugCallerName(_with(_ddc, 'get total')), 'total');
++      expect(debugCallerName(_with(_ddc, 'set value')), 'value=');
++      expect(debugCallerName(_with(_ddc, '[_load]')), '_load');
++      expect(debugCallerName(_with(_ddc, '<fn>')), isNull);
++      expect(debugCallerName(_with(_ddc, 'new')), '<init>');
++    });
++
++    test('dartdevc: the sync start of an async Lucia call skips the zone '
++        'frames of package:stack_trace', () {
++      expect(debugCallerName(_ddcAsyncStart, Users()), 'refresh');
++    });
++
++    test('dartdevc: an async body resumed after an await has no name', () {
++      expect(debugCallerName(_ddcResumed, Counter()), isNull);
++    });
++
++    test('dart2wasm: declaring classes, closures, wrappers, mixin '
++        'applications', () {
++      expect(debugCallerName(_with(_wasm, 'Todos.addItem')), 'addItem');
++      expect(debugCallerName(_with(_wasm, 'Todos.addItem inner')), 'addItem');
++      expect(debugCallerName(_with(_wasm, 'topLevel')), isNull);
++      expect(
++        debugCallerName(_with(_wasm, 'Todos.addItem closure at x.dart:1:1')),
++        'addItem',
++      );
++    });
++
++    test('dart2wasm: an async Lucia body resumed after an await is not '
++        'followed into the event loop', () {
++      expect(debugCallerName(_wasmResumed, Users()), isNull);
++    });
++
++    test(r'dart2js: receiver-named frames, $N suffixes, escapes, setters, '
++        'constructor bodies', () {
++      final store = Counter();
++      String? name(String member) =>
++          debugCallerName(_with(_dart2js, member), store);
++      expect(name(r'plus$0'), 'plus');
++      expect(name(r'add$2$at'), 'add');
++      expect(name(r'set$value'), 'value=');
++      expect(name(r'get$total'), 'total');
++      expect(name(r'$call$1'), 'call');
++      expect(name(r'Counter$named$0'), '<init>');
++    });
++
++    test('dart2js: a plain store\'s own method named like an AsyncStore '
++        'member is the caller', () {
++      expect(debugCallerName(_with(_dart2js, r'load$0'), Counter()), 'load');
++    });
++
++    test('dart2js: closures, statics and top-level functions', () {
++      String? frame(String member) => debugCallerName(
++        _dart2js.replaceFirst('at Counter.%MEMBER%', 'at $member'),
++        Counter(),
++      );
++      expect(frame(r'Todos_addItem_closure.call$0'), 'addItem');
++      expect(frame(r'main_closure.call$0'), isNull);
++      expect(frame(r'Object.Todos_create'), 'create');
++      expect(frame(r'Object.topLevel'), isNull);
++      expect(frame(r'Object.Lucia_action'), isNull); // Lucia's own: skipped
++    });
++
++    test('dart2js: the sync start of an async Lucia call reaches the store '
++        'method', () {
++      expect(debugCallerName(_dart2jsAsyncStart, Users()), 'refresh');
++    });
++
++    test('dart2js: an async body resumed after an await has no name', () {
++      expect(debugCallerName(_dart2jsResumed, Counter()), isNull);
++    });
++
++    test('minified release builds: no names, never a minified one', () {
++      expect(debugCallerName(_dart2jsMinified, Counter()), isNull);
++    });
++  });
++
++  test('FR-75 without a method name, the strict-action message asks for '
++      "action('name', ...)", () {
++    // A build without names (minified web, obfuscated) reads `<unknown>`
++    // like names switched off read `<off>`: neither can be put in the hint.
++    Lucia.captureMethodNames = false;
++    Lucia.actionRule = ActionRule.required;
++    addTearDown(() {
++      Lucia.actionRule = ActionRule.optional;
++      Lucia.captureMethodNames = true;
++    });
++    expect(
++      Counter().plus,
++      throwsA(
++        isA<StateError>().having(
++          (e) => e.message,
++          'message',
++          allOf(
++            contains('Counter changed state outside an action'),
++            contains("action('name', () => ...)"),
++            isNot(contains('<off>')),
++          ),
++        ),
++      ),
++    );
++  });
++}

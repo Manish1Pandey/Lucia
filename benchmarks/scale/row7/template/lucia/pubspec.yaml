@@ -1,0 +1,5 @@
+name: lucia
+version: 0.8.0
+publish_to: none
+environment:
+  sdk: ^3.8.0

@@ -1,0 +1,8 @@
+#!/bin/zsh
+# Wrapper put first on PATH by env.sh: adds --concurrency=$LB_TEST_CONCURRENCY to `flutter test`
+# when the caller did not pass one, then runs the real SDK.
+REAL=/Users/Development/flutter/bin/flutter
+if [[ $1 == test && -n $LB_TEST_CONCURRENCY && " $* " != *" --concurrency"* && " $* " != *" -j"* ]]; then
+  shift; exec $REAL test --concurrency=$LB_TEST_CONCURRENCY "$@"
+fi
+exec $REAL "$@"

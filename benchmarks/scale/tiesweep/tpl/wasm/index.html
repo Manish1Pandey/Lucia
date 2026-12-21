@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf-8><script type="module">
+const m = await import('./bench.mjs');
+const app = await m.compileStreaming(fetch('bench.wasm'));
+const inst = await app.instantiate({});
+inst.invokeMain();
+</script>

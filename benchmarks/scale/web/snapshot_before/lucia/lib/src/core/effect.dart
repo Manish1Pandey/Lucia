@@ -1,0 +1,48 @@
+part of '../core.dart';
+
+/// Runs a function now and again whenever a store it read changes
+/// (FR-19). Inside a store, prefer `effect(...)`, which disposes it with
+/// the store.
+///
+/// ```dart
+/// final logger = Effect(() => print('cart has ${cart.state.length} items'));
+/// // later
+/// logger.dispose();
+/// ```
+final class Effect implements Disposable {
+  /// Creates an effect and runs [body] once right away.
+  Effect(this._body) {
+    _run();
+  }
+
+  final void Function() _body;
+  late final Tracker _tracker = Tracker(_onStale);
+  bool _running = false;
+  bool _disposed = false;
+
+  /// Whether [dispose] has been called.
+  bool get isDisposed => _disposed;
+
+  void _onStale() {
+    if (_running || _disposed) return;
+    _run();
+  }
+
+  void _run() {
+    _running = true;
+    try {
+      _tracker.track(_body);
+    } finally {
+      _running = false;
+      // Disposed during its own run: the run subscribed again on the way out.
+      if (_disposed) _tracker.unsubscribe();
+    }
+  }
+
+  /// Stops the effect.
+  @override
+  void dispose() {
+    _disposed = true;
+    _tracker.unsubscribe();
+  }
+}

@@ -1,0 +1,422 @@
+part of '../core.dart';
+
+/// Where `Persist` stores keep their state (FR-26). Reads are synchronous,
+/// so implementations load everything up front (see `FileStorage.open`).
+abstract interface class LuciaStorage {
+  /// The JSON value saved under [key], or null.
+  Object? read(String key);
+
+  /// Saves a JSON value under [key].
+  Future<void> write(String key, Object? value);
+
+  /// Removes [key].
+  Future<void> delete(String key);
+}
+
+/// A [LuciaStorage] that can delete everything it holds. Kept apart from
+/// [LuciaStorage] so that storages written before it existed keep working.
+/// `MemoryStorage`, `FileStorage`, `WebStorage`, `IndexedDbStorage` and
+/// `CipherStorage` over a clearable storage are all clearable. Call it on
+/// any [LuciaStorage] with `storage.clear()` (see [LuciaStorageClear]) or
+/// `Lucia.clearPersisted()`.
+abstract interface class ClearableStorage implements LuciaStorage {
+  /// Removes every saved key.
+  Future<void> clear();
+}
+
+/// `storage.clear()` on any [LuciaStorage]: deletes everything when the
+/// storage is a [ClearableStorage], otherwise fails with an
+/// [UnsupportedError] (a storage you wrote yourself: add `implements
+/// ClearableStorage` and a `clear` method).
+extension LuciaStorageClear on LuciaStorage {
+  /// Removes every saved key.
+  Future<void> clear() {
+    final self = this;
+    if (self is ClearableStorage) return self.clear();
+    return Future<void>.error(
+      UnsupportedError(
+        '${self.runtimeType} cannot clear: implement ClearableStorage on it.',
+      ),
+    );
+  }
+}
+
+/// Keeps state in memory only: for tests and for platforms without files.
+/// Values go through a JSON round trip, so non-JSON values fail here just
+/// as they would on disk.
+final class MemoryStorage implements ClearableStorage {
+  /// Creates an empty in-memory storage.
+  MemoryStorage();
+
+  final Map<String, Object?> _data = {};
+
+  @override
+  Object? read(String key) => _data[key];
+
+  @override
+  Future<void> write(String key, Object? value) {
+    _data[key] = jsonDecode(jsonEncode(value));
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> delete(String key) {
+    _data.remove(key);
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> clear() {
+    _data.clear();
+    return Future<void>.value();
+  }
+}
+
+/// Saves the state to [Lucia.storage] after changes and restores it when the
+/// store is first used (FR-26).
+///
+/// ```dart
+/// class SettingsStore extends Store<Settings> with Persist<Settings> {
+///   SettingsStore() : super(Settings.defaults);
+///   @override String get persistKey => 'settings';
+///   @override Object? toJson(Settings s) => s.toJson();
+///   @override Settings fromJson(Object? json) => Settings.fromJson(json! as Map<String, Object?>);
+/// }
+/// ```
+///
+/// Saved data that cannot be read falls back to the initial state and is
+/// reported to the observer as `<restore>`. Several changes in a row are
+/// saved once.
+///
+/// Optional, each costing nothing until you override it:
+///
+/// * [persistVersion] and [migrate]: change what you save without losing
+///   what users already saved.
+/// * [persistMaxAge] and [persistExpiresAt]: saved state that goes stale.
+mixin Persist<T> on Store<T> implements _OptIn {
+  /// See [_optIn].
+  void _persistOptIn() {
+    _bits += _persistFlag;
+    _persistUndoUsed = true;
+  }
+
+  bool _restored = false;
+  bool _saveScheduled = false;
+
+  /// What the scheduled save writes: the newest state that [_persistable]
+  /// accepted, taken at its change (a later `AsyncLoading` does not undo
+  /// it), or [_nothingToSave].
+  Object? _unsaved = _nothingToSave;
+
+  @override
+  T get peek {
+    _restore();
+    return _value;
+  }
+
+  @override
+  T get state {
+    _restore();
+    return super.state;
+  }
+
+  /// Unique storage key for this store.
+  String get persistKey;
+
+  /// Converts the state to a JSON value (maps, lists, strings, numbers,
+  /// bools, null).
+  Object? toJson(T state);
+
+  /// Converts a saved JSON value back to the state. It always gets JSON
+  /// in the shape of the current [persistVersion].
+  T fromJson(Object? json);
+
+  /// The version of the JSON that [toJson] writes. Start at 1 (the
+  /// default); raise it by one each time you change that JSON, and teach
+  /// [migrate] the step. Data saved before versions existed counts as
+  /// version 1.
+  int get persistVersion => 1;
+
+  /// Turns JSON saved as version [fromVersion] into JSON of version
+  /// `fromVersion + 1`. It is called once per step: data saved as version
+  /// 1 for a store at version 3 goes through `migrate(1, ...)` and then
+  /// `migrate(2, ...)`. Return null to throw the old data away (the
+  /// default: the store then starts from its initial state).
+  ///
+  /// ```dart
+  /// @override int get persistVersion => 2;
+  /// @override
+  /// Object? migrate(int fromVersion, Object? json) => switch (fromVersion) {
+  ///   1 => {...json! as Map<String, Object?>, 'theme': 'light'}, // new field
+  ///   _ => null,
+  /// };
+  /// ```
+  ///
+  /// Data saved by a newer version of the app (a downgrade) is never
+  /// migrated: it is ignored and reported as `<restore>`. It stays in
+  /// storage until the store's next change saves the current state over
+  /// it.
+  Object? migrate(int fromVersion, Object? json) => null;
+
+  /// How long saved state stays valid, counted from when it was saved.
+  /// Older saved state is deleted and ignored: the store starts from its
+  /// initial state. Null (the default) keeps it forever. Saved state that
+  /// has no save time (written before this was set) counts as expired.
+  Duration? get persistMaxAge => null;
+
+  /// When the state about to be saved expires, or null for never. Called
+  /// at each save with the state being saved: a session that ends at a
+  /// time inside it, say. The earlier of this and [persistMaxAge] counts.
+  DateTime? persistExpiresAt(T state) => null;
+
+  /// Deletes the saved state. The current state is kept.
+  Future<void> clearPersisted() => _storage.delete(persistKey);
+
+  LuciaStorage get _storage => _requireStorage("persistKey '$persistKey'");
+
+  /// Whether [state] should be written. `PersistedAsyncStore` skips
+  /// loading, error and cached states.
+  bool _persistable(T state) => true;
+
+  void _restore() {
+    if (!_restored) {
+      _restored = true;
+      final storage = _storage; // throws when no storage can be found
+      // A change to the same key that is not saved yet (another instance,
+      // say the store of a screen that was just closed) is saved first,
+      // so this instance reads it.
+      final pending = _pendingSaves[persistKey];
+      if (pending != null && !identical(pending, this)) pending._save();
+      try {
+        final saved = storage.read(persistKey);
+        if (saved != null) {
+          final opened = _openSaved(
+            saved,
+            version: persistVersion,
+            migrate: migrate,
+            maxAge: persistMaxAge,
+          );
+          if (opened == null) {
+            // Expired, or too old to migrate.
+            _storage.delete(persistKey).catchError(_reportStorageError);
+          } else {
+            _value = fromJson(opened.json);
+            if (opened.migrated) {
+              _storage
+                  .write(
+                    persistKey,
+                    _sealSaved(
+                      opened.json,
+                      persistVersion,
+                      opened.savedAt,
+                      opened.expiresAt,
+                    ),
+                  )
+                  .catchError(_reportStorageError);
+            }
+          }
+        }
+      } catch (error, stackTrace) {
+        _reportError(error, stackTrace, '<restore>');
+      }
+    }
+  }
+
+  void _reportStorageError(Object error, StackTrace stackTrace) =>
+      _reportError(error, stackTrace, '<persist>');
+
+  void _scheduleSave() {
+    final current = _value;
+    if (_persistable(current)) _unsaved = current;
+    if (_saveScheduled) return;
+    _saveScheduled = true;
+    _pendingSaves[persistKey] = this;
+    scheduleMicrotask(_save);
+  }
+
+  void _save() {
+    _saveScheduled = false;
+    final key = persistKey;
+    if (identical(_pendingSaves[key], this)) _pendingSaves.remove(key);
+    final unsaved = _unsaved;
+    if (identical(unsaved, _nothingToSave)) return;
+    _unsaved = _nothingToSave;
+    try {
+      final current = unsaved as T;
+      final version = persistVersion;
+      final json = toJson(current);
+      final maxAge = persistMaxAge;
+      final expires = persistExpiresAt(current);
+      final Object? sealed = version == 1 && maxAge == null && expires == null
+          ? json
+          : _sealSaved(
+              json,
+              version,
+              DateTime.now().millisecondsSinceEpoch,
+              _earlier(
+                expires?.millisecondsSinceEpoch,
+                maxAge == null
+                    ? null
+                    : DateTime.now().millisecondsSinceEpoch +
+                          maxAge.inMilliseconds,
+              ),
+            );
+      _storage
+          .write(persistKey, sealed)
+          .catchError(
+            (Object error, StackTrace stackTrace) =>
+                _reportError(error, stackTrace, '<persist>'),
+          );
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace, '<persist>');
+    }
+  }
+}
+
+/// `Persist._unsaved` when no change waits to be saved.
+const Object _nothingToSave = Object();
+
+/// The instance whose save is scheduled, by `persistKey`, so that another
+/// instance restoring the same key first saves that change.
+final Map<String, Persist<Object?>> _pendingSaves = {};
+
+/// The storage saved values go to: [Lucia.storage], or, when it is not
+/// set, the default one (see [Lucia.storage]). Null when there is none.
+LuciaStorage? _currentStorage() => Lucia._storage ?? _defaultStorage();
+
+/// [_currentStorage], or a [StateError] naming [what] needs it.
+LuciaStorage _requireStorage(String what) {
+  final storage = _currentStorage();
+  if (storage == null) {
+    throw StateError(
+      'Lucia.storage is not set, and this platform has no default storage, '
+      'but $what needs one. Set it at startup, before the first saved value '
+      'is read: Lucia.storage = await openStorage(directory: path);',
+    );
+  }
+  return storage;
+}
+
+/// The in-memory storage of the running test, or null outside tests.
+LuciaStorage? _testStorage() {
+  final Object? test = Zone.current[#test.invoker];
+  if (test != null) {
+    try {
+      return _storagePerTest[test] ??= MemoryStorage();
+    } on ArgumentError {
+      // Not usable as an Expando key; fall back to the shared one.
+    }
+  } else if (!runningFlutterTest) {
+    return null;
+  }
+  return _sharedTestStorage ??= MemoryStorage();
+}
+
+final Expando<MemoryStorage> _storagePerTest = Expando('Lucia test storage');
+MemoryStorage? _sharedTestStorage;
+
+/// The storage Lucia picks when [Lucia.storage] is not set: the test's
+/// in-memory one inside a test, otherwise the app's default storage,
+/// opened now and kept in [Lucia.storage]. When it fails to open (a
+/// read-only folder, say), the error is recorded once and this run keeps
+/// saved values in memory: stores start from their initial state.
+LuciaStorage? _defaultStorage() {
+  final test = _testStorage();
+  if (test != null) return test;
+  LuciaStorage? opened;
+  try {
+    opened = openDefaultStorage();
+  } on UnsupportedError {
+    return null;
+  } catch (error, stackTrace) {
+    opened = MemoryStorage();
+    Lucia.recordError(
+      error,
+      stackTrace,
+      reason:
+          'Lucia could not open its default storage, so saved values are '
+          'kept in memory for this run only: $error',
+    );
+  }
+  if (opened == null) return null;
+  Lucia._storage = opened;
+  Lucia._storagePicked = true;
+  return opened;
+}
+
+/// The key that marks a saved value as wrapped with a version and times.
+/// State written without versions or expiry is saved bare, exactly as
+/// `toJson` made it, so older data and older Lucia versions read it.
+const String _sealKey = r'$lucia';
+
+int? _earlier(int? a, int? b) => a == null
+    ? b
+    : b == null
+    ? a
+    : (a < b ? a : b);
+
+/// Wraps [json] with its [version], when it was saved ([savedAt], epoch
+/// milliseconds) and when it expires ([expiresAt], epoch milliseconds, or
+/// null).
+Object? _sealSaved(Object? json, int version, int? savedAt, int? expiresAt) => {
+  _sealKey: 1,
+  'v': version,
+  'at': ?savedAt,
+  'exp': ?expiresAt,
+  'data': json,
+};
+
+/// A saved value opened: current-version [json], and what the envelope said.
+final class _Opened {
+  _Opened(this.json, this.migrated, this.savedAt, this.expiresAt);
+  final Object? json;
+  final bool migrated;
+  final int? savedAt;
+  final int? expiresAt;
+}
+
+/// Unwraps [saved] for a store at [version]: checks expiry (the envelope's
+/// own, and [maxAge] from the save time) and runs [migrate] one version at
+/// a time. Null means the saved value is expired or has no migration.
+/// Throws a [StateError] for data saved by a newer version.
+_Opened? _openSaved(
+  Object? saved, {
+  required int version,
+  required Object? Function(int fromVersion, Object? json) migrate,
+  required Duration? maxAge,
+}) {
+  var json = saved;
+  var savedVersion = 1;
+  int? savedAt;
+  int? expiresAt;
+  if (saved is Map && saved[_sealKey] == 1) {
+    final v = saved['v'];
+    savedVersion = v is int ? v : 1;
+    final at = saved['at'];
+    savedAt = at is int ? at : null;
+    final exp = saved['exp'];
+    expiresAt = exp is int ? exp : null;
+    json = saved['data'];
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  if (expiresAt != null && now >= expiresAt) return null;
+  if (maxAge != null &&
+      (savedAt == null || now - savedAt >= maxAge.inMilliseconds)) {
+    return null;
+  }
+  if (savedVersion > version) {
+    throw StateError(
+      'Saved state is version $savedVersion but this app reads up to '
+      'version $version (saved by a newer app version?). It was ignored; '
+      'the next change saves over it.',
+    );
+  }
+  var migrated = false;
+  for (var from = savedVersion; from < version; from++) {
+    final next = migrate(from, json);
+    if (next == null) return null;
+    json = next;
+    migrated = true;
+  }
+  return _Opened(json, migrated, savedAt, expiresAt);
+}

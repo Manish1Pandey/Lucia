@@ -1,0 +1,33 @@
+name: lucia_todo
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  flutter_lucia:
+    path: ../../../packages/flutter_lucia
+  path_provider: ^2.1.5
+  lucia:
+    path: ../../../packages/lucia
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  lucia_test:
+    path: ../../../packages/lucia_test
+
+flutter:
+  uses-material-design: true
+
+dependency_overrides:
+  lucia:
+    path: ../../../packages/lucia
+  flutter_lucia:
+    path: ../../../packages/flutter_lucia

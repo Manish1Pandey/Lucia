@@ -1,0 +1,22 @@
+name: net_native_probe
+description: Runs lucia_net's native socket engine checks on a device and prints the result.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  lucia:
+    path: ../../packages/lucia
+  lucia_net:
+    path: ../../packages/lucia_net
+
+dependency_overrides:
+  lucia:
+    path: ../../packages/lucia
+
+flutter:
+  uses-material-design: false

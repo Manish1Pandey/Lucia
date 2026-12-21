@@ -1,0 +1,63 @@
+{"platform": "web_js", "lib": "provider", "ffe_ms": 350.9, "first_frame_rasterized_ms": 301.9, "settled_heap": 15052626, "stressed_heap": 21737274, "stress_settled_heap": 21063106, "round": 0, "ts": 1797699322.5143108}
+{"platform": "web_js", "lib": "signals", "ffe_ms": 360.9, "first_frame_rasterized_ms": 312.4, "settled_heap": 15023865, "stressed_heap": 21737693, "stress_settled_heap": 21051677, "round": 0, "ts": 1797699345.5666602}
+{"platform": "web_js", "lib": "riverpod", "ffe_ms": 356.5, "first_frame_rasterized_ms": 308.6, "settled_heap": 15279423, "stressed_heap": 22135899, "stress_settled_heap": 21384079, "round": 0, "ts": 1797699368.581301}
+{"platform": "web_js", "lib": "redux", "ffe_ms": 359.5, "first_frame_rasterized_ms": 309.8, "settled_heap": 15070811, "stressed_heap": 21819203, "stress_settled_heap": 21077675, "round": 0, "ts": 1797699391.633112}
+{"platform": "web_js", "lib": "baseline", "ffe_ms": 347.3, "first_frame_rasterized_ms": 299.3, "settled_heap": 14962658, "stressed_heap": 22610790, "stress_settled_heap": 21855554, "round": 0, "ts": 1797699414.6964061}
+{"platform": "web_js", "lib": "getx", "ffe_ms": 353.4, "first_frame_rasterized_ms": 304.9, "settled_heap": 15038199, "stressed_heap": 21734455, "stress_settled_heap": 21048911, "round": 0, "ts": 1797699437.804113}
+{"platform": "web_js", "lib": "bloc", "ffe_ms": 355.7, "first_frame_rasterized_ms": 305.9, "settled_heap": 15099821, "stressed_heap": 21885141, "stress_settled_heap": 21150713, "round": 0, "ts": 1797699460.8441758}
+{"platform": "web_js", "lib": "lucia", "ffe_ms": 345.5, "first_frame_rasterized_ms": 296.6, "settled_heap": 15062576, "stressed_heap": 21786676, "stress_settled_heap": 21075628, "round": 0, "ts": 1797699483.9141572}
+{"platform": "web_js", "lib": "mobx", "ffe_ms": 357.8, "first_frame_rasterized_ms": 307.8, "settled_heap": 15064156, "stressed_heap": 21822092, "stress_settled_heap": 21104804, "round": 0, "ts": 1797699506.986891}
+{"platform": "web_js", "lib": "provider", "ffe_ms": 342.6, "first_frame_rasterized_ms": 295.1, "settled_heap": 15041866, "stressed_heap": 21733194, "stress_settled_heap": 21057926, "round": 0, "ts": 1797702994.746464}
+{"platform": "web_js", "lib": "signals", "ffe_ms": 341.5, "first_frame_rasterized_ms": 294.8, "settled_heap": 15036317, "stressed_heap": 21746681, "stress_settled_heap": 21053293, "round": 0, "ts": 1797703017.816163}
+{"platform": "web_js", "lib": "riverpod", "ffe_ms": 358.1, "first_frame_rasterized_ms": 311.4, "settled_heap": 15274143, "stressed_heap": 22204911, "stress_settled_heap": 21474295, "round": 0, "ts": 1797703040.95955}
+{"platform": "web_js", "lib": "redux", "ffe_ms": 342.5, "first_frame_rasterized_ms": 296.6, "settled_heap": 15078967, "stressed_heap": 21819687, "stress_settled_heap": 21075947, "round": 0, "ts": 1797703064.0538769}
+{"platform": "web_js", "lib": "baseline", "ffe_ms": 346.3, "first_frame_rasterized_ms": 299.1, "settled_heap": 14968094, "stressed_heap": 22630166, "stress_settled_heap": 21862498, "round": 0, "ts": 1797703087.1293619}
+{"platform": "web_js", "lib": "getx", "ffe_ms": 314.5, "first_frame_rasterized_ms": 268.8, "settled_heap": 15041799, "stressed_heap": 21739915, "stress_settled_heap": 21051447, "round": 0, "ts": 1797703110.195603}
+{"platform": "web_js", "lib": "bloc", "ffe_ms": 323.8, "first_frame_rasterized_ms": 276.5, "settled_heap": 15098717, "stressed_heap": 21877433, "stress_settled_heap": 21140829, "round": 0, "ts": 1797703133.238133}
+{"platform": "web_js", "lib": "lucia", "ffe_ms": 339.3, "first_frame_rasterized_ms": 293.1, "settled_heap": 15068380, "stressed_heap": 21781240, "stress_settled_heap": 21068016, "round": 0, "ts": 1797703156.293121}
+{"platform": "web_js", "lib": "mobx", "ffe_ms": 345.5, "first_frame_rasterized_ms": 299.1, "settled_heap": 15063276, "stressed_heap": 21824132, "stress_settled_heap": 21100924, "round": 0, "ts": 1797703179.394042}
+{"platform": "web_js", "lib": "getx", "ffe_ms": 342.4, "first_frame_rasterized_ms": 296.5, "settled_heap": 15041807, "stressed_heap": 21737303, "stress_settled_heap": 21054487, "round": 1, "ts": 1797703202.490478}
+{"platform": "web_js", "lib": "lucia", "ffe_ms": 336.4, "first_frame_rasterized_ms": 291.8, "settled_heap": 15069060, "stressed_heap": 21782592, "stress_settled_heap": 21073732, "round": 1, "ts": 1797703225.633664}
+{"platform": "web_js", "lib": "provider", "ffe_ms": 354.0, "first_frame_rasterized_ms": 307.0, "settled_heap": 15038174, "stressed_heap": 21731946, "stress_settled_heap": 21055918, "round": 1, "ts": 1797703248.703907}
+{"platform": "web_js", "lib": "signals", "ffe_ms": 330.7, "first_frame_rasterized_ms": 283.5, "settled_heap": 15023997, "stressed_heap": 21736769, "stress_settled_heap": 21045085, "round": 1, "ts": 1797703271.7245388}
+{"platform": "web_js", "lib": "riverpod", "ffe_ms": 349.8, "first_frame_rasterized_ms": 301.9, "settled_heap": 15277887, "stressed_heap": 22134079, "stress_settled_heap": 21382535, "round": 1, "ts": 1797703294.81184}
+{"platform": "web_js", "lib": "redux", "ffe_ms": 338.9, "first_frame_rasterized_ms": 292.3, "settled_heap": 15087003, "stressed_heap": 21830059, "stress_settled_heap": 21086519, "round": 1, "ts": 1797703317.90775}
+{"platform": "web_js", "lib": "mobx", "ffe_ms": 341.3, "first_frame_rasterized_ms": 294.7, "settled_heap": 15075832, "stressed_heap": 21827940, "stress_settled_heap": 21108448, "round": 1, "ts": 1797703341.0142431}
+{"platform": "web_js", "lib": "bloc", "ffe_ms": 345.1, "first_frame_rasterized_ms": 297.0, "settled_heap": 15099489, "stressed_heap": 21877533, "stress_settled_heap": 21141049, "round": 1, "ts": 1797703364.10002}
+{"platform": "web_js", "lib": "baseline", "ffe_ms": 333.1, "first_frame_rasterized_ms": 286.2, "settled_heap": 14959862, "stressed_heap": 22619658, "stress_settled_heap": 21869802, "round": 1, "ts": 1797703387.144288}
+{"platform": "web_js", "lib": "bloc", "ffe_ms": 343.3, "first_frame_rasterized_ms": 296.3, "round": 2, "ts": 1797703388.829705}
+{"platform": "web_js", "lib": "baseline", "ffe_ms": 341.2, "first_frame_rasterized_ms": 294.5, "round": 2, "ts": 1797703390.5189672}
+{"platform": "web_js", "lib": "riverpod", "ffe_ms": 341.4, "first_frame_rasterized_ms": 295.2, "round": 2, "ts": 1797703392.200973}
+{"platform": "web_js", "lib": "getx", "ffe_ms": 346.5, "first_frame_rasterized_ms": 298.5, "round": 2, "ts": 1797703393.872853}
+{"platform": "web_js", "lib": "provider", "ffe_ms": 345.0, "first_frame_rasterized_ms": 298.3, "round": 2, "ts": 1797703395.6143339}
+{"platform": "web_js", "lib": "signals", "ffe_ms": 345.2, "first_frame_rasterized_ms": 298.5, "round": 2, "ts": 1797703397.31648}
+{"platform": "web_js", "lib": "lucia", "ffe_ms": 344.7, "first_frame_rasterized_ms": 297.5, "round": 2, "ts": 1797703399.005424}
+{"platform": "web_js", "lib": "mobx", "ffe_ms": 342.8, "first_frame_rasterized_ms": 295.2, "round": 2, "ts": 1797703400.694295}
+{"platform": "web_js", "lib": "redux", "ffe_ms": 335.7, "first_frame_rasterized_ms": 287.8, "round": 2, "ts": 1797703402.310564}
+{"platform": "web_js", "lib": "baseline", "ffe_ms": 339.1, "first_frame_rasterized_ms": 293.0, "round": 3, "ts": 1797703404.016056}
+{"platform": "web_js", "lib": "mobx", "ffe_ms": 321.9, "first_frame_rasterized_ms": 274.5, "round": 3, "ts": 1797703405.634447}
+{"platform": "web_js", "lib": "getx", "ffe_ms": 338.1, "first_frame_rasterized_ms": 292.1, "round": 3, "ts": 1797703407.34212}
+{"platform": "web_js", "lib": "riverpod", "ffe_ms": 338.8, "first_frame_rasterized_ms": 291.7, "round": 3, "ts": 1797703408.977877}
+{"platform": "web_js", "lib": "bloc", "ffe_ms": 340.5, "first_frame_rasterized_ms": 293.7, "round": 3, "ts": 1797703410.662262}
+{"platform": "web_js", "lib": "redux", "ffe_ms": 338.2, "first_frame_rasterized_ms": 291.1, "round": 3, "ts": 1797703412.353481}
+{"platform": "web_js", "lib": "lucia", "ffe_ms": 341.0, "first_frame_rasterized_ms": 294.5, "round": 3, "ts": 1797703414.074867}
+{"platform": "web_js", "lib": "provider", "ffe_ms": 317.7, "first_frame_rasterized_ms": 270.5, "round": 3, "ts": 1797703415.709388}
+{"platform": "web_js", "lib": "signals", "ffe_ms": 340.5, "first_frame_rasterized_ms": 294.5, "round": 3, "ts": 1797703417.381166}
+{"platform": "web_js", "lib": "getx", "ffe_ms": 345.7, "first_frame_rasterized_ms": 299.3, "round": 4, "ts": 1797703419.074593}
+{"platform": "web_js", "lib": "bloc", "ffe_ms": 338.4, "first_frame_rasterized_ms": 291.5, "round": 4, "ts": 1797703420.767199}
+{"platform": "web_js", "lib": "baseline", "ffe_ms": 344.8, "first_frame_rasterized_ms": 298.0, "round": 4, "ts": 1797703422.4476218}
+{"platform": "web_js", "lib": "signals", "ffe_ms": 341.9, "first_frame_rasterized_ms": 295.4, "round": 4, "ts": 1797703424.12782}
+{"platform": "web_js", "lib": "redux", "ffe_ms": 341.6, "first_frame_rasterized_ms": 294.9, "round": 4, "ts": 1797703425.784718}
+{"platform": "web_js", "lib": "riverpod", "ffe_ms": 331.8, "first_frame_rasterized_ms": 286.3, "round": 4, "ts": 1797703427.474443}
+{"platform": "web_js", "lib": "provider", "ffe_ms": 337.3, "first_frame_rasterized_ms": 289.1, "round": 4, "ts": 1797703429.1653519}
+{"platform": "web_js", "lib": "lucia", "ffe_ms": 333.7, "first_frame_rasterized_ms": 286.8, "round": 4, "ts": 1797703430.849313}
+{"platform": "web_js", "lib": "mobx", "ffe_ms": 343.5, "first_frame_rasterized_ms": 297.1, "round": 4, "ts": 1797703432.543479}
+{"platform": "web_js", "lib": "provider", "ffe_ms": 335.4, "first_frame_rasterized_ms": 290.0, "round": 5, "ts": 1797703434.2153332}
+{"platform": "web_js", "lib": "baseline", "ffe_ms": 338.4, "first_frame_rasterized_ms": 292.0, "round": 5, "ts": 1797703435.888109}
+{"platform": "web_js", "lib": "lucia", "ffe_ms": 334.0, "first_frame_rasterized_ms": 288.5, "round": 5, "ts": 1797703437.552341}
+{"platform": "web_js", "lib": "getx", "ffe_ms": 351.1, "first_frame_rasterized_ms": 304.1, "round": 5, "ts": 1797703439.234464}
+{"platform": "web_js", "lib": "redux", "ffe_ms": 340.0, "first_frame_rasterized_ms": 291.7, "round": 5, "ts": 1797703440.9226189}
+{"platform": "web_js", "lib": "bloc", "ffe_ms": 338.4, "first_frame_rasterized_ms": 290.6, "round": 5, "ts": 1797703442.612043}
+{"platform": "web_js", "lib": "riverpod", "ffe_ms": 344.6, "first_frame_rasterized_ms": 297.4, "round": 5, "ts": 1797703444.3246841}
+{"platform": "web_js", "lib": "mobx", "ffe_ms": 338.8, "first_frame_rasterized_ms": 288.8, "round": 5, "ts": 1797703445.98334}
+{"platform": "web_js", "lib": "signals", "ffe_ms": 344.7, "first_frame_rasterized_ms": 298.5, "round": 5, "ts": 1797703447.660071}

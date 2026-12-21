@@ -1,0 +1,5 @@
+build/
+.dart_tool/
+# Scratch folders tests create.
+/test/_*/
+pubspec_overrides.yaml

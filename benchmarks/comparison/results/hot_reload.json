@@ -1,0 +1,4658 @@
+{
+ "measured": "2026-12-19",
+ "flutter": "3.50.1 stable, macOS debug, flutter run --machine; hot reload = app.restart fullRestart:false",
+ "app": "/private/tmp/claude-502/s/987936340861/scratchpad/hot_reload_all",
+ "driver": "/private/tmp/claude-502/s/987936340861/scratchpad/drive_all.py",
+ "versions": "as ~/Desktop/Lucia/benchmarks/comparison/pubspec.lock: flutter_riverpod 3.5.0, flutter_bloc 9.1.4, get 4.7.3, provider 6.1.6, mobx 2.8.1/flutter_mobx 2.5.1, signals_flutter 7.1.0, redux 5.0.0/flutter_redux 0.10.0, get_it 9.3.0/watch_it 2.6.0, flutter_solidart 2.7.4, state_beacon 4.0.0, flutter_hooks 0.21.4, states_rebuilder 6.4.0, async_redux 30.0.0, Lucia path deps",
+ "reload_results": {
+  "reload1": {
+   "result": {
+    "id": 131,
+    "result": {
+     "code": 0,
+     "message": "Reloaded 17 of 2211 libraries"
+    }
+   },
+   "seconds": 0.34
+  },
+  "reload2": {
+   "result": {
+    "id": 166,
+    "result": {
+     "code": 0,
+     "message": "Reloaded 17 of 2211 libraries"
+    }
+   },
+   "seconds": 0.39
+  },
+  "restart": {
+   "result": {
+    "id": 201,
+    "result": {
+     "code": 0,
+     "message": ""
+    }
+   },
+   "seconds": 1.26
+  }
+ },
+ "errors_by_phase": {
+  "initial": [],
+  "before": [],
+  "reload1": [],
+  "afterInc": [],
+  "reload2": [],
+  "afterInc2": [],
+  "restart": [],
+  "restartInc": []
+ },
+ "error_log_lines_by_phase": {
+  "initial": [],
+  "before": [],
+  "reload1": [],
+  "afterInc": [],
+  "reload2": [],
+  "afterInc2": [],
+  "restart": [],
+  "restartInc": []
+ },
+ "rows": [
+  {
+   "library": "Lucia",
+   "kind": "a global",
+   "key": "lu.a",
+   "setup": "StoreRef(LuCounter.new) app-wide instance (no Scope); Store class method inc()",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Lucia",
+   "kind": "a global (Cell)",
+   "key": "lu.a2",
+   "setup": "top-level Cell(0); inc written inline in the Watch builder",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Lucia",
+   "kind": "b scoped",
+   "key": "lu.b",
+   "setup": "Scope(create: [LuScoped.new]); Store class method inc()",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Lucia",
+   "kind": "c derived",
+   "key": "lu.c",
+   "setup": "top-level Derived(() => luRef.instance.state * 2)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      28
+     ],
+     "model": 28,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "Lucia",
+   "kind": "c derived (named function)",
+   "key": "lu.cf",
+   "setup": "top-level Derived(luDoubled), formula in a named top-level function",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "Lucia",
+   "kind": "c derived (Store getter)",
+   "key": "lu.cg",
+   "setup": "top-level Derived(() => luRef.instance.doubled), formula in a Store getter",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "Riverpod 3",
+   "kind": "a global",
+   "key": "rp.a",
+   "setup": "NotifierProvider in root ProviderScope; Notifier.inc()",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Riverpod 3",
+   "kind": "b scoped",
+   "key": "rp.b",
+   "setup": "NotifierProvider(dependencies: []) overridden in nested ProviderScope(overrides: [rpB])",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Riverpod 3",
+   "kind": "c derived",
+   "key": "rp.c",
+   "setup": "Provider((ref) => ref.watch(rpA) * 2)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      28
+     ],
+     "model": 28,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "Riverpod 3 (codegen @riverpod)",
+   "kind": "a global",
+   "key": "rg.a",
+   "setup": "@Riverpod(keepAlive: true) class Notifier in root ProviderScope (build_runner run after each edit)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 1,
+   "errors_on_reload": [],
+   "code_change_state_kept": false,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 2
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 2
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Riverpod 3 (codegen @riverpod)",
+   "kind": "b scoped",
+   "key": "rg.b",
+   "setup": "@Riverpod(dependencies: []) Notifier overridden in nested ProviderScope",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 1,
+   "errors_on_reload": [],
+   "code_change_state_kept": false,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 2
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 2
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Riverpod 3 (codegen @riverpod)",
+   "kind": "c derived",
+   "key": "rg.c",
+   "setup": "@Riverpod(keepAlive: true) int rgDoubled(Ref ref) => ref.watch(rgCounterProvider) * 2",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 1,
+   "errors_on_reload": [],
+   "code_change_state_kept": false,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": true,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 6
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 7
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "BLoC/Cubit",
+   "kind": "a global",
+   "key": "bl.a",
+   "setup": "Cubit in root BlocProvider(create:)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "BLoC/Cubit",
+   "kind": "b scoped",
+   "key": "bl.b",
+   "setup": "Bloc with on<BlInc>(handler in constructor) in nested BlocProvider",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      7
+     ],
+     "model": 7,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "BLoC/Cubit",
+   "kind": "c derived",
+   "key": "bl.c",
+   "setup": "BlocSelector(selector: (s) => s * 2)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 2,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": true,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 5
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 6
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": 7
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": 8
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "GetX",
+   "kind": "a global",
+   "key": "gx.a",
+   "setup": "Get.put<GxGlobal>(permanent: true) in main(); Obx",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "GetX",
+   "kind": "b scoped",
+   "key": "gx.b",
+   "setup": "final c = Get.put(GxScoped()) inside a page build (classic GetX page pattern)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 2,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 2
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 2
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 3
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 3
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "GetX",
+   "kind": "c derived",
+   "key": "gx.c",
+   "setup": "getter on GetxController (int get doubled) read in Obx",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": null,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": true,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": null
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": null
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": null
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": null
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": null
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": null
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": null
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": null
+    }
+   }
+  },
+  {
+   "library": "Provider",
+   "kind": "a global",
+   "key": "pv.a",
+   "setup": "ChangeNotifierProvider at section root",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Provider",
+   "kind": "b scoped",
+   "key": "pv.b",
+   "setup": "nested ChangeNotifierProvider",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Provider",
+   "kind": "c derived",
+   "key": "pv.c",
+   "setup": "ProxyProvider<PvCounter, PvDoubled>(update: ...)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 2,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": true,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 2
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 3
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 4
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "MobX (Observable, no codegen)",
+   "kind": "a global",
+   "key": "mx.a",
+   "setup": "top-level store: Observable + late final Action(() {...})",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "MobX (Observable, no codegen)",
+   "kind": "b scoped",
+   "key": "mx.b",
+   "setup": "same store class owned by a State",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      7
+     ],
+     "model": 7,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "MobX (Observable, no codegen)",
+   "kind": "c derived",
+   "key": "mx.c",
+   "setup": "late final Computed(() => count * 2) on the global store",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "signals",
+   "kind": "a global",
+   "key": "sg.a",
+   "setup": "top-level signal(0); inc inline in SignalBuilder",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "signals",
+   "kind": "b scoped",
+   "key": "sg.b",
+   "setup": "signal(0) owned by SignalStatefulWidget State",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "signals",
+   "kind": "c derived",
+   "key": "sg.c",
+   "setup": "top-level computed(() => sgA.value * 2)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      28
+     ],
+     "model": 28,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "Redux",
+   "kind": "a global",
+   "key": "rd.a",
+   "setup": "top-level Store<int>(rdReducer) + StoreProvider; reducer is a top-level function",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Redux",
+   "kind": "b scoped",
+   "key": "rd.b",
+   "setup": "Store<RdB> owned by a State + nested StoreProvider",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "Redux",
+   "kind": "c derived",
+   "key": "rd.c",
+   "setup": "StoreConnector(converter: (s) => s.state * 2)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 2,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": true,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 5
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 6
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": 7
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": 8
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "get_it + watch_it",
+   "kind": "a global",
+   "key": "wi.a",
+   "setup": "di.registerSingleton in main(); watchValue",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "get_it + watch_it",
+   "kind": "b scoped",
+   "key": "wi.b",
+   "setup": "pushScope(init: registerSingleton) inside WatchingWidget.build",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "get_it + watch_it",
+   "kind": "c derived",
+   "key": "wi.c",
+   "setup": "watchValue(...) * 2 computed in build (no derived primitive)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": null,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": true,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": null
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": null
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": null
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": null
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": null
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": null
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": null
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": null
+    }
+   }
+  },
+  {
+   "library": "solidart",
+   "kind": "a global",
+   "key": "sd.a",
+   "setup": "top-level Signal(0); inc inline in SignalBuilder",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "solidart",
+   "kind": "b scoped",
+   "key": "sd.b",
+   "setup": "Signal(0) owned by a State",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "solidart",
+   "kind": "c derived",
+   "key": "sd.c",
+   "setup": "top-level Computed(() => sdA.value * 2)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 5
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 5
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 7
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 7
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      28
+     ],
+     "model": 28,
+     "created": 9
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 3
+    }
+   }
+  },
+  {
+   "library": "state_beacon",
+   "kind": "a global",
+   "key": "sb.a",
+   "setup": "top-level Beacon.writable(0); inc inline in builder",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "state_beacon",
+   "kind": "b scoped",
+   "key": "sb.b",
+   "setup": "BeaconController via lite_ref Ref.scoped + LiteRefScope",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "state_beacon",
+   "kind": "c derived",
+   "key": "sb.c",
+   "setup": "top-level Beacon.derived(() => sbA.value * 2)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      28
+     ],
+     "model": 28,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "ValueNotifier",
+   "kind": "a global",
+   "key": "vn.a",
+   "setup": "top-level ValueNotifier + ValueListenableBuilder",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "ValueNotifier",
+   "kind": "b scoped",
+   "key": "vn.b",
+   "setup": "ValueNotifier owned by a State",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "ValueNotifier",
+   "kind": "c derived",
+   "key": "vn.c",
+   "setup": "value * 2 computed in ValueListenableBuilder (no derived primitive)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": null,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": true,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": null
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": null
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": null
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": null
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": null
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": null
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": null
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": null
+    }
+   }
+  },
+  {
+   "library": "flutter_hooks",
+   "kind": "b scoped",
+   "key": "hk.b",
+   "setup": "useState(0) in HookWidget",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "flutter_hooks",
+   "kind": "c derived",
+   "key": "hk.c",
+   "setup": "useMemoized(() => n * 2, [n.value])",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      10
+     ],
+     "model": 10,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      48
+     ],
+     "model": 48,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "states_rebuilder",
+   "kind": "a global",
+   "key": "sr.a",
+   "setup": "top-level RM.inject(() => 0)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "states_rebuilder",
+   "kind": "b scoped",
+   "key": "sr.b",
+   "setup": "srB.inherited(stateOverride: ...) subtree-local state",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "states_rebuilder",
+   "kind": "c derived",
+   "key": "sr.c",
+   "setup": "RM.inject(() => srA.state * 2, dependsOn: DependsOn({srA}))",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": false,
+   "code_change_derived_shows_new_formula_before_next_change": false,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 4
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 5
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      28
+     ],
+     "model": 28,
+     "created": 6
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 2
+    }
+   }
+  },
+  {
+   "library": "async_redux",
+   "kind": "a global",
+   "key": "ar.a",
+   "setup": "top-level Store<int> + StoreProvider; ReduxAction.reduce()",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      3
+     ],
+     "model": 3,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      4
+     ],
+     "model": 4,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      14
+     ],
+     "model": 14,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "async_redux",
+   "kind": "b scoped",
+   "key": "ar.b",
+   "setup": "Store<ArB> owned by a State + nested StoreProvider",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": null,
+   "constructor_or_body_reruns_across_2_reloads": 0,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": null,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      5
+     ],
+     "model": 5,
+     "created": 1
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 1
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      16
+     ],
+     "model": 16,
+     "created": 1
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      10
+     ],
+     "model": 10,
+     "created": 1
+    }
+   }
+  },
+  {
+   "library": "async_redux",
+   "kind": "c derived",
+   "key": "ar.c",
+   "setup": "context.getSelect((s) => s * 2)",
+   "value_kept_on_hot_reload": true,
+   "label_updated_on_hot_reload": true,
+   "listeners_fire_after_reload": true,
+   "derived_updates_after_reload": true,
+   "constructor_or_body_reruns_across_2_reloads": 2,
+   "errors_on_reload": [],
+   "code_change_state_kept": true,
+   "code_change_new_logic_takes_effect": true,
+   "code_change_derived_shows_new_formula_before_next_change": true,
+   "hot_restart_reset_clean": true,
+   "trace": {
+    "initial": {
+     "ui": [
+      "V1",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "before": {
+     "ui": [
+      "V1",
+      6
+     ],
+     "model": 6,
+     "created": 5
+    },
+    "reload1": {
+     "ui": [
+      "V2",
+      6
+     ],
+     "model": 6,
+     "created": 6
+    },
+    "afterInc": {
+     "ui": [
+      "V2",
+      8
+     ],
+     "model": 8,
+     "created": 8
+    },
+    "reload2": {
+     "ui": [
+      "V2",
+      12
+     ],
+     "model": 12,
+     "created": 9
+    },
+    "afterInc2": {
+     "ui": [
+      "V2",
+      42
+     ],
+     "model": 42,
+     "created": 11
+    },
+    "restart": {
+     "ui": [
+      "V2",
+      0
+     ],
+     "model": 0,
+     "created": 1
+    },
+    "restartInc": {
+     "ui": [
+      "V2",
+      30
+     ],
+     "model": 30,
+     "created": 3
+    }
+   }
+  }
+ ],
+ "lucia_with_patch": {
+  "patch": "~/Desktop/Lucia/patches/hot_reload_derived.patch (not applied to the live tree)",
+  "rows": [
+   {
+    "library": "Lucia",
+    "kind": "a global",
+    "key": "lu.a",
+    "setup": "StoreRef(LuCounter.new) app-wide instance (no Scope); Store class method inc()",
+    "value_kept_on_hot_reload": true,
+    "label_updated_on_hot_reload": true,
+    "listeners_fire_after_reload": true,
+    "derived_updates_after_reload": null,
+    "constructor_or_body_reruns_across_2_reloads": 0,
+    "errors_on_reload": [],
+    "code_change_state_kept": true,
+    "code_change_new_logic_takes_effect": true,
+    "code_change_derived_shows_new_formula_before_next_change": null,
+    "hot_restart_reset_clean": true,
+    "trace": {
+     "initial": {
+      "ui": [
+       "V1",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "before": {
+      "ui": [
+       "V1",
+       3
+      ],
+      "model": 3,
+      "created": 1
+     },
+     "reload1": {
+      "ui": [
+       "V2",
+       3
+      ],
+      "model": 3,
+      "created": 1
+     },
+     "afterInc": {
+      "ui": [
+       "V2",
+       4
+      ],
+      "model": 4,
+      "created": 1
+     },
+     "reload2": {
+      "ui": [
+       "V2",
+       4
+      ],
+      "model": 4,
+      "created": 1
+     },
+     "afterInc2": {
+      "ui": [
+       "V2",
+       14
+      ],
+      "model": 14,
+      "created": 1
+     },
+     "restart": {
+      "ui": [
+       "V2",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "restartInc": {
+      "ui": [
+       "V2",
+       10
+      ],
+      "model": 10,
+      "created": 1
+     }
+    }
+   },
+   {
+    "library": "Lucia",
+    "kind": "a global (Cell)",
+    "key": "lu.a2",
+    "setup": "top-level Cell(0); inc written inline in the Watch builder",
+    "value_kept_on_hot_reload": true,
+    "label_updated_on_hot_reload": true,
+    "listeners_fire_after_reload": true,
+    "derived_updates_after_reload": null,
+    "constructor_or_body_reruns_across_2_reloads": 0,
+    "errors_on_reload": [],
+    "code_change_state_kept": true,
+    "code_change_new_logic_takes_effect": true,
+    "code_change_derived_shows_new_formula_before_next_change": null,
+    "hot_restart_reset_clean": true,
+    "trace": {
+     "initial": {
+      "ui": [
+       "V1",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "before": {
+      "ui": [
+       "V1",
+       3
+      ],
+      "model": 3,
+      "created": 1
+     },
+     "reload1": {
+      "ui": [
+       "V2",
+       3
+      ],
+      "model": 3,
+      "created": 1
+     },
+     "afterInc": {
+      "ui": [
+       "V2",
+       4
+      ],
+      "model": 4,
+      "created": 1
+     },
+     "reload2": {
+      "ui": [
+       "V2",
+       4
+      ],
+      "model": 4,
+      "created": 1
+     },
+     "afterInc2": {
+      "ui": [
+       "V2",
+       14
+      ],
+      "model": 14,
+      "created": 1
+     },
+     "restart": {
+      "ui": [
+       "V2",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "restartInc": {
+      "ui": [
+       "V2",
+       10
+      ],
+      "model": 10,
+      "created": 1
+     }
+    }
+   },
+   {
+    "library": "Lucia",
+    "kind": "b scoped",
+    "key": "lu.b",
+    "setup": "Scope(create: [LuScoped.new]); Store class method inc()",
+    "value_kept_on_hot_reload": true,
+    "label_updated_on_hot_reload": true,
+    "listeners_fire_after_reload": true,
+    "derived_updates_after_reload": null,
+    "constructor_or_body_reruns_across_2_reloads": 0,
+    "errors_on_reload": [],
+    "code_change_state_kept": true,
+    "code_change_new_logic_takes_effect": true,
+    "code_change_derived_shows_new_formula_before_next_change": null,
+    "hot_restart_reset_clean": true,
+    "trace": {
+     "initial": {
+      "ui": [
+       "V1",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "before": {
+      "ui": [
+       "V1",
+       5
+      ],
+      "model": 5,
+      "created": 1
+     },
+     "reload1": {
+      "ui": [
+       "V2",
+       5
+      ],
+      "model": 5,
+      "created": 1
+     },
+     "afterInc": {
+      "ui": [
+       "V2",
+       6
+      ],
+      "model": 6,
+      "created": 1
+     },
+     "reload2": {
+      "ui": [
+       "V2",
+       6
+      ],
+      "model": 6,
+      "created": 1
+     },
+     "afterInc2": {
+      "ui": [
+       "V2",
+       16
+      ],
+      "model": 16,
+      "created": 1
+     },
+     "restart": {
+      "ui": [
+       "V2",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "restartInc": {
+      "ui": [
+       "V2",
+       10
+      ],
+      "model": 10,
+      "created": 1
+     }
+    }
+   },
+   {
+    "library": "Lucia",
+    "kind": "c derived",
+    "key": "lu.c",
+    "setup": "top-level Derived(() => luRef.instance.state * 2)",
+    "value_kept_on_hot_reload": true,
+    "label_updated_on_hot_reload": true,
+    "listeners_fire_after_reload": true,
+    "derived_updates_after_reload": true,
+    "constructor_or_body_reruns_across_2_reloads": 2,
+    "errors_on_reload": [],
+    "code_change_state_kept": true,
+    "code_change_new_logic_takes_effect": false,
+    "code_change_derived_shows_new_formula_before_next_change": false,
+    "hot_restart_reset_clean": true,
+    "trace": {
+     "initial": {
+      "ui": [
+       "V1",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "before": {
+      "ui": [
+       "V1",
+       6
+      ],
+      "model": 6,
+      "created": 4
+     },
+     "reload1": {
+      "ui": [
+       "V2",
+       6
+      ],
+      "model": 6,
+      "created": 5
+     },
+     "afterInc": {
+      "ui": [
+       "V2",
+       8
+      ],
+      "model": 8,
+      "created": 6
+     },
+     "reload2": {
+      "ui": [
+       "V2",
+       8
+      ],
+      "model": 8,
+      "created": 7
+     },
+     "afterInc2": {
+      "ui": [
+       "V2",
+       28
+      ],
+      "model": 28,
+      "created": 8
+     },
+     "restart": {
+      "ui": [
+       "V2",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "restartInc": {
+      "ui": [
+       "V2",
+       30
+      ],
+      "model": 30,
+      "created": 2
+     }
+    }
+   },
+   {
+    "library": "Lucia",
+    "kind": "c derived (named function)",
+    "key": "lu.cf",
+    "setup": "top-level Derived(luDoubled), formula in a named top-level function",
+    "value_kept_on_hot_reload": true,
+    "label_updated_on_hot_reload": true,
+    "listeners_fire_after_reload": true,
+    "derived_updates_after_reload": true,
+    "constructor_or_body_reruns_across_2_reloads": 2,
+    "errors_on_reload": [],
+    "code_change_state_kept": true,
+    "code_change_new_logic_takes_effect": true,
+    "code_change_derived_shows_new_formula_before_next_change": true,
+    "hot_restart_reset_clean": true,
+    "trace": {
+     "initial": {
+      "ui": [
+       "V1",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "before": {
+      "ui": [
+       "V1",
+       6
+      ],
+      "model": 6,
+      "created": 4
+     },
+     "reload1": {
+      "ui": [
+       "V2",
+       6
+      ],
+      "model": 6,
+      "created": 5
+     },
+     "afterInc": {
+      "ui": [
+       "V2",
+       8
+      ],
+      "model": 8,
+      "created": 6
+     },
+     "reload2": {
+      "ui": [
+       "V2",
+       12
+      ],
+      "model": 12,
+      "created": 7
+     },
+     "afterInc2": {
+      "ui": [
+       "V2",
+       42
+      ],
+      "model": 42,
+      "created": 8
+     },
+     "restart": {
+      "ui": [
+       "V2",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "restartInc": {
+      "ui": [
+       "V2",
+       30
+      ],
+      "model": 30,
+      "created": 2
+     }
+    }
+   },
+   {
+    "library": "Lucia",
+    "kind": "c derived (Store getter)",
+    "key": "lu.cg",
+    "setup": "top-level Derived(() => luRef.instance.doubled), formula in a Store getter",
+    "value_kept_on_hot_reload": true,
+    "label_updated_on_hot_reload": true,
+    "listeners_fire_after_reload": true,
+    "derived_updates_after_reload": true,
+    "constructor_or_body_reruns_across_2_reloads": 2,
+    "errors_on_reload": [],
+    "code_change_state_kept": true,
+    "code_change_new_logic_takes_effect": true,
+    "code_change_derived_shows_new_formula_before_next_change": true,
+    "hot_restart_reset_clean": true,
+    "trace": {
+     "initial": {
+      "ui": [
+       "V1",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "before": {
+      "ui": [
+       "V1",
+       6
+      ],
+      "model": 6,
+      "created": 4
+     },
+     "reload1": {
+      "ui": [
+       "V2",
+       6
+      ],
+      "model": 6,
+      "created": 5
+     },
+     "afterInc": {
+      "ui": [
+       "V2",
+       8
+      ],
+      "model": 8,
+      "created": 6
+     },
+     "reload2": {
+      "ui": [
+       "V2",
+       12
+      ],
+      "model": 12,
+      "created": 7
+     },
+     "afterInc2": {
+      "ui": [
+       "V2",
+       42
+      ],
+      "model": 42,
+      "created": 8
+     },
+     "restart": {
+      "ui": [
+       "V2",
+       0
+      ],
+      "model": 0,
+      "created": 1
+     },
+     "restartInc": {
+      "ui": [
+       "V2",
+       30
+      ],
+      "model": 30,
+      "created": 2
+     }
+    }
+   }
+  ]
+ }
+}

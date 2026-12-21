@@ -1,0 +1,380 @@
+{
+ "android|cold start (am start -W TotalTime)": {
+  "rank": 4,
+  "of": 8,
+  "median": {
+   "baseline": 188.0,
+   "lucia": 191.0,
+   "getx": 197.0,
+   "bloc": 183.5,
+   "riverpod": 191.0,
+   "provider": 189.5,
+   "mobx": 190.0,
+   "signals": 191.0,
+   "redux": 194.0
+  },
+  "baseline": 188.0,
+  "div": 1,
+  "unit": "ms",
+  "best_other": "bloc",
+  "p": 0.7725412743799488,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "android|PSS settled": {
+  "rank": 7,
+  "of": 8,
+  "median": {
+   "baseline": 67270,
+   "lucia": 67339,
+   "getx": 67080,
+   "bloc": 67265,
+   "riverpod": 67606,
+   "provider": 67273,
+   "mobx": 67165,
+   "signals": 67081,
+   "redux": 67111
+  },
+  "baseline": 67270,
+  "div": 1024,
+  "unit": "MB",
+  "best_other": "getx",
+  "p": 0.07580017458236123,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "android|PSS after 10,000 changes": {
+  "rank": 6,
+  "of": 8,
+  "median": {
+   "baseline": 71222,
+   "lucia": 69267,
+   "getx": 69058,
+   "bloc": 69218,
+   "riverpod": 69563,
+   "provider": 69276,
+   "mobx": 69126,
+   "signals": 69035,
+   "redux": 68954
+  },
+  "baseline": 71222,
+  "div": 1024,
+  "unit": "MB",
+  "best_other": "redux",
+  "p": 0.028280122568276975,
+  "verdict": "Loss"
+ },
+ "android|10,000 changes over 200 frames": {
+  "rank": 1,
+  "of": 8,
+  "median": {
+   "baseline": 3348,
+   "lucia": 3340,
+   "getx": 3347,
+   "bloc": 3345,
+   "riverpod": 3346,
+   "provider": 3344,
+   "mobx": 3340,
+   "signals": 3344,
+   "redux": 3344
+  },
+  "baseline": 3348,
+  "div": 1,
+  "unit": "ms",
+  "best_other": "mobx",
+  "p": 0.4520987983952598,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "ios_sim_debug|time to first frame (debug, simulator)": {
+  "rank": 7,
+  "of": 8,
+  "median": {
+   "baseline": 1206.151,
+   "lucia": 1218.3695,
+   "getx": 1214.4285,
+   "bloc": 1213.996,
+   "riverpod": 1242.6565,
+   "provider": 1217.8274999999999,
+   "mobx": 1216.7604999999999,
+   "signals": 1215.6055000000001,
+   "redux": 1215.964
+  },
+  "baseline": 1206.151,
+  "div": 1,
+  "unit": "ms",
+  "best_other": "bloc",
+  "p": 0.02836550560521001,
+  "verdict": "Loss"
+ },
+ "ios_sim_debug|footprint settled": {
+  "rank": 3,
+  "of": 8,
+  "median": {
+   "baseline": 146944.0,
+   "lucia": 147456.0,
+   "getx": 147968.0,
+   "bloc": 148992.0,
+   "riverpod": 154112.0,
+   "provider": 147968.0,
+   "mobx": 147456.0,
+   "signals": 146944.0,
+   "redux": 146432.0
+  },
+  "baseline": 146944.0,
+  "div": 1024,
+  "unit": "MB",
+  "best_other": "redux",
+  "p": 0.13665824773814753,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "ios_sim_debug|footprint after 10,000 changes": {
+  "rank": 5,
+  "of": 8,
+  "median": {
+   "baseline": 171008.0,
+   "lucia": 173056.0,
+   "getx": 169472.0,
+   "bloc": 169984.0,
+   "riverpod": 187392.0,
+   "provider": 173568.0,
+   "mobx": 170496.0,
+   "signals": 170496.0,
+   "redux": 174080.0
+  },
+  "baseline": 171008.0,
+  "div": 1024,
+  "unit": "MB",
+  "best_other": "getx",
+  "p": 0.0814291023598911,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "ios_sim_debug|10,000 changes over 200 frames": {
+  "rank": 3,
+  "of": 8,
+  "median": {
+   "baseline": 3480.5,
+   "lucia": 3432.5,
+   "getx": 3433.5,
+   "bloc": 3442.0,
+   "riverpod": 3430.0,
+   "provider": 3426.0,
+   "mobx": 3436.5,
+   "signals": 3455.0,
+   "redux": 3433.0
+  },
+  "baseline": 3480.5,
+  "div": 1,
+  "unit": "ms",
+  "best_other": "provider",
+  "p": 0.7728299926844475,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "macos|time to first frame (release)": {
+  "rank": 5,
+  "of": 8,
+  "median": {
+   "baseline": 239.5695,
+   "lucia": 241.278,
+   "getx": 241.2355,
+   "bloc": 243.85899999999998,
+   "riverpod": 241.3655,
+   "provider": 238.04649999999998,
+   "mobx": 242.7665,
+   "signals": 238.25799999999998,
+   "redux": 240.0475
+  },
+  "baseline": 239.5695,
+  "div": 1,
+  "unit": "ms",
+  "best_other": "provider",
+  "p": 0.9397429895770734,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "macos|footprint settled": {
+  "rank": 3,
+  "of": 8,
+  "median": {
+   "baseline": 60928.0,
+   "lucia": 60416.0,
+   "getx": 60416.0,
+   "bloc": 60416.0,
+   "riverpod": 59904.0,
+   "provider": 60416.0,
+   "mobx": 59392.0,
+   "signals": 60416.0,
+   "redux": 60416.0
+  },
+  "baseline": 60928.0,
+  "div": 1024,
+  "unit": "MB",
+  "best_other": "mobx",
+  "p": 0.039832619244741456,
+  "verdict": "Loss"
+ },
+ "macos|footprint after 10,000 changes": {
+  "rank": 7,
+  "of": 8,
+  "median": {
+   "baseline": 75264.0,
+   "lucia": 75776.0,
+   "getx": 75264.0,
+   "bloc": 75776.0,
+   "riverpod": 75264.0,
+   "provider": 74752.0,
+   "mobx": 74752.0,
+   "signals": 74752.0,
+   "redux": 74752.0
+  },
+  "baseline": 75264.0,
+  "div": 1024,
+  "unit": "MB",
+  "best_other": "provider",
+  "p": 0.04550026389635843,
+  "verdict": "Loss"
+ },
+ "macos|10,000 changes over 200 frames": {
+  "rank": 6,
+  "of": 8,
+  "median": {
+   "baseline": 1674.0,
+   "lucia": 1675.0,
+   "getx": 1670.5,
+   "bloc": 1673.0,
+   "riverpod": 1675.0,
+   "provider": 1673.5,
+   "mobx": 1673.0,
+   "signals": 1676.5,
+   "redux": 1670.5
+  },
+  "baseline": 1674.0,
+  "div": 1,
+  "unit": "ms",
+  "best_other": "getx",
+  "p": 0.38363032713198986,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "web_js|flutter-first-frame (ms after navigation start)": {
+  "rank": 1,
+  "of": 8,
+  "median": {
+   "baseline": 341.2,
+   "lucia": 339.3,
+   "getx": 345.7,
+   "bloc": 340.5,
+   "riverpod": 344.6,
+   "provider": 342.6,
+   "mobx": 342.8,
+   "signals": 341.9,
+   "redux": 340.0
+  },
+  "baseline": 341.2,
+  "div": 1,
+  "unit": "ms",
+  "best_other": "redux",
+  "p": 0.5652987983097892,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "web_js|JS heap settled (after gc())": {
+  "rank": 5,
+  "of": 8,
+  "median": {
+   "baseline": 14962658,
+   "lucia": 15068380,
+   "getx": 15041799,
+   "bloc": 15099489,
+   "riverpod": 15277887,
+   "provider": 15041866,
+   "mobx": 15064156,
+   "signals": 15023997,
+   "redux": 15078967
+  },
+  "baseline": 14962658,
+  "div": 1048576,
+  "unit": "MB",
+  "best_other": "signals",
+  "p": 0.049534613435626755,
+  "verdict": "Loss"
+ },
+ "web_js|JS heap after 10,000 changes (after gc())": {
+  "rank": 4,
+  "of": 8,
+  "median": {
+   "baseline": 21862498,
+   "lucia": 21073732,
+   "getx": 21051447,
+   "bloc": 21141049,
+   "riverpod": 21384079,
+   "provider": 21057926,
+   "mobx": 21104804,
+   "signals": 21051677,
+   "redux": 21077675
+  },
+  "baseline": 21862498,
+  "div": 1048576,
+  "unit": "MB",
+  "best_other": "getx",
+  "p": 0.049534613435626755,
+  "verdict": "Loss"
+ },
+ "web_wasm|flutter-first-frame (ms after navigation start)": {
+  "rank": 6,
+  "of": 8,
+  "median": {
+   "baseline": 280.95,
+   "lucia": 280.9,
+   "getx": 278.6,
+   "bloc": 279.75,
+   "riverpod": 281.54999999999995,
+   "provider": 281.55,
+   "mobx": 275.45,
+   "signals": 278.6,
+   "redux": 280.25
+  },
+  "baseline": 280.95,
+  "div": 1,
+  "unit": "ms",
+  "best_other": "mobx",
+  "p": 0.07764830999279332,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "web_wasm|JS heap settled (after gc())": {
+  "rank": 7,
+  "of": 8,
+  "median": {
+   "baseline": 5876641.0,
+   "lucia": 5934381.0,
+   "getx": 5900696.0,
+   "bloc": 5912457.0,
+   "riverpod": 5956679.5,
+   "provider": 5902361.0,
+   "mobx": 5902062.0,
+   "signals": 5892371.0,
+   "redux": 5902637.0
+  },
+  "baseline": 5876641.0,
+  "div": 1048576,
+  "unit": "MB",
+  "best_other": "signals",
+  "p": 0.12133525035848218,
+  "verdict": "Tie (p >= 0.05)"
+ },
+ "web_wasm|JS heap after 10,000 changes (after gc())": {
+  "rank": 7,
+  "of": 8,
+  "median": {
+   "baseline": 6945103.0,
+   "lucia": 6991081.0,
+   "getx": 6958860.0,
+   "bloc": 6978231.0,
+   "riverpod": 7016037.5,
+   "provider": 6959589.0,
+   "mobx": 6962608.0,
+   "signals": 6949053.0,
+   "redux": 6983505.0
+  },
+  "baseline": 6945103.0,
+  "div": 1048576,
+  "unit": "MB",
+  "best_other": "signals",
+  "p": 0.12133525035848218,
+  "verdict": "Tie (p >= 0.05)"
+ }
+}

@@ -1,0 +1,2752 @@
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/flutter_lucia/lib/flutter_lucia.dart lucia2/packages/flutter_lucia/lib/flutter_lucia.dart
+--- lucia2_base/packages/flutter_lucia/lib/flutter_lucia.dart	2026-12-19 02:36:09.000000000 +0530
++++ lucia2/packages/flutter_lucia/lib/flutter_lucia.dart	2026-12-19 03:01:15.779387786 +0530
+@@ -8,5 +8,12 @@
+ export 'src/scope.dart'
+     show LuciaContext, RefOverride, Scope, ScopeLink, StoreRefOf;
+ export 'src/watch.dart' show React, ReadableListenable, Watch;
++export 'src/log_view.dart'
++    show
++        LogViewEntry,
++        LuciaLogBuffer,
++        LuciaLogOverlay,
++        LuciaLogView,
++        LuciaLogViewTheme;
+ export 'src/services.dart'
+     show LuciaRouteObserver, catchErrors, debugResetCatchErrors;
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/flutter_lucia/lib/src/log_view.dart lucia2/packages/flutter_lucia/lib/src/log_view.dart
+--- lucia2_base/packages/flutter_lucia/lib/src/log_view.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia2/packages/flutter_lucia/lib/src/log_view.dart	2026-12-19 03:01:15.784066860 +0530
+@@ -0,0 +1,712 @@
++import 'dart:async';
++import 'dart:collection';
++
++import 'package:flutter/services.dart' show Clipboard, ClipboardData;
++import 'package:flutter/widgets.dart';
++import 'package:lucia/lucia.dart';
++
++const bool _isRelease = bool.fromEnvironment('dart.vm.product');
++
++/// One line in a [LuciaLogBuffer]: a log record, or a store change that the
++/// log did not write (its level was above `trace`).
++final class LogViewEntry {
++  /// An entry for a written log line.
++  LogViewEntry.record(LogRecord this.record) : transition = null;
++
++  /// An entry for a store change.
++  LogViewEntry.transition(Transition<Object?> this.transition) : record = null;
++
++  /// The log line, or null for a store change.
++  final LogRecord? record;
++
++  /// The store change, or null for a log line.
++  final Transition<Object?>? transition;
++
++  /// The line's level; store changes are `trace`.
++  LogLevel get level => record?.level ?? LogLevel.trace;
++
++  /// The line's tag; for a store change, the store's type.
++  String? get tag {
++    final r = record;
++    return r != null ? r.tag : transition!.store.runtimeType.toString();
++  }
++
++  /// When it happened.
++  DateTime get time => record?.time ?? transition!.time;
++
++  String? _text;
++
++  /// The entry as one line of text (redacted by `Lucia.redact`), built once.
++  String get text => _text ??= _format();
++
++  String _format() {
++    final r = record;
++    if (r != null) return '$r';
++    final change = transition!;
++    final iso = time.toIso8601String();
++    final clock = iso.substring(iso.indexOf('T') + 1, iso.indexOf('T') + 13);
++    final data = change.data == null ? '' : '(${change.data})';
++    final body = '${change.method}$data: ${change.previous} -> ${change.next}';
++    final redact = Lucia.redact;
++    return '$clock TRACE [$tag] ${redact == null ? body : redact(body)}';
++  }
++}
++
++/// Keeps the last [limit] log lines and store changes for [LuciaLogView]
++/// (FR-46). It is a [LogSink] on `Lucia.logger` and an observer added with
++/// `Lucia.addObserver`; it costs nothing until [attach] is called.
++///
++/// A store change appears once: as its `trace` line when the log writes
++/// one, otherwise as the change itself (when [transitions] is on).
++class LuciaLogBuffer extends LogSink with ChangeNotifier {
++  /// Creates a buffer keeping the last [limit] entries.
++  LuciaLogBuffer({this.limit = 1000, this.transitions = true}) {
++    if (limit < 1) throw ArgumentError.value(limit, 'limit', 'must be >= 1');
++  }
++
++  /// The most entries kept; older ones are dropped.
++  final int limit;
++
++  /// Whether store changes the log did not write are kept.
++  final bool transitions;
++
++  final ListQueue<LogViewEntry> _entries = ListQueue();
++  late final _Observer _observer = _Observer(this);
++  Logger? _logger;
++  bool _notifyScheduled = false;
++  bool _disposed = false;
++
++  /// The kept entries, oldest first.
++  List<LogViewEntry> get entries => List.unmodifiable(_entries);
++
++  /// Whether the buffer is collecting.
++  bool get isAttached => _logger != null;
++
++  /// Starts collecting from the current `Lucia.logger` and store changes.
++  /// Calling it again after `Lucia.logger` was replaced moves the buffer to
++  /// the new logger.
++  void attach() {
++    final logger = Lucia.logger;
++    if (identical(logger, _logger)) return;
++    _logger?.sinks.remove(this);
++    if (_logger == null && transitions) Lucia.addObserver(_observer);
++    _logger = logger..sinks.add(this);
++  }
++
++  /// Stops collecting; the kept entries stay.
++  void detach() {
++    final logger = _logger;
++    if (logger == null) return;
++    logger.sinks.remove(this);
++    if (transitions) Lucia.removeObserver(_observer);
++    _logger = null;
++  }
++
++  /// Forgets every entry.
++  void clear() {
++    _entries.clear();
++    _changed();
++  }
++
++  /// The [entries] that pass [level], [tag] and [search] (case-insensitive).
++  List<LogViewEntry> filtered({
++    LogLevel level = LogLevel.trace,
++    String? tag,
++    String search = '',
++  }) {
++    final needle = search.toLowerCase();
++    return [
++      for (final e in _entries)
++        if (e.level.index >= level.index &&
++            (tag == null || e.tag == tag) &&
++            (needle.isEmpty || e.text.toLowerCase().contains(needle)))
++          e,
++    ];
++  }
++
++  /// Every tag seen, sorted.
++  List<String> get tags => {
++    for (final e in _entries)
++      if (e.tag case final String tag) tag,
++  }.toList()..sort();
++
++  @override
++  void write(LogRecord record) => _add(LogViewEntry.record(record));
++
++  void _addTransition(Transition<Object?> transition) {
++    // When the log writes the change as a trace line, that line is shown.
++    if ((_logger ?? Lucia.logger).enabled(LogLevel.trace)) return;
++    _add(LogViewEntry.transition(transition));
++  }
++
++  void _add(LogViewEntry entry) {
++    _entries.addLast(entry);
++    if (_entries.length > limit) _entries.removeFirst();
++    _changed();
++  }
++
++  /// Listeners hear about a burst of lines once, after the burst: a line
++  /// logged during a build never triggers a rebuild in that build.
++  void _changed() {
++    if (_notifyScheduled) return;
++    _notifyScheduled = true;
++    scheduleMicrotask(() {
++      _notifyScheduled = false;
++      if (!_disposed) notifyListeners();
++    });
++  }
++
++  @override
++  void dispose() {
++    detach();
++    _disposed = true;
++    super.dispose();
++  }
++}
++
++final class _Observer extends LuciaObserver {
++  _Observer(this.buffer);
++  final LuciaLogBuffer buffer;
++
++  @override
++  void onTransition(Transition<Object?> transition) =>
++      buffer._addTransition(transition);
++}
++
++/// Colours of the log view.
++@immutable
++class LuciaLogViewTheme {
++  /// Creates a theme; the defaults are a dark console.
++  const LuciaLogViewTheme({
++    this.background = const Color(0xF0101418),
++    this.bar = const Color(0xFF1C232B),
++    this.text = const Color(0xFFE6EDF3),
++    this.muted = const Color(0xFF8B949E),
++    this.accent = const Color(0xFF58A6FF),
++    this.fontSize = 12,
++    this.levels = const {
++      LogLevel.trace: Color(0xFF8B949E),
++      LogLevel.debug: Color(0xFF56D4DD),
++      LogLevel.info: Color(0xFF7EE787),
++      LogLevel.warn: Color(0xFFE3B341),
++      LogLevel.error: Color(0xFFFF7B72),
++      LogLevel.fatal: Color(0xFFD2A8FF),
++    },
++  });
++
++  /// Panel background.
++  final Color background;
++
++  /// Tool bar background.
++  final Color bar;
++
++  /// Normal text.
++  final Color text;
++
++  /// Secondary text.
++  final Color muted;
++
++  /// Selected controls.
++  final Color accent;
++
++  /// Text size of the lines.
++  final double fontSize;
++
++  /// Line colour per level.
++  final Map<LogLevel, Color> levels;
++}
++
++/// A live list of log lines and store changes, for QA and debugging on a
++/// device (FR-46). Widgets only: works in any app, Material or not.
++///
++/// Filter by lowest level, by tag (a store's type, `net`, `analytics`,
++/// ...) and by text; pause to read while the app keeps logging; share or
++/// copy the lines shown. Lines are already redacted by `Lucia.redact`.
++///
++/// ```dart
++/// final buffer = LuciaLogBuffer()..attach();
++/// LuciaLogView(buffer: buffer);
++/// ```
++class LuciaLogView extends StatefulWidget {
++  /// Shows [buffer]. [onShare] receives the shown lines as text; without
++  /// it, the share button copies them to the clipboard.
++  const LuciaLogView({
++    required this.buffer,
++    super.key,
++    this.onShare,
++    this.onClose,
++    this.initialLevel = LogLevel.trace,
++    this.theme = const LuciaLogViewTheme(),
++  });
++
++  /// Where the lines come from.
++  final LuciaLogBuffer buffer;
++
++  /// Receives the shown lines, one per line. Null: copy to the clipboard.
++  final void Function(String text)? onShare;
++
++  /// Shows a close button that calls it.
++  final VoidCallback? onClose;
++
++  /// The lowest level shown at first.
++  final LogLevel initialLevel;
++
++  /// Colours.
++  final LuciaLogViewTheme theme;
++
++  @override
++  State<LuciaLogView> createState() => _LuciaLogViewState();
++}
++
++class _LuciaLogViewState extends State<LuciaLogView> {
++  late LogLevel _level = widget.initialLevel;
++  String? _tag;
++  final _search = TextEditingController();
++  final _searchFocus = FocusNode(debugLabel: 'LuciaLogView search');
++  final _scroll = ScrollController();
++  bool _paused = false;
++  List<LogViewEntry> _shown = const [];
++  int _total = 0;
++  int _missed = 0;
++  bool _stickToEnd = true;
++
++  @override
++  void initState() {
++    super.initState();
++    widget.buffer.addListener(_onBuffer);
++    _search.addListener(_refilter);
++    _scroll.addListener(_onScroll);
++    _refilter();
++  }
++
++  @override
++  void didUpdateWidget(LuciaLogView oldWidget) {
++    super.didUpdateWidget(oldWidget);
++    if (!identical(oldWidget.buffer, widget.buffer)) {
++      oldWidget.buffer.removeListener(_onBuffer);
++      widget.buffer.addListener(_onBuffer);
++      _refilter();
++    }
++  }
++
++  @override
++  void dispose() {
++    widget.buffer.removeListener(_onBuffer);
++    _search.dispose();
++    _searchFocus.dispose();
++    _scroll.dispose();
++    super.dispose();
++  }
++
++  void _onScroll() {
++    if (!_scroll.hasClients) return;
++    final position = _scroll.position;
++    _stickToEnd = position.pixels >= position.maxScrollExtent - 8;
++  }
++
++  void _onBuffer() {
++    if (!mounted) return;
++    if (_paused) {
++      setState(() => _missed = widget.buffer._entries.length - _total);
++      return;
++    }
++    _refilter();
++  }
++
++  void _refilter() {
++    if (!mounted) return;
++    setState(() {
++      _shown = widget.buffer.filtered(
++        level: _level,
++        tag: _tag,
++        search: _search.text,
++      );
++      _total = widget.buffer._entries.length;
++      _missed = 0;
++    });
++    if (_stickToEnd) {
++      WidgetsBinding.instance.addPostFrameCallback((_) {
++        if (_scroll.hasClients) {
++          _scroll.jumpTo(_scroll.position.maxScrollExtent);
++        }
++      });
++    }
++  }
++
++  void _togglePause() {
++    _paused = !_paused;
++    if (_paused) {
++      setState(() {});
++    } else {
++      _refilter();
++    }
++  }
++
++  Future<void> _share() async {
++    final text = _shown.map((e) => e.text).join('\n');
++    final share = widget.onShare;
++    if (share != null) {
++      share(text);
++    } else {
++      await Clipboard.setData(ClipboardData(text: text));
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = widget.theme;
++    final small = TextStyle(color: theme.text, fontSize: theme.fontSize);
++    Widget content = ColoredBox(
++      color: theme.background,
++      child: DefaultTextStyle(
++        style: small,
++        child: SafeArea(
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              _bar(theme, small),
++              _levels(theme, small),
++              _tags(theme, small),
++              Expanded(child: _list(theme)),
++            ],
++          ),
++        ),
++      ),
++    );
++    if (Directionality.maybeOf(context) == null) {
++      content = Directionality(
++        textDirection: TextDirection.ltr,
++        child: content,
++      );
++    }
++    if (MediaQuery.maybeOf(context) == null) {
++      content = MediaQuery.fromView(view: View.of(context), child: content);
++    }
++    return content;
++  }
++
++  Widget _button(
++    String label,
++    VoidCallback onTap,
++    LuciaLogViewTheme theme, {
++    bool selected = false,
++    Color? color,
++    String? semantics,
++  }) => Semantics(
++    button: true,
++    selected: selected,
++    label: semantics ?? label,
++    excludeSemantics: true,
++    child: GestureDetector(
++      behavior: HitTestBehavior.opaque,
++      onTap: onTap,
++      child: Container(
++        key: ValueKey('lucia-log-$label'),
++        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
++        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
++        decoration: BoxDecoration(
++          color: selected ? theme.accent.withValues(alpha: 0.25) : null,
++          border: Border.all(color: selected ? theme.accent : theme.muted),
++          borderRadius: BorderRadius.circular(4),
++        ),
++        child: Text(
++          label,
++          style: TextStyle(
++            color: color ?? (selected ? theme.accent : theme.text),
++            fontSize: theme.fontSize,
++          ),
++        ),
++      ),
++    ),
++  );
++
++  Widget _bar(LuciaLogViewTheme theme, TextStyle small) => ColoredBox(
++    color: theme.bar,
++    child: Padding(
++      padding: const EdgeInsets.symmetric(horizontal: 6),
++      child: Row(
++        children: [
++          Expanded(
++            child: Container(
++              margin: const EdgeInsets.symmetric(vertical: 4),
++              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
++              decoration: BoxDecoration(
++                border: Border.all(color: theme.muted),
++                borderRadius: BorderRadius.circular(4),
++              ),
++              child: Stack(
++                children: [
++                  if (_search.text.isEmpty)
++                    IgnorePointer(
++                      child: Text(
++                        'Search',
++                        style: small.copyWith(color: theme.muted),
++                      ),
++                    ),
++                  EditableText(
++                    key: const ValueKey('lucia-log-search'),
++                    controller: _search,
++                    focusNode: _searchFocus,
++                    style: small,
++                    cursorColor: theme.accent,
++                    backgroundCursorColor: theme.muted,
++                  ),
++                ],
++              ),
++            ),
++          ),
++          _button(
++            _paused ? (_missed > 0 ? 'Resume +$_missed' : 'Resume') : 'Pause',
++            _togglePause,
++            theme,
++            selected: _paused,
++            semantics: _paused ? 'Resume' : 'Pause',
++          ),
++          _button('Clear', widget.buffer.clear, theme),
++          _button('Share', _share, theme),
++          if (widget.onClose != null) _button('Close', widget.onClose!, theme),
++        ],
++      ),
++    ),
++  );
++
++  static const _levelNames = ['T', 'D', 'I', 'W', 'E', 'F'];
++
++  Widget _levels(LuciaLogViewTheme theme, TextStyle small) =>
++      SingleChildScrollView(
++        scrollDirection: Axis.horizontal,
++        padding: const EdgeInsets.symmetric(horizontal: 4),
++        child: Row(
++          children: [
++            for (final level in LogLevel.values.take(_levelNames.length))
++              _button(
++                _levelNames[level.index],
++                () {
++                  _level = level;
++                  _refilter();
++                },
++                theme,
++                selected: _level == level,
++                color: theme.levels[level],
++                semantics: '${level.name} and up',
++              ),
++            Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 8),
++              child: Text(
++                '${_shown.length} of ${widget.buffer._entries.length}',
++                style: small.copyWith(color: theme.muted),
++              ),
++            ),
++          ],
++        ),
++      );
++
++  Widget _tags(LuciaLogViewTheme theme, TextStyle small) {
++    final tags = widget.buffer.tags;
++    if (tags.isEmpty) return const SizedBox.shrink();
++    return SingleChildScrollView(
++      scrollDirection: Axis.horizontal,
++      padding: const EdgeInsets.symmetric(horizontal: 4),
++      child: Row(
++        children: [
++          _button(
++            'All',
++            () {
++              _tag = null;
++              _refilter();
++            },
++            theme,
++            selected: _tag == null,
++          ),
++          for (final tag in tags)
++            _button(
++              tag,
++              () {
++                _tag = _tag == tag ? null : tag;
++                _refilter();
++              },
++              theme,
++              selected: _tag == tag,
++            ),
++        ],
++      ),
++    );
++  }
++
++  Widget _list(LuciaLogViewTheme theme) {
++    if (_shown.isEmpty) {
++      return Center(
++        child: Text('No lines', style: TextStyle(color: theme.muted)),
++      );
++    }
++    return ListView.builder(
++      key: const ValueKey('lucia-log-list'),
++      controller: _scroll,
++      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
++      itemCount: _shown.length,
++      itemBuilder: (context, i) {
++        final entry = _shown[i];
++        return Padding(
++          padding: const EdgeInsets.symmetric(vertical: 2),
++          child: Text(
++            entry.text,
++            style: TextStyle(
++              color: theme.levels[entry.level] ?? theme.text,
++              fontSize: theme.fontSize,
++            ),
++          ),
++        );
++      },
++    );
++  }
++}
++
++/// Puts a small `LOG` button over [child] that opens a [LuciaLogView]
++/// (FR-46). Shown in debug and profile builds by default, never in release
++/// builds unless [enabled] says so. When disabled it returns [child] and
++/// creates nothing: no buffer, no sink, no observer.
++///
++/// ```dart
++/// MaterialApp(builder: (context, child) => LuciaLogOverlay(child: child!));
++/// ```
++class LuciaLogOverlay extends StatefulWidget {
++  /// Wraps [child].
++  const LuciaLogOverlay({
++    required this.child,
++    super.key,
++    this.enabled = !_isRelease,
++    this.limit = 1000,
++    this.onShare,
++    this.alignment = AlignmentDirectional.bottomEnd,
++    this.theme = const LuciaLogViewTheme(),
++  });
++
++  /// The app.
++  final Widget child;
++
++  /// Whether the button and the buffer exist. Default: not in release.
++  final bool enabled;
++
++  /// How many entries the buffer keeps.
++  final int limit;
++
++  /// Receives the shown lines; null copies them to the clipboard.
++  final void Function(String text)? onShare;
++
++  /// Where the button sits.
++  final AlignmentGeometry alignment;
++
++  /// Colours.
++  final LuciaLogViewTheme theme;
++
++  @override
++  State<LuciaLogOverlay> createState() => _LuciaLogOverlayState();
++}
++
++class _LuciaLogOverlayState extends State<LuciaLogOverlay> {
++  LuciaLogBuffer? _buffer;
++  bool _open = false;
++
++  @override
++  void initState() {
++    super.initState();
++    _sync();
++  }
++
++  @override
++  void didUpdateWidget(LuciaLogOverlay oldWidget) {
++    super.didUpdateWidget(oldWidget);
++    if (oldWidget.limit != widget.limit) {
++      _buffer?.dispose();
++      _buffer = null;
++    }
++    _sync();
++  }
++
++  void _sync() {
++    if (widget.enabled) {
++      _buffer ??= LuciaLogBuffer(limit: widget.limit);
++      _buffer!.attach();
++    } else {
++      _buffer?.dispose();
++      _buffer = null;
++      _open = false;
++    }
++  }
++
++  @override
++  void dispose() {
++    _buffer?.dispose();
++    super.dispose();
++  }
++
++  void _toggle() {
++    _buffer?.attach(); // follows a Lucia.logger replaced since
++    setState(() => _open = !_open);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final buffer = _buffer;
++    if (!widget.enabled || buffer == null) return widget.child;
++    Widget overlay = Stack(
++      children: [
++        widget.child,
++        if (_open)
++          Positioned.fill(
++            child: LuciaLogView(
++              buffer: buffer,
++              onShare: widget.onShare,
++              onClose: _toggle,
++              theme: widget.theme,
++            ),
++          )
++        else
++          Positioned.fill(
++            child: SafeArea(
++              child: Align(
++                alignment: widget.alignment,
++                child: Semantics(
++                  button: true,
++                  label: 'Open Lucia log',
++                  excludeSemantics: true,
++                  child: GestureDetector(
++                    key: const ValueKey('lucia-log-open'),
++                    onTap: _toggle,
++                    child: Container(
++                      margin: const EdgeInsets.all(12),
++                      padding: const EdgeInsets.symmetric(
++                        horizontal: 10,
++                        vertical: 6,
++                      ),
++                      decoration: BoxDecoration(
++                        color: widget.theme.bar.withValues(alpha: 0.85),
++                        borderRadius: BorderRadius.circular(14),
++                      ),
++                      child: Text(
++                        'LOG',
++                        style: TextStyle(
++                          color: widget.theme.accent,
++                          fontSize: 11,
++                        ),
++                      ),
++                    ),
++                  ),
++                ),
++              ),
++            ),
++          ),
++      ],
++    );
++    if (Directionality.maybeOf(context) == null) {
++      overlay = Directionality(
++        textDirection: TextDirection.ltr,
++        child: overlay,
++      );
++    }
++    if (MediaQuery.maybeOf(context) == null) {
++      overlay = MediaQuery.fromView(view: View.of(context), child: overlay);
++    }
++    return overlay;
++  }
++}
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/flutter_lucia/test/log_view_test.dart lucia2/packages/flutter_lucia/test/log_view_test.dart
+--- lucia2_base/packages/flutter_lucia/test/log_view_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia2/packages/flutter_lucia/test/log_view_test.dart	2026-12-19 03:01:15.787727437 +0530
+@@ -0,0 +1,235 @@
++// FR-46 in-app log view: LuciaLogBuffer, LuciaLogView, LuciaLogOverlay.
++import 'package:flutter/services.dart';
++import 'package:flutter/widgets.dart';
++import 'package:flutter_lucia/flutter_lucia.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++class CartStore extends Store<List<String>> {
++  CartStore() : super(const []);
++  void add(String item) => action('add', () => set([...state, item]));
++}
++
++class UserStore extends Store<String> {
++  UserStore() : super('');
++  void signIn(String email) => action('signIn', () => set(email));
++}
++
++final _email = RegExp(r'[\w.+-]+@[\w-]+\.[\w.]+');
++
++Widget host(Widget child) => MediaQuery(
++  data: const MediaQueryData(size: Size(800, 600)),
++  child: Directionality(textDirection: TextDirection.ltr, child: child),
++);
++
++void main() {
++  setUp(() {
++    Lucia.env = LuciaEnv.staging;
++    Lucia.resetServices();
++    Lucia.logger = Logger(level: LogLevel.trace);
++  });
++  tearDown(Lucia.resetServices);
++
++  group('LuciaLogBuffer', () {
++    test('costs nothing until attached; collects lines and changes', () {
++      final buffer = LuciaLogBuffer(limit: 3);
++      Lucia.logger.i('before');
++      expect(buffer.entries, isEmpty);
++      expect(Lucia.logger.sinks, isEmpty);
++      buffer.attach();
++      expect(Lucia.logger.sinks, [buffer]);
++      Lucia.logger.i('one');
++      CartStore().add('a'); // trace line, shown once
++      expect(buffer.entries.map((e) => e.level), [
++        LogLevel.info,
++        LogLevel.trace,
++      ]);
++      expect(buffer.entries.last.tag, 'CartStore');
++      Lucia.logger
++        ..i('two')
++        ..i('three');
++      expect(buffer.entries.map((e) => e.record?.message), [
++        'add: [] -> [a]',
++        'two',
++        'three',
++      ], reason: 'limit keeps the newest');
++      buffer.dispose();
++      expect(Lucia.logger.sinks, isEmpty);
++    });
++
++    test('store changes the log filters out are kept as transitions', () {
++      Lucia.logger = Logger(level: LogLevel.info);
++      Lucia.redact = (t) => t.replaceAll(_email, '<email>');
++      final buffer = LuciaLogBuffer()..attach();
++      UserStore().signIn('bob@example.com');
++      final entry = buffer.entries.single;
++      expect(entry.transition, isNotNull);
++      expect(entry.tag, 'UserStore');
++      expect(entry.text, contains('TRACE [UserStore] signIn:  -> <email>'));
++      buffer.dispose();
++    });
++
++    test('attach follows a replaced logger; filtered()', () {
++      final buffer = LuciaLogBuffer()..attach();
++      final next = Logger(level: LogLevel.debug);
++      Lucia.logger = next;
++      buffer.attach();
++      expect(next.sinks, [buffer]);
++      next
++        ..d('cache warm')
++        ..w('slow frame', data: {'ms': 40});
++      expect(
++        buffer.filtered(level: LogLevel.warn).single.text,
++        contains('slow'),
++      );
++      expect(buffer.filtered(search: 'CACHE').single.level, LogLevel.debug);
++      expect(buffer.tags, isEmpty);
++      buffer.dispose();
++    });
++  });
++
++  group('LuciaLogView', () {
++    testWidgets('live list, level filter, search, store filter', (t) async {
++      final buffer = LuciaLogBuffer()..attach();
++      addTearDown(buffer.dispose);
++      await t.pumpWidget(host(LuciaLogView(buffer: buffer)));
++      expect(find.text('No lines'), findsOneWidget);
++
++      final cart = CartStore()..add('apple');
++      Lucia.logger.tagged('net').w('GET /cart slow');
++      UserStore().signIn('ann');
++      await t.pump();
++      expect(find.textContaining('add: [] -> [apple]'), findsOneWidget);
++      expect(find.textContaining('GET /cart slow'), findsOneWidget);
++      expect(find.textContaining('signIn'), findsOneWidget);
++
++      // Level: warn and up.
++      await t.tap(find.byKey(const ValueKey('lucia-log-W')));
++      await t.pump();
++      expect(find.textContaining('apple'), findsNothing);
++      expect(find.textContaining('GET /cart slow'), findsOneWidget);
++      await t.tap(find.byKey(const ValueKey('lucia-log-T')));
++      await t.pump();
++
++      // Store filter.
++      await t.tap(find.byKey(const ValueKey('lucia-log-CartStore')));
++      await t.pump();
++      expect(find.textContaining('apple'), findsOneWidget);
++      expect(find.textContaining('signIn'), findsNothing);
++      await t.tap(find.byKey(const ValueKey('lucia-log-All')));
++      await t.pump();
++
++      // Search.
++      await t.enterText(find.byKey(const ValueKey('lucia-log-search')), 'ann');
++      await t.pump();
++      expect(find.textContaining('signIn'), findsOneWidget);
++      expect(find.textContaining('apple'), findsNothing);
++      cart.dispose();
++    });
++
++    testWidgets('pause freezes the list; resume shows what came', (t) async {
++      final buffer = LuciaLogBuffer()..attach();
++      addTearDown(buffer.dispose);
++      await t.pumpWidget(host(LuciaLogView(buffer: buffer)));
++      Lucia.logger.i('first');
++      await t.pump();
++      await t.tap(find.byKey(const ValueKey('lucia-log-Pause')));
++      await t.pump();
++      Lucia.logger
++        ..i('second')
++        ..i('third');
++      await t.pump(); // lines arrive (one notification for the burst)
++      await t.pump(); // the counter is drawn
++      expect(find.textContaining('second'), findsNothing);
++      expect(find.byKey(const ValueKey('lucia-log-Resume +2')), findsOneWidget);
++      await t.tap(find.byKey(const ValueKey('lucia-log-Resume +2')));
++      await t.pump();
++      expect(find.textContaining('second'), findsOneWidget);
++      expect(find.textContaining('third'), findsOneWidget);
++    });
++
++    testWidgets('share hands over the shown lines; clear empties', (t) async {
++      final buffer = LuciaLogBuffer()..attach();
++      addTearDown(buffer.dispose);
++      final shared = <String>[];
++      await t.pumpWidget(
++        host(LuciaLogView(buffer: buffer, onShare: shared.add)),
++      );
++      Lucia.logger
++        ..d('a line')
++        ..e('a failure');
++      await t.pump();
++      await t.tap(find.byKey(const ValueKey('lucia-log-E')));
++      await t.pump();
++      await t.tap(find.byKey(const ValueKey('lucia-log-Share')));
++      await t.pump();
++      expect(shared.single, contains('ERROR a failure'));
++      expect(shared.single, isNot(contains('a line')));
++      await t.tap(find.byKey(const ValueKey('lucia-log-Clear')));
++      await t.pump();
++      expect(buffer.entries, isEmpty);
++      expect(find.text('No lines'), findsOneWidget);
++    });
++
++    testWidgets('without onShare, share copies to the clipboard', (t) async {
++      final buffer = LuciaLogBuffer()..attach();
++      addTearDown(buffer.dispose);
++      String? copied;
++      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
++        SystemChannels.platform,
++        (call) async {
++          if (call.method == 'Clipboard.setData') {
++            copied = (call.arguments as Map)['text'] as String;
++          }
++          return null;
++        },
++      );
++      await t.pumpWidget(host(LuciaLogView(buffer: buffer)));
++      Lucia.logger.i('copy me');
++      await t.pump();
++      await t.tap(find.byKey(const ValueKey('lucia-log-Share')));
++      await t.pump();
++      expect(copied, contains('copy me'));
++    });
++  });
++
++  group('LuciaLogOverlay', () {
++    testWidgets('disabled: just the child, nothing attached', (t) async {
++      await t.pumpWidget(
++        const LuciaLogOverlay(enabled: false, child: SizedBox(key: Key('app'))),
++      );
++      expect(find.byKey(const Key('app')), findsOneWidget);
++      expect(find.byKey(const ValueKey('lucia-log-open')), findsNothing);
++      expect(Lucia.logger.sinks, isEmpty);
++    });
++
++    testWidgets('enabled by default in tests (debug); opens and closes', (
++      t,
++    ) async {
++      await t.pumpWidget(
++        LuciaLogOverlay(
++          onShare: (_) {},
++          child: const SizedBox(key: Key('app')),
++        ),
++      );
++      expect(Lucia.logger.sinks, hasLength(1), reason: 'buffer attached');
++      Lucia.logger.w('seen in overlay');
++      await t.tap(find.byKey(const ValueKey('lucia-log-open')));
++      await t.pump();
++      expect(find.textContaining('seen in overlay'), findsOneWidget);
++      await t.tap(find.byKey(const ValueKey('lucia-log-Close')));
++      await t.pump();
++      expect(find.textContaining('seen in overlay'), findsNothing);
++      await t.pumpWidget(const SizedBox());
++      expect(Lucia.logger.sinks, isEmpty, reason: 'detached on dispose');
++    });
++
++    testWidgets('turning it off drops the buffer', (t) async {
++      await t.pumpWidget(const LuciaLogOverlay(child: SizedBox()));
++      expect(Lucia.logger.sinks, hasLength(1));
++      await t.pumpWidget(
++        const LuciaLogOverlay(enabled: false, child: SizedBox()),
++      );
++      expect(Lucia.logger.sinks, isEmpty);
++    });
++  });
++}
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/flutter_lucia/test/v05_services_test.dart lucia2/packages/flutter_lucia/test/v05_services_test.dart
+--- lucia2_base/packages/flutter_lucia/test/v05_services_test.dart	2026-12-18 17:17:59.000000000 +0530
++++ lucia2/packages/flutter_lucia/test/v05_services_test.dart	2026-12-19 03:01:15.794352549 +0530
+@@ -23,6 +23,8 @@
+     Map<String, Object?> context = const {},
+   }) => records.add('${fatal ? 'fatal' : 'error'} $error');
+   @override
++  bool get liveBreadcrumbs => true;
++  @override
+   void breadcrumb(String line) => crumbs.add(line);
+ }
+ 
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/lib/lucia.dart lucia2/packages/lucia/lib/lucia.dart
+--- lucia2_base/packages/lucia/lib/lucia.dart	2026-12-19 01:14:14.000000000 +0530
++++ lucia2/packages/lucia/lib/lucia.dart	2026-12-19 03:01:15.799405081 +0530
+@@ -14,9 +14,11 @@
+         AsyncLoading,
+         AsyncStore,
+         BatchSink,
++        Breadcrumbs,
+         Cell,
+         CellOf,
+         ConsoleSink,
++        CrashReport,
+         CrashReporter,
+         Derived,
+         Disposable,
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/lib/src/core/collections.dart lucia2/packages/lucia/lib/src/core/collections.dart
+--- lucia2_base/packages/lucia/lib/src/core/collections.dart	2026-12-19 02:43:29.000000000 +0530
++++ lucia2/packages/lucia/lib/src/core/collections.dart	2026-12-19 03:01:15.808158606 +0530
+@@ -70,7 +70,11 @@
+   void _changed(T? before) {
+     _version++;
+     _clock.now++;
+-    if (before != null) _report(before, _snapshot(), null);
++    if (before != null) {
++      _report(before, _snapshot(), null);
++    } else if (_crumbing) {
++      _crumb(null);
++    }
+     _notify();
+   }
+ 
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/lib/src/core/log.dart lucia2/packages/lucia/lib/src/core/log.dart
+--- lucia2_base/packages/lucia/lib/src/core/log.dart	2026-12-19 01:14:54.000000000 +0530
++++ lucia2/packages/lucia/lib/src/core/log.dart	2026-12-19 03:01:15.814775844 +0530
+@@ -154,16 +154,20 @@
+   }
+ }
+ 
++/// [value] as JSON for export and DevTools; with [Lucia.redact] set,
++/// every string in it is redacted (the store keeps its real state).
+ Object? _jsonValue(
+   Readable<Object?> store,
+   Object? value, {
+   bool plain = false,
+ }) {
++  Object? json;
+   try {
+-    final json = store is Persist && !plain ? store.toJson(value) : value;
++    json = store is Persist && !plain ? store.toJson(value) : value;
+     jsonEncode(json);
+-    return json;
+   } catch (_) {
+-    return value.toString();
++    json = value.toString();
+   }
++  final redact = Lucia.redact;
++  return redact == null ? json : _redactValue(json, redact);
+ }
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/lib/src/core/naming.dart lucia2/packages/lucia/lib/src/core/naming.dart
+--- lucia2_base/packages/lucia/lib/src/core/naming.dart	2026-12-19 02:59:44.000000000 +0530
++++ lucia2/packages/lucia/lib/src/core/naming.dart	2026-12-19 03:07:55.263496543 +0530
+@@ -50,6 +50,10 @@
+ /// frames are told apart by these names there. `test/web_naming_names_test.dart`
+ /// checks the set against the sources.
+ const Set<String> _luciaNames = {
++  'Breadcrumbs', 'CrashReport', //
++  '_CallbackSink', '_CallbackAnalytics', '_CallbackCrashes', '_StateCrumb', //
++  '_redactText', '_redactValue', '_redactMap', '_forgetLastLine', //
++  '_serviceCrumb', '_typeName', //
+   'ActionRule', 'Analytics', 'Async', 'AsyncCell', 'AsyncData', //
+   'AsyncError', 'AsyncLoading', 'AsyncStore', 'BatchSink', 'Cell', //
+   'CellOf', 'ConsoleSink', 'CrashReporter', 'Derived', 'Disposable', //
+@@ -87,6 +91,7 @@
+   '_notifyNow', '_notifyUnbatched', '_onChanged', '_onFirstListener', //
+   '_onNoListeners', '_prepare', '_read', '_removeObserver', //
+   '_replaceForTest', '_report', '_reportError', '_restart', '_select', //
++  '_crumb', //
+   '_set', '_setSlow', '_start', '_travelTo', '_unwatched', 'action', //
+   'addListener', 'debounced', 'droppable', 'effect', 'once', //
+   'removeListener', 'restartable', 'select', 'sequential', 'set', //
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/lib/src/core/observer.dart lucia2/packages/lucia/lib/src/core/observer.dart
+--- lucia2_base/packages/lucia/lib/src/core/observer.dart	2026-12-19 02:56:59.000000000 +0530
++++ lucia2/packages/lucia/lib/src/core/observer.dart	2026-12-19 03:01:32.653284451 +0530
+@@ -36,10 +36,13 @@
+   /// When the change happened.
+   final DateTime time;
+ 
++  /// `CartStore.add(data): previous -> next`, through [Lucia.redact] when
++  /// set.
+   @override
+-  String toString() =>
+-      '${store.runtimeType}.$method${data == null ? '' : '($data)'}: '
+-      '$previous -> $next';
++  String toString() => _redactText(
++    '${store.runtimeType}.$method${data == null ? '' : '($data)'}: '
++    '$previous -> $next',
++  );
+ }
+ 
+ /// Receives every transition and error of every store (FR-14).
+@@ -163,6 +166,25 @@
+ 
+   static LuciaObserver? _observer;
+ 
++  /// Adds [observer] next to [Lucia.observer]: tools such as the in-app
++  /// log view listen this way without replacing the app's own observer.
++  /// Called after [Lucia.observer], in the order added.
++  static void addObserver(LuciaObserver observer) {
++    _extraObservers = [..._extraObservers, observer];
++    _updateReporting();
++  }
++
++  /// Removes an observer added with [addObserver].
++  static void removeObserver(LuciaObserver observer) {
++    _extraObservers = [
++      for (final o in _extraObservers)
++        if (!identical(o, observer)) o,
++    ];
++    _updateReporting();
++  }
++
++  static List<LuciaObserver> _extraObservers = const [];
++
+   /// Records every transition for inspection, export and time travel
+   /// (FR-32), or null for none (the default).
+   ///
+@@ -187,23 +209,64 @@
+     'dart.vm.product',
+   );
+ 
+-  /// Where the app runs (FR-45). Changing it resets the logger and the
+-  /// analytics switch to that environment's defaults, unless you set them.
++  /// Where the app runs (FR-45). Setting it applies that environment's
++  /// defaults to every service setting you have not set yourself: the
++  /// logger (unless you assigned [logger]) and [analyticsEnabled] (unless
++  /// you assigned it). Settings you made are kept; [resetServices] drops
++  /// them. Set it first: changes made to the default logger (its level or
++  /// sinks) are replaced with the new environment's default logger.
+   static LuciaEnv get env => _env ??= LuciaEnv._fromDefines();
+   static set env(LuciaEnv value) {
+     _env = value;
+-    if (_loggerIsDefault) {
+-      _logger = null;
+-      _updateReporting();
+-    }
+-    _analyticsOn = null;
++    if (_loggerIsDefault) _logger = null;
++    _updateReporting();
+   }
+ 
+   static LuciaEnv? _env;
+ 
++  /// Puts every service setting back to the defaults of [env], as if the
++  /// app had just started: the default logger, [analyticsEnabled] by env,
++  /// no [analytics], no [crashes], no [redact], a fresh [breadcrumbs].
++  /// [env], [observer], [log] and observers from [addObserver] are kept.
++  static void resetServices() {
++    _logger = null;
++    _loggerIsDefault = true;
++    _analyticsOn = null;
++    analytics = null;
++    _crashes = null;
++    redact = null;
++    _breadcrumbs = null;
++    _updateReporting();
++  }
++
++  /// Hides personal data (FR-46, FR-48): every log line's message and the
++  /// strings in its data, crash reasons and context, and analytics
++  /// parameters pass through it once, before any sink, breadcrumb, crash
++  /// report or analytics vendor sees them. Exported transitions
++  /// ([TransitionLog.toJson], DevTools) and [Transition.toString] are
++  /// redacted too; stores keep their real state.
++  ///
++  /// ```dart
++  /// final email = RegExp(r'[\w.+-]+@[\w-]+\.[\w.]+');
++  /// Lucia.redact = (text) => text.replaceAll(email, '<email>');
++  /// ```
++  static String Function(String text)? redact;
++
++  /// What happened before a crash: written log lines and the names of
++  /// store changes, kept while [crashes] is set (FR-48). Read it in
++  /// [CrashReporter.record]; set your own to change the size.
++  static Breadcrumbs get breadcrumbs => _breadcrumbs ??= Breadcrumbs();
++  static set breadcrumbs(Breadcrumbs value) {
++    _breadcrumbs = value;
++    _updateReporting();
++  }
++
++  static Breadcrumbs? _breadcrumbs;
++
+   /// The app-wide logger (FR-46). Defaults by [env]: development prints
+-  /// `debug` and up; staging prints `info` and up and keeps them in memory;
+-  /// production keeps `warn` and up as crash breadcrumbs only.
++  /// everything, each store change included (`trace`); staging prints
++  /// `info` and up and keeps them in memory; production keeps `warn` and
++  /// up as crash breadcrumbs only.
+   ///
+   /// ```dart
+   /// Lucia.logger.i('signed in', data: {'plan': 'pro'});
+@@ -229,12 +292,14 @@
+   static set analyticsEnabled(bool value) => _analyticsOn = value;
+   static bool? _analyticsOn;
+ 
+-  /// Sends an analytics event (FR-47); logged at `debug` as well.
++  /// Sends an analytics event (FR-47); logged at `debug` as well. With
++  /// [redact] set, string parameters are redacted first.
+   static void track(String name, [Map<String, Object?> params = const {}]) {
+-    logger.log(LogLevel.debug, 'event $name', tag: 'analytics', data: params);
++    final safe = redact == null ? params : _redactMap(params)!;
++    logger.log(LogLevel.debug, 'event $name', tag: 'analytics', data: safe);
+     final target = analytics;
+     if (target != null && analyticsEnabled) {
+-      _guardService(() => target.event(name, params));
++      _guardService(() => target.event(name, safe));
+     }
+   }
+ 
+@@ -249,7 +314,11 @@
+     final crashReporter = crashes;
+     if (crashReporter != null && !logger.enabled(LogLevel.debug)) {
+       // When the debug line is written, it is already a breadcrumb.
+-      _guardService(() => crashReporter.breadcrumb('screen $name'));
++      final text = _redactText('screen $name');
++      breadcrumbs._add(LogRecord(LogLevel.debug, text, tag: 'analytics'));
++      if (crashReporter.liveBreadcrumbs) {
++        _guardService(() => crashReporter.breadcrumb(text));
++      }
+     }
+   }
+ 
+@@ -264,7 +333,8 @@
+ 
+   static CrashReporter? _crashes;
+ 
+-  /// Records an error with crash reporting and logs it (FR-48).
++  /// Records an error with crash reporting and logs it (FR-48). With
++  /// [redact] set, [reason] and [context] are redacted first.
+   static void recordError(
+     Object error,
+     StackTrace stackTrace, {
+@@ -272,6 +342,10 @@
+     String? reason,
+     Map<String, Object?> context = const {},
+   }) {
++    if (redact != null) {
++      reason = reason == null ? null : _redactText(reason);
++      context = _redactMap(context)!;
++    }
+     // Recorded here, whatever the log level; the log line must not record
+     // it a second time.
+     _recordingFatal = true;
+@@ -300,27 +374,26 @@
+     }
+   }
+ 
++  /// Runs [body] in a zone whose uncaught errors go to [recordError] as
++  /// fatal, with [reason] (FR-48): the zone half of `catchErrors()`.
++  ///
++  /// ```dart
++  /// void main() => Lucia.runGuarded(() => runApp(const App()));
++  /// ```
++  static R? runGuarded<R>(
++    R Function() body, {
++    String reason = 'Uncaught error',
++  }) => runZonedGuarded(
++    body,
++    (error, stackTrace) =>
++        recordError(error, stackTrace, fatal: true, reason: reason),
++  );
++
+   /// Where `Persist` stores save their state (FR-26). Set once at startup,
+   /// e.g. `Lucia.storage = await FileStorage.open(dir);`.
+   static LuciaStorage? storage;
+ }
+ 
+-/// Whether transitions must be built (an observer or a log is set).
+-bool _reporting = false;
+-
+-/// Whether transitions go to the log (trace) or crash breadcrumbs.
+-bool _servicesReporting = false;
+-
+-void _updateReporting() {
+-  final logger = Lucia._logger;
+-  _servicesReporting =
+-      Lucia._crashes != null ||
+-      (logger != null && logger.enabled(LogLevel.trace));
+-  _reporting =
+-      Lucia._observer != null || Lucia._log != null || _servicesReporting;
+-  _refreshSlowSet();
+-}
+-
+ /// Runs an action body (FR-71) and reports what it throws under [name]:
+ /// to the observer when [store] is known, and to the log and crash
+ /// reporting.
+@@ -389,12 +462,54 @@
+   }
+ }
+ 
++/// Whether a change must be reported at all: its states (an observer, a
++/// log or `trace` logging) or only its name (a crash breadcrumb).
++bool _reporting = false;
++
++/// Whether a [Transition] object is wanted (an observer or a log is set).
++bool _transitions = false;
++
++/// Whether store changes are written as `trace` lines.
++bool _servicesReporting = false;
++
++/// Whether a change filtered out of the log is kept as a breadcrumb: only
++/// its store and name, no states, no text.
++bool _crumbing = false;
++
++/// Whether any observer is set: [Lucia.observer] or [Lucia.addObserver].
++bool _observing = false;
++
++/// Whether [_updateReporting] has run once: the environment's default
++/// logger may log store changes before anything was set.
++bool _servicesReady = false;
++
++void _updateReporting() {
++  _servicesReady = true;
++  _servicesReporting = Lucia.logger.enabled(LogLevel.trace);
++  _crumbing =
++      !_servicesReporting &&
++      Lucia._crashes != null &&
++      Lucia.breadcrumbs.stateChanges;
++  _observing = Lucia._observer != null || Lucia._extraObservers.isNotEmpty;
++  _transitions = _observing || Lucia._log != null;
++  _reporting = _transitions || _servicesReporting;
++  _refreshSlowSet();
++}
++
+ void _guardObserver(void Function(LuciaObserver observer) call) {
+-  final observer = Lucia.observer;
+-  if (observer == null) return;
+-  try {
+-    call(observer);
+-  } catch (error, stackTrace) {
+-    Zone.current.handleUncaughtError(error, stackTrace);
++  final observer = Lucia._observer;
++  if (observer != null) {
++    try {
++      call(observer);
++    } catch (error, stackTrace) {
++      Zone.current.handleUncaughtError(error, stackTrace);
++    }
++  }
++  for (final extra in Lucia._extraObservers) {
++    try {
++      call(extra);
++    } catch (error, stackTrace) {
++      Zone.current.handleUncaughtError(error, stackTrace);
++    }
+   }
+ }
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/lib/src/core/services.dart lucia2/packages/lucia/lib/src/core/services.dart
+--- lucia2_base/packages/lucia/lib/src/core/services.dart	2026-12-19 02:43:29.000000000 +0530
++++ lucia2/packages/lucia/lib/src/core/services.dart	2026-12-19 03:01:15.841761084 +0530
+@@ -6,7 +6,8 @@
+ 
+ /// Where the app runs (FR-45). Log, analytics and crash defaults follow it.
+ enum LuciaEnv {
+-  /// On a developer's machine: verbose console log, analytics only logged.
++  /// On a developer's machine: everything printed, every store change
++  /// included (`trace`); analytics only logged.
+   development,
+ 
+   /// Test builds for QA: info log to console and memory, analytics on.
+@@ -91,7 +92,7 @@
+     'message': message,
+     if (data != null)
+       'data': {for (final e in data!.entries) e.key: _jsonSafe(e.value)},
+-    if (error != null) 'error': '$error',
++    if (error != null) 'error': _redactText('$error'),
+     if (stackTrace != null) 'stackTrace': '$stackTrace',
+   };
+ 
+@@ -106,12 +107,40 @@
+     if (tag != null) buffer.write(' [$tag]');
+     buffer.write(' $message');
+     if (data != null && data!.isNotEmpty) buffer.write(' $data');
+-    if (error != null) buffer.write(' $error');
++    if (error != null) buffer.write(' ${_redactText('$error')}');
+     if (stackTrace != null) buffer.write('\n$stackTrace');
+     return buffer.toString();
+   }
+ }
+ 
++/// [text] passed through [Lucia.redact], when set.
++String _redactText(String text) {
++  final redact = Lucia.redact;
++  return redact == null ? text : redact(text);
++}
++
++/// [value] with every string inside it (map values, list items) passed
++/// through [redact]. Other values are kept as they are.
++Object? _redactValue(Object? value, String Function(String) redact) {
++  if (value is String) return redact(value);
++  if (value is Map) {
++    return {
++      for (final e in value.entries) e.key: _redactValue(e.value, redact),
++    };
++  }
++  if (value is Iterable) {
++    return [for (final v in value) _redactValue(v, redact)];
++  }
++  return value;
++}
++
++/// [map] with its string values passed through [Lucia.redact], when set.
++Map<String, Object?>? _redactMap(Map<String, Object?>? map) {
++  final redact = Lucia.redact;
++  if (redact == null || map == null || map.isEmpty) return map;
++  return {for (final e in map.entries) e.key: _redactValue(e.value, redact)};
++}
++
+ Object? _jsonSafe(Object? value) {
+   if (value == null || value is num || value is bool || value is String) {
+     return value;
+@@ -130,6 +159,14 @@
+   /// Const constructor for subclasses.
+   const LogSink();
+ 
++  /// A sink that calls [write] for every line: no class needed.
++  ///
++  /// ```dart
++  /// Lucia.logger.sinks.add(LogSink.callback((r) => print(r.message)));
++  /// ```
++  const factory LogSink.callback(void Function(LogRecord record) write) =
++      _CallbackSink;
++
+   /// Receives every line at or above the logger's level.
+   void write(LogRecord record);
+ 
+@@ -140,6 +177,14 @@
+   Future<void> close() => flush();
+ }
+ 
++final class _CallbackSink extends LogSink {
++  const _CallbackSink(this._write);
++  final void Function(LogRecord record) _write;
++
++  @override
++  void write(LogRecord record) => _write(record);
++}
++
+ /// Prints lines (FR-46), with colours for terminals that show them.
+ final class ConsoleSink extends LogSink {
+   /// Prints with [output] (default `print`).
+@@ -311,7 +356,9 @@
+   @pragma('vm:prefer-inline')
+   bool enabled(LogLevel level) => level.index >= this.level.index;
+ 
+-  /// Writes a line at [level].
++  /// Writes a line at [level]. With [Lucia.redact] set, [message] and the
++  /// strings in [data] are redacted once, here, before any sink, crash
++  /// breadcrumb or crash report sees them.
+   void log(
+     LogLevel level,
+     Object? message, {
+@@ -321,12 +368,14 @@
+     StackTrace? stackTrace,
+   }) {
+     if (!enabled(level) || level == LogLevel.off) return;
++    final text = message is String Function() ? message() : '$message';
++    final redact = Lucia.redact;
+     _write(
+       LogRecord(
+         level,
+-        message is String Function() ? message() : '$message',
++        redact == null ? text : redact(text),
+         tag: tag ?? this.tag,
+-        data: data,
++        data: redact == null ? data : _redactMap(data),
+         error: error,
+         stackTrace: stackTrace,
+       ),
+@@ -341,9 +390,9 @@
+         Zone.current.handleUncaughtError(error, stackTrace);
+       }
+     }
+-    final crashes = Lucia.crashes;
++    final crashes = Lucia._crashes;
+     if (crashes != null) {
+-      _guardService(() => crashes.breadcrumb('$record'));
++      Lucia.breadcrumbs._addRecord(record, crashes);
+       if (record.level == LogLevel.fatal && !_recordingFatal) {
+         _guardService(
+           () => crashes.record(
+@@ -410,14 +459,24 @@
+   /// Flushes every sink.
+   Future<void> flush() => Future.wait([for (final s in sinks) s.flush()]);
+ 
+-  /// The logger [Lucia.env] gives by default (FR-45, FR-46).
+-  static Logger forEnv(LuciaEnv env) => switch (env) {
+-    LuciaEnv.development => Logger(
+-      level: LogLevel.debug,
+-      sinks: [ConsoleSink()],
+-    ),
+-    LuciaEnv.staging => Logger(sinks: [ConsoleSink(), MemorySink()]),
+-    LuciaEnv.production => Logger(level: LogLevel.warn),
++  /// The logger [Lucia.env] gives by default (FR-45, FR-46): development
++  /// prints everything, every store change included (`trace`); staging
++  /// prints `info` and up and keeps the last lines in memory; production
++  /// keeps `warn` and up for crash breadcrumbs and prints nothing.
++  static Logger forEnv(LuciaEnv env) => Logger(
++    level: defaultLevel(env),
++    sinks: switch (env) {
++      LuciaEnv.development => [ConsoleSink()],
++      LuciaEnv.staging => [ConsoleSink(), MemorySink()],
++      LuciaEnv.production => [],
++    },
++  );
++
++  /// The level of [forEnv]'s logger: `trace`, `info` or `warn`.
++  static LogLevel defaultLevel(LuciaEnv env) => switch (env) {
++    LuciaEnv.development => LogLevel.trace,
++    LuciaEnv.staging => LogLevel.info,
++    LuciaEnv.production => LogLevel.warn,
+   };
+ }
+ 
+@@ -426,6 +485,19 @@
+   /// Const constructor for subclasses.
+   const Analytics();
+ 
++  /// Analytics made of functions: no class needed. Calls without a
++  /// function do nothing.
++  ///
++  /// ```dart
++  /// Lucia.analytics = Analytics.callback(event: (name, params) {});
++  /// ```
++  const factory Analytics.callback({
++    void Function(String name, Map<String, Object?> params)? event,
++    void Function(String name)? screen,
++    void Function(String? id, Map<String, Object?> properties)? user,
++    void Function()? reset,
++  }) = _CallbackAnalytics;
++
+   /// A named event with parameters.
+   void event(String name, [Map<String, Object?> params = const {}]) {}
+ 
+@@ -439,6 +511,37 @@
+   void reset() {}
+ }
+ 
++final class _CallbackAnalytics extends Analytics {
++  const _CallbackAnalytics({
++    void Function(String name, Map<String, Object?> params)? event,
++    void Function(String name)? screen,
++    void Function(String? id, Map<String, Object?> properties)? user,
++    void Function()? reset,
++  }) : _event = event,
++       _screen = screen,
++       _user = user,
++       _reset = reset;
++
++  final void Function(String name, Map<String, Object?> params)? _event;
++  final void Function(String name)? _screen;
++  final void Function(String? id, Map<String, Object?> properties)? _user;
++  final void Function()? _reset;
++
++  @override
++  void event(String name, [Map<String, Object?> params = const {}]) =>
++      _event?.call(name, params);
++
++  @override
++  void screen(String name) => _screen?.call(name);
++
++  @override
++  void user(String? id, [Map<String, Object?> properties = const {}]) =>
++      _user?.call(id, properties);
++
++  @override
++  void reset() => _reset?.call();
++}
++
+ /// Sends every call to each of [targets] (FR-47).
+ final class MultiAnalytics extends Analytics {
+   /// Creates an analytics fan-out.
+@@ -477,12 +580,62 @@
+   }
+ }
+ 
++/// One error handed to [CrashReporter.callback]: what [CrashReporter.record]
++/// receives, plus the [breadcrumbs] that led to it.
++final class CrashReport {
++  /// Creates a report.
++  const CrashReport({
++    required this.error,
++    required this.stackTrace,
++    required this.fatal,
++    required this.reason,
++    required this.context,
++  });
++
++  /// The error.
++  final Object error;
++
++  /// Where it happened.
++  final StackTrace stackTrace;
++
++  /// Whether the app cannot go on (an uncaught error, a `fatal` line).
++  final bool fatal;
++
++  /// Why, in words (already redacted), or null.
++  final String? reason;
++
++  /// Keys such as store, method, path (already redacted).
++  final Map<String, Object?> context;
++
++  /// What happened before, oldest first: [Lucia.breadcrumbs] right now.
++  List<LogRecord> get breadcrumbs => Lucia.breadcrumbs.records;
++}
++
+ /// Crash reporting, whatever the vendor (FR-48). Override what you use.
++///
++/// Breadcrumbs (written log lines and, while `trace` is off, the names of
++/// store changes) are kept by Lucia in [Lucia.breadcrumbs] and formatted
++/// only when read: read them in [record]. A vendor that keeps its own
++/// breadcrumb trail (for native crashes) can set [liveBreadcrumbs] to get
++/// each one in [breadcrumb] as it happens.
+ abstract class CrashReporter {
+   /// Const constructor for subclasses.
+   const CrashReporter();
+ 
+-  /// An error. [context] carries keys such as store, method, path.
++  /// A crash reporter made of functions: no class needed.
++  ///
++  /// ```dart
++  /// Lucia.crashes = CrashReporter.callback(
++  ///   (r) => print('${r.reason}: ${r.breadcrumbs.length} crumbs'),
++  /// );
++  /// ```
++  const factory CrashReporter.callback(
++    void Function(CrashReport report) record, {
++    void Function(String? id)? user,
++  }) = _CallbackCrashes;
++
++  /// An error. [context] carries keys such as store, method, path. With
++  /// [Lucia.redact] set, [reason] and [context] are already redacted.
+   void record(
+     Object error,
+     StackTrace stackTrace, {
+@@ -491,14 +644,51 @@
+     Map<String, Object?> context = const {},
+   }) {}
+ 
+-  /// A line of what happened before a crash.
++  /// Whether Lucia calls [breadcrumb] for every breadcrumb as it happens.
++  /// Off by default: then a breadcrumb costs no formatting until a crash
++  /// report reads [Lucia.breadcrumbs]. Turn it on for a vendor that must
++  /// hold breadcrumbs itself (for example to attach them to native
++  /// crashes).
++  bool get liveBreadcrumbs => false;
++
++  /// A line of what happened before a crash, already redacted. Called only
++  /// when [liveBreadcrumbs] is true.
+   void breadcrumb(String line) {}
+ 
+   /// The signed-in user, or null.
+   void user(String? id) {}
+ }
+ 
+-/// Sends every call to each of [targets] (FR-48).
++final class _CallbackCrashes extends CrashReporter {
++  const _CallbackCrashes(this._record, {void Function(String? id)? user})
++    : _user = user;
++
++  final void Function(CrashReport report) _record;
++  final void Function(String? id)? _user;
++
++  @override
++  void record(
++    Object error,
++    StackTrace stackTrace, {
++    bool fatal = false,
++    String? reason,
++    Map<String, Object?> context = const {},
++  }) => _record(
++    CrashReport(
++      error: error,
++      stackTrace: stackTrace,
++      fatal: fatal,
++      reason: reason,
++      context: context,
++    ),
++  );
++
++  @override
++  void user(String? id) => _user?.call(id);
++}
++
++/// Sends every call to each of [targets] (FR-48). [liveBreadcrumbs] is on
++/// when any target wants them; [breadcrumb] goes to those targets only.
+ final class MultiCrashReporter extends CrashReporter {
+   /// Creates a crash-reporting fan-out.
+   MultiCrashReporter(Iterable<CrashReporter> targets)
+@@ -529,9 +719,12 @@
+   }
+ 
+   @override
++  bool get liveBreadcrumbs => targets.any((t) => t.liveBreadcrumbs);
++
++  @override
+   void breadcrumb(String line) {
+     for (final t in targets) {
+-      _guardService(() => t.breadcrumb(line));
++      if (t.liveBreadcrumbs) _guardService(() => t.breadcrumb(line));
+     }
+   }
+ 
+@@ -543,6 +736,88 @@
+   }
+ }
+ 
++/// What happened before a crash (FR-48): the last [limit] log lines that
++/// were written and, while `trace` is off, the names of store changes.
++/// Kept only while [Lucia.crashes] is set. Set your own with
++/// `Lucia.breadcrumbs = Breadcrumbs(limit: 50)`.
++///
++/// Entries are kept as they are (a written line is the same [LogRecord]
++/// the sinks got, already redacted; a store change is its store and
++/// action name), and turned into text only when [records] or [dump] is
++/// read, normally once, by a crash report.
++final class Breadcrumbs {
++  /// Keeps the last [limit] breadcrumbs. With [stateChanges] false, store
++  /// changes are not kept unless `trace` lines are written for them.
++  Breadcrumbs({this.limit = 100, this.stateChanges = true})
++    : _ring = List<Object?>.filled(limit < 1 ? 1 : limit, null) {
++    if (limit < 1) throw ArgumentError.value(limit, 'limit', 'must be >= 1');
++  }
++
++  /// The most breadcrumbs kept; older ones are dropped.
++  final int limit;
++
++  /// Whether store changes filtered out of the log are kept by name.
++  final bool stateChanges;
++
++  final List<Object?> _ring;
++  int _next = 0;
++  int _length = 0;
++
++  /// How many breadcrumbs are kept.
++  int get length => _length;
++
++  /// The kept breadcrumbs, oldest first. A store change reads as a
++  /// `trace` record tagged with the store type: `add: changed`.
++  List<LogRecord> get records {
++    final start = _length < limit ? 0 : _next;
++    return [
++      for (var i = 0; i < _length; i++) _asRecord(_ring[(start + i) % limit]!),
++    ];
++  }
++
++  /// The kept breadcrumbs as text, one per line.
++  String dump() => records.join('\n');
++
++  /// Forgets every breadcrumb.
++  void clear() {
++    _ring.fillRange(0, _ring.length, null);
++    _next = 0;
++    _length = 0;
++  }
++
++  void _add(Object entry) {
++    _ring[_next] = entry;
++    _next = _next + 1 == limit ? 0 : _next + 1;
++    if (_length < limit) _length++;
++  }
++
++  void _addRecord(LogRecord record, CrashReporter crashes) {
++    _add(record);
++    if (crashes.liveBreadcrumbs) {
++      _guardService(() => crashes.breadcrumb('$record'));
++    }
++  }
++
++  static LogRecord _asRecord(Object entry) => switch (entry) {
++    final LogRecord record => record,
++    final _StateCrumb crumb => LogRecord(
++      LogLevel.trace,
++      '${crumb.method}: changed',
++      tag: '${crumb.store.runtimeType}',
++      time: crumb.time,
++    ),
++    _ => throw StateError('unknown breadcrumb $entry'),
++  };
++}
++
++/// A store change kept as a breadcrumb: no text until it is read.
++final class _StateCrumb {
++  _StateCrumb(this.store, this.method) : time = DateTime.now();
++  final Object store;
++  final String method;
++  final DateTime time;
++}
++
+ /// True while [Lucia.recordError] logs: it records the error itself.
+ bool _recordingFatal = false;
+ 
+@@ -587,32 +862,79 @@
+       () => crashes.record(
+         error,
+         stackTrace,
+-        reason: '$type.$method failed',
++        reason: _redactText('$type.$method failed'),
+         context: {'store': type, 'method': method},
+       ),
+     );
+   }
+ }
+ 
+-/// A store change, as a trace line and a crash breadcrumb (FR-46, FR-48).
+-void _serviceTransition(Transition<Object?> transition) {
++/// A store change as a `trace` line (FR-46): `add: [] -> [apple]`. Each
++/// state is turned into text (and passed through [Lucia.redact]) once: the
++/// text of a change's next state is kept and reused as the previous state
++/// of that store's following change.
++void _serviceTransition(
++  Object store,
++  String method,
++  Object? previous,
++  Object? next,
++) {
+   final logger = Lucia.logger;
+-  if (logger.enabled(LogLevel.trace)) {
+-    logger.log(
+-      LogLevel.trace,
+-      () =>
+-          '${transition.method}: ${transition.previous} -> '
+-          '${transition.next}',
+-      tag: transition.store.runtimeType.toString(),
+-    );
++  if (!logger.enabled(LogLevel.trace)) return;
++  final redact = Lucia.redact;
++  final String before;
++  if (identical(store, _lastStore) &&
++      identical(previous, _lastState) &&
++      identical(redact, _lastRedact)) {
++    before = _lastText!;
+   } else {
+-    final crashes = Lucia.crashes;
+-    if (crashes != null) {
+-      _guardService(
+-        () => crashes.breadcrumb(
+-          '${transition.store.runtimeType}.${transition.method}',
+-        ),
+-      );
+-    }
++    before = redact == null ? '$previous' : redact('$previous');
+   }
++  final after = redact == null ? '$next' : redact('$next');
++  _lastStore = store;
++  _lastState = next;
++  _lastText = after;
++  _lastRedact = redact;
++  logger._write(
++    LogRecord(
++      LogLevel.trace,
++      '$method: $before -> $after',
++      tag: _typeName(store),
++    ),
++  );
++}
++
++// The last store-change line's store, next state and its (redacted) text.
++Object? _lastStore;
++Object? _lastState;
++String? _lastText;
++String Function(String)? _lastRedact;
++
++/// Drops the kept line of a disposed store, so nothing keeps it alive.
++void _forgetLastLine() {
++  _lastStore = null;
++  _lastState = null;
++  _lastText = null;
++}
++
++/// A store change filtered out of the log, kept as a crash breadcrumb
++/// (FR-48): no text, no transition.
++void _serviceCrumb(Object store, String method) {
++  final crashes = Lucia._crashes;
++  if (crashes == null) return;
++  final crumbs = Lucia.breadcrumbs;
++  if (!crumbs.stateChanges) return;
++  crumbs._add(_StateCrumb(store, method));
++  if (crashes.liveBreadcrumbs) {
++    _guardService(() => crashes.breadcrumb('${store.runtimeType}.$method'));
++  }
++}
++
++/// Store type names, read once per type: `Type.toString` builds a new
++/// string on every call.
++final Map<Type, String> _typeNames = {};
++
++String _typeName(Object store) {
++  final type = store.runtimeType;
++  return _typeNames[type] ??= type.toString();
+ }
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/lib/src/core/store.dart lucia2/packages/lucia/lib/src/core/store.dart
+--- lucia2_base/packages/lucia/lib/src/core/store.dart	2026-12-19 02:56:59.000000000 +0530
++++ lucia2/packages/lucia/lib/src/core/store.dart	2026-12-19 03:01:25.020412135 +0530
+@@ -53,6 +53,7 @@
+     _cancelledLive > 0 ||
+     _traveling ||
+     _reporting ||
++    _crumbing ||
+     Lucia._actionRule != ActionRule.optional;
+ 
+ /// Store type and method pairs already warned about (FR-75).
+@@ -91,7 +92,8 @@
+     if (this is Persist) _flags |= _persistFlag;
+     if (this is Undo) _flags |= _undoFlag;
+     if (!_isProduct) _trackStore(this);
+-    if (Lucia._observer != null) _guardObserver((o) => o.onCreate(this));
++    if (!_servicesReady) _updateReporting();
++    if (_observing) _guardObserver((o) => o.onCreate(this));
+   }
+ 
+   T _value;
+@@ -303,7 +305,8 @@
+       extras.tasks.clear();
+     }
+     super.dispose();
+-    if (Lucia._observer != null) _guardObserver((o) => o.onDispose(this));
++    if (identical(_lastStore, this)) _forgetLastLine();
++    if (_observing) _guardObserver((o) => o.onDispose(this));
+   }
+ 
+   /// The app-wide logger, tagged with this store's type (FR-46):
+@@ -381,7 +384,11 @@
+     _version++;
+     _clock.now++;
+     if (_flags & (_persistFlag | _undoFlag) != 0) _onChanged(previous, value);
+-    if (_reporting) _report(previous, value, name);
++    if (_reporting) {
++      _report(previous, value, name);
++    } else if (_crumbing) {
++      _crumb(name);
++    }
+     _notify();
+   }
+ 
+@@ -416,22 +423,46 @@
+     return run is _Run && run.cancelled;
+   }
+ 
++  /// Reports a change with its states: a [Transition] for observers and
++  /// the log (only when one is set), a `trace` line (only when written).
+   @pragma('vm:never-inline')
+   void _report(T previous, T next, String? name) {
+     final action = Zone.current[_actionKey];
+-    final transition = Transition<T>(
+-      store: this,
+-      method: action is _Action
++    final method = action is _Action
++        ? action.name
++        : _methodName(name, Zone.current[_runKey]);
++    if (_transitions) {
++      final transition = Transition<T>(
++        store: this,
++        method: method,
++        previous: previous,
++        next: next,
++        time: DateTime.now(),
++        data: action is _Action ? action.data : null,
++      );
++      if (_observing) {
++        _guardObserver((observer) => observer.onTransition(transition));
++      }
++      Lucia._log?._record(transition);
++    }
++    if (_servicesReporting) {
++      _serviceTransition(this, method, previous, next);
++    } else if (_crumbing) {
++      _serviceCrumb(this, method);
++    }
++  }
++
++  /// Keeps a change filtered out of the log as a crash breadcrumb: its
++  /// name only, no states, no text (FR-48).
++  @pragma('vm:never-inline')
++  void _crumb(String? name) {
++    final action = Zone.current[_actionKey];
++    _serviceCrumb(
++      this,
++      action is _Action
+           ? action.name
+           : _methodName(name, Zone.current[_runKey]),
+-      previous: previous,
+-      next: next,
+-      time: DateTime.now(),
+-      data: action is _Action ? action.data : null,
+     );
+-    _guardObserver((observer) => observer.onTransition(transition));
+-    Lucia._log?._record(transition);
+-    if (_servicesReporting) _serviceTransition(transition);
+   }
+ 
+   /// Replaces the state for tests (FR-34): listeners are notified; no
+@@ -477,8 +508,9 @@
+     _serviceError(this, method, error, stackTrace);
+   }
+ 
+-  String? _nameNow() =>
+-      !_reporting || !Lucia.captureMethodNames ? null : _callerName(this);
++  String? _nameNow() => !(_reporting || _crumbing) || !Lucia.captureMethodNames
++      ? null
++      : _callerName(this);
+ 
+   Future<void> _restart(
+     _TaskState task,
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/test/v05_services_test.dart lucia2/packages/lucia/test/v05_services_test.dart
+--- lucia2_base/packages/lucia/test/v05_services_test.dart	2026-12-19 02:56:59.000000000 +0530
++++ lucia2/packages/lucia/test/v05_services_test.dart	2026-12-19 03:01:15.862084546 +0530
+@@ -35,6 +35,8 @@
+   }
+ 
+   @override
++  bool get liveBreadcrumbs => true;
++  @override
+   void breadcrumb(String line) => crumbs.add(line);
+   @override
+   void user(String? id) => records.add('user $id');
+@@ -42,6 +44,8 @@
+ 
+ class Broken extends CrashReporter {
+   @override
++  bool get liveBreadcrumbs => true;
++  @override
+   void breadcrumb(String line) => throw StateError('vendor bug');
+ }
+ 
+@@ -70,6 +74,7 @@
+ void main() {
+   setUp(() {
+     Lucia.env = LuciaEnv.development;
++    Lucia.resetServices();
+     Lucia.analytics = null;
+     Lucia.crashes = null;
+     Lucia.logger = Logger(level: LogLevel.off);
+@@ -87,7 +92,7 @@
+ 
+     test('defaults per environment', () {
+       final dev = Logger.forEnv(LuciaEnv.development);
+-      expect(dev.level, LogLevel.debug);
++      expect(dev.level, LogLevel.trace); // every store change shown
+       expect(dev.sinks.single, isA<ConsoleSink>());
+       final staging = Logger.forEnv(LuciaEnv.staging);
+       expect(staging.level, LogLevel.info);
+@@ -107,7 +112,9 @@
+       expect(Lucia.analyticsEnabled, isTrue);
+       Lucia.analyticsEnabled = false;
+       expect(Lucia.analyticsEnabled, isFalse);
+-      Lucia.env = LuciaEnv.production; // a new env resets the switch
++      Lucia.env = LuciaEnv.production; // a setting you made is kept
++      expect(Lucia.analyticsEnabled, isFalse);
++      Lucia.resetServices(); // back to the environment's default
+       expect(Lucia.analyticsEnabled, isTrue);
+     });
+   });
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/test/v07_test.dart lucia2/packages/lucia/test/v07_test.dart
+--- lucia2_base/packages/lucia/test/v07_test.dart	2026-12-19 02:56:59.000000000 +0530
++++ lucia2/packages/lucia/test/v07_test.dart	2026-12-19 03:01:15.872143652 +0530
+@@ -107,12 +107,16 @@
+ 
+   test('crash breadcrumbs name the action in release builds', () {
+     final crumbs = <String>[];
++    Lucia.logger = Logger(level: LogLevel.warn); // production: no trace
+     Lucia.crashes = _Crumbs(crumbs);
+-    addTearDown(() => Lucia.crashes = null);
++    addTearDown(Lucia.resetServices);
+     Lucia.captureMethodNames = false;
+     Cart(Badge()).add('apple');
+     expect(crumbs, containsAll(['Cart.add', 'Badge.add']));
+     expect(crumbs.join(), isNot(contains('apple')), reason: 'no data');
++    // The same crumbs, kept unformatted by Lucia until read:
++    final kept = Lucia.breadcrumbs.records.map((r) => '${r.tag}.${r.message}');
++    expect(kept, containsAll(['Cart.add: changed', 'Badge.add: changed']));
+   });
+ 
+   group('FR-70 store references', () {
+@@ -186,6 +190,9 @@
+   final List<String> lines;
+ 
+   @override
++  bool get liveBreadcrumbs => true;
++
++  @override
+   void breadcrumb(String line) => lines.add(line);
+ 
+   @override
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/test/v09_default_env_test.dart lucia2/packages/lucia/test/v09_default_env_test.dart
+--- lucia2_base/packages/lucia/test/v09_default_env_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia2/packages/lucia/test/v09_default_env_test.dart	2026-12-19 03:04:29.414774063 +0530
+@@ -0,0 +1,29 @@
++// FR-45/46: with nothing set up, development logs every store change.
++// Its own file: the test must be the first thing that touches Lucia.
++import 'dart:async';
++
++import 'package:lucia/lucia.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++class Cart extends Store<List<String>> {
++  Cart() : super(const []);
++  void add(String item) => action('add', () => set([...state, item]));
++}
++
++void main() {
++  test('development default logs store changes with no setup at all', () {
++    // First test in this isolate: nothing touched Lucia yet.
++    final printed = <String>[];
++    runZoned(
++      () {
++        expect(Lucia.env, LuciaEnv.development);
++        Cart().add('apple');
++      },
++      zoneSpecification: ZoneSpecification(
++        print: (_, _, _, line) => printed.add(line),
++      ),
++    );
++    expect(printed.single, contains('TRACE [Cart] add: [] -> [apple]'));
++    expect(Lucia.logger.level, LogLevel.trace);
++  });
++}
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia/test/v09_observability_test.dart lucia2/packages/lucia/test/v09_observability_test.dart
+--- lucia2_base/packages/lucia/test/v09_observability_test.dart	1970-01-01 05:30:00.000000000 +0530
++++ lucia2/packages/lucia/test/v09_observability_test.dart	2026-12-19 03:04:29.413259157 +0530
+@@ -0,0 +1,428 @@
++// Observability: redaction hook, lazy breadcrumbs, env defaults that log
++// store changes, env / resetServices semantics, callback services,
++// runGuarded.
++import 'dart:async';
++
++import 'package:lucia/lucia.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++final _email = RegExp(r'[\w.+-]+@[\w-]+\.[\w.]+');
++String hideEmails(String text) => text.replaceAll(_email, '<email>');
++
++class Cart extends Store<List<String>> {
++  Cart() : super(const []);
++  void add(String item) => action('add', () => set([...state, item]));
++  void plain(String item) => set([...state, item]);
++}
++
++/// Records crash calls; breadcrumbs pushed live.
++class RecordingCrashes extends CrashReporter {
++  final errors =
++      <
++        ({
++          Object error,
++          bool fatal,
++          String? reason,
++          Map<String, Object?> context,
++        })
++      >[];
++  final breadcrumbs = <String>[];
++  @override
++  bool get liveBreadcrumbs => true;
++  @override
++  void breadcrumb(String line) => breadcrumbs.add(line);
++  @override
++  void record(
++    Object error,
++    StackTrace stackTrace, {
++    bool fatal = false,
++    String? reason,
++    Map<String, Object?> context = const {},
++  }) => errors.add((
++    error: error,
++    fatal: fatal,
++    reason: reason,
++    context: context,
++  ));
++}
++
++class RecordingAnalytics extends Analytics {
++  final events = <(String, Map<String, Object?>)>[];
++  @override
++  void event(String name, [Map<String, Object?> params = const {}]) =>
++      events.add((name, params));
++}
++
++/// Counts how often it is turned into text.
++class Probe {
++  Probe(this.id);
++  final int id;
++  static int formatted = 0;
++  @override
++  String toString() {
++    formatted++;
++    return 'Probe($id)';
++  }
++
++  @override
++  bool operator ==(Object other) => other is Probe && other.id == id;
++  @override
++  int get hashCode => id;
++}
++
++class ProbeStore extends Store<Probe> {
++  ProbeStore() : super(Probe(0));
++  void next() => action('next', () => set(Probe(state.id + 1)));
++}
++
++class Observed extends LuciaObserver {
++  final transitions = <Transition<Object?>>[];
++  @override
++  void onTransition(Transition<Object?> transition) =>
++      transitions.add(transition);
++}
++
++void main() {
++  setUp(() {
++    Lucia.env = LuciaEnv.development;
++    Lucia.resetServices();
++    Lucia.logger = Logger(level: LogLevel.off);
++    Probe.formatted = 0;
++  });
++  tearDown(() {
++    Lucia.resetServices();
++    Lucia.observer = null;
++    Lucia.log = null;
++  });
++
++  group('redaction hook', () {
++    test('applied once, before sinks and breadcrumbs (comparison repro)', () {
++      final sunk = <LogRecord>[];
++      final crashes = RecordingCrashes();
++      Lucia.redact = hideEmails;
++      Lucia.logger = Logger(
++        level: LogLevel.trace,
++        sinks: [LogSink.callback(sunk.add)],
++      );
++      Lucia.crashes = crashes;
++      Cart().add('bob@example.com');
++      Lucia.logger.i('signed in', data: {'who': 'bob@example.com', 'n': 1});
++      expect(sunk.first.message, 'add: [] -> [<email>]');
++      expect(sunk.last.data, {'who': '<email>', 'n': 1});
++      // Breadcrumbs are the very same records: nothing unredacted is kept.
++      expect(identical(Lucia.breadcrumbs.records.last, sunk.last), isTrue);
++      expect(Lucia.breadcrumbs.dump(), isNot(contains('bob@')));
++      expect(crashes.breadcrumbs.join(), isNot(contains('bob@')));
++    });
++
++    test('nested data, crash reason and context, error text', () {
++      final crashes = RecordingCrashes();
++      final sink = MemorySink();
++      Lucia.redact = hideEmails;
++      Lucia.logger = Logger(level: LogLevel.debug, sinks: [sink]);
++      Lucia.crashes = crashes;
++      Lucia.logger.d(
++        'x',
++        data: {
++          'list': ['a@b.io', 2],
++          'map': {'deep': 'c@d.io'},
++        },
++      );
++      expect(sink.records.single.data, {
++        'list': ['<email>', 2],
++        'map': {'deep': '<email>'},
++      });
++      Lucia.recordError(
++        StateError('owner a@b.io'),
++        StackTrace.empty,
++        reason: 'sync for a@b.io',
++        context: {'user': 'a@b.io'},
++      );
++      final error = crashes.errors.single;
++      expect(error.reason, 'sync for <email>');
++      expect(error.context, {'user': '<email>'});
++      expect(error.error, isA<StateError>(), reason: 'object kept for type');
++      expect(sink.records.last.message, 'sync for <email>');
++      expect('${sink.records.last}', isNot(contains('a@b.io')));
++      expect(sink.records.last.toJson()['error'], 'Bad state: owner <email>');
++    });
++
++    test('analytics parameters', () {
++      final analytics = RecordingAnalytics();
++      Lucia.analytics = analytics;
++      Lucia.analyticsEnabled = true;
++      Lucia.redact = hideEmails;
++      Lucia.track('invite', {'to': 'a@b.io', 'count': 2});
++      expect(analytics.events.single.$2, {'to': '<email>', 'count': 2});
++    });
++
++    test('transition exports and toString; stores keep real state', () {
++      Lucia.redact = hideEmails;
++      final log = Lucia.log = TransitionLog();
++      final cart = Cart()..add('a@b.io');
++      expect(cart.state, ['a@b.io']);
++      expect(log.entries.single.next, ['a@b.io']);
++      expect(log.toJson().single['next'], ['<email>']);
++      expect('${log.entries.single}', 'Cart.add: [] -> [<email>]');
++    });
++  });
++
++  group('breadcrumbs', () {
++    test('a filtered store change builds no text and no transition', () {
++      Lucia.logger = Logger(level: LogLevel.warn);
++      Lucia.crashes = CrashReporter.callback((_) {});
++      final store = ProbeStore();
++      for (var i = 0; i < 10; i++) {
++        store.next();
++      }
++      expect(Probe.formatted, 0);
++      final crumbs = Lucia.breadcrumbs.records;
++      expect(crumbs, hasLength(10));
++      expect(crumbs.first.tag, 'ProbeStore');
++      expect(crumbs.first.message, 'next: changed');
++      expect(crumbs.first.level, LogLevel.trace);
++      expect(Probe.formatted, 0, reason: 'states are never kept');
++    });
++
++    test('collection cells: no snapshot, still a crumb', () {
++      Lucia.logger = Logger(level: LogLevel.warn);
++      Lucia.crashes = CrashReporter.callback((_) {});
++      ListCell<String>()
++        ..add('a')
++        ..add('b');
++      expect(Lucia.breadcrumbs.records.map((r) => r.tag), [
++        'ListCell<String>',
++        'ListCell<String>',
++      ]);
++    });
++
++    test('limit keeps the newest; stateChanges: false keeps lines only', () {
++      Lucia.logger = Logger(level: LogLevel.info);
++      Lucia.crashes = CrashReporter.callback((_) {});
++      Lucia.breadcrumbs = Breadcrumbs(limit: 3, stateChanges: false);
++      final cart = Cart();
++      for (var i = 0; i < 5; i++) {
++        Lucia.logger.i('line $i');
++        cart.add('$i');
++      }
++      expect(Lucia.breadcrumbs.records.map((r) => r.message), [
++        'line 2',
++        'line 3',
++        'line 4',
++      ]);
++      Lucia.breadcrumbs.clear();
++      expect(Lucia.breadcrumbs.length, 0);
++      expect(() => Breadcrumbs(limit: 0), throwsArgumentError);
++    });
++
++    test('nothing is kept without a crash reporter', () {
++      Lucia.logger = Logger(level: LogLevel.info);
++      Lucia.logger.i('x');
++      Cart().add('y');
++      expect(Lucia.breadcrumbs.length, 0);
++    });
++
++    test('CrashReporter.callback gets reason, context and breadcrumbs', () {
++      final reports = <CrashReport>[];
++      final crumbs = <List<String>>[];
++      Lucia.logger = Logger(level: LogLevel.warn);
++      Lucia.crashes = CrashReporter.callback((r) {
++        reports.add(r);
++        crumbs.add([for (final b in r.breadcrumbs) b.message]);
++      });
++      Lucia.logger.w('slow');
++      Cart().add('x');
++      Lucia.recordError('boom', StackTrace.empty, fatal: true, reason: 'why');
++      expect(reports.single.fatal, isTrue);
++      expect(reports.single.reason, 'why');
++      expect(crumbs.single, ['slow', 'add: changed', 'why']);
++    });
++
++    test('live breadcrumbs: text pushed as it happens, also via Multi', () {
++      final live = RecordingCrashes();
++      final lazy = _LazyCrashes();
++      Lucia.logger = Logger(level: LogLevel.warn);
++      Lucia.crashes = MultiCrashReporter([live, lazy]);
++      expect(Lucia.crashes!.liveBreadcrumbs, isTrue);
++      Lucia.logger.w('low disk');
++      Cart().add('x');
++      expect(live.breadcrumbs.first, contains('WARN  low disk'));
++      expect(live.breadcrumbs.last, 'Cart.add');
++      expect(lazy.crumbs, isEmpty);
++    });
++
++    test('screen views become breadcrumbs when debug is off', () {
++      Lucia.logger = Logger(level: LogLevel.warn);
++      Lucia.crashes = CrashReporter.callback((_) {});
++      Lucia.screen('Home');
++      expect(Lucia.breadcrumbs.records.single.message, 'screen Home');
++    });
++  });
++
++  group('lazy store-change reporting', () {
++    test('a trace line is built from the states only when written', () {
++      final sink = MemorySink();
++      Lucia.logger = Logger(level: LogLevel.trace, sinks: [sink]);
++      ProbeStore().next();
++      expect(sink.records.single.message, 'next: Probe(0) -> Probe(1)');
++      expect(Probe.formatted, 2);
++    });
++
++    test('each state is turned into text once across changes', () {
++      final sink = MemorySink();
++      Lucia.redact = hideEmails;
++      Lucia.logger = Logger(level: LogLevel.trace, sinks: [sink]);
++      final store = ProbeStore()
++        ..next()
++        ..next()
++        ..next();
++      expect(sink.records.map((r) => r.message), [
++        'next: Probe(0) -> Probe(1)',
++        'next: Probe(1) -> Probe(2)',
++        'next: Probe(2) -> Probe(3)',
++      ]);
++      expect(Probe.formatted, 4, reason: 'not 6: previous text reused');
++      // Another store in between: correct text, formatted again.
++      final other = ProbeStore()..next();
++      store.next();
++      expect(sink.records.last.message, 'next: Probe(3) -> Probe(4)');
++      expect(Probe.formatted, 8);
++      other.dispose();
++      store.dispose();
++    });
++
++    test('a changed redact hook is not served stale text', () {
++      final sink = MemorySink();
++      Lucia.logger = Logger(level: LogLevel.trace, sinks: [sink]);
++      final cart = Cart()..add('a@b.io');
++      Lucia.redact = hideEmails;
++      cart.add('c');
++      expect(sink.records.last.message, 'add: [<email>] -> [<email>, c]');
++    });
++
++    test('observers still get full transitions next to crumbs', () {
++      final observed = Observed();
++      Lucia.observer = observed;
++      Lucia.logger = Logger(level: LogLevel.warn);
++      Lucia.crashes = CrashReporter.callback((_) {});
++      Cart().add('x');
++      expect(observed.transitions.single.method, 'add');
++      expect(observed.transitions.single.next, ['x']);
++      expect(Lucia.breadcrumbs.records.single.message, 'add: changed');
++    });
++
++    test('addObserver works next to Lucia.observer; removeObserver', () {
++      final main = Observed();
++      final extra = Observed();
++      Lucia.observer = main;
++      Lucia.addObserver(extra);
++      Cart().add('x');
++      Lucia.removeObserver(extra);
++      Cart().add('y');
++      expect(main.transitions, hasLength(2));
++      expect(extra.transitions, hasLength(1));
++    });
++
++    test('an added observer alone turns reporting on', () {
++      final extra = Observed();
++      Lucia.addObserver(extra);
++      addTearDown(() => Lucia.removeObserver(extra));
++      Cart().plain('x');
++      expect(extra.transitions.single.next, ['x']);
++    });
++  });
++
++  group('env and resetServices', () {
++    test('env applies defaults to what you did not set', () {
++      Lucia.resetServices();
++      Lucia.env = LuciaEnv.staging;
++      expect(Lucia.logger.level, LogLevel.info);
++      Lucia.env = LuciaEnv.production;
++      expect(Lucia.logger.level, LogLevel.warn);
++      expect(Lucia.analyticsEnabled, isTrue);
++      Lucia.env = LuciaEnv.development;
++      expect(Lucia.logger.level, LogLevel.trace);
++      expect(Lucia.analyticsEnabled, isFalse);
++    });
++
++    test('a logger you set is kept by env; resetServices restores', () {
++      final mine = Logger(level: LogLevel.error);
++      Lucia.logger = mine;
++      Lucia.env = LuciaEnv.staging;
++      expect(Lucia.logger, same(mine));
++      Lucia.resetServices();
++      expect(Lucia.logger, isNot(same(mine)));
++      expect(Lucia.logger.level, LogLevel.info); // staging default
++    });
++
++    test('resetServices clears vendors, redact, breadcrumbs', () {
++      Lucia.analytics = RecordingAnalytics();
++      Lucia.crashes = RecordingCrashes();
++      Lucia.redact = hideEmails;
++      Lucia.breadcrumbs = Breadcrumbs(limit: 2);
++      Lucia.resetServices();
++      expect(Lucia.analytics, isNull);
++      expect(Lucia.crashes, isNull);
++      expect(Lucia.redact, isNull);
++      expect(Lucia.breadcrumbs.limit, 100);
++      expect(Lucia.env, LuciaEnv.development, reason: 'env kept');
++    });
++
++    test('switching env to development turns store-change logs on', () {
++      Lucia.env = LuciaEnv.production;
++      Lucia.resetServices();
++      Lucia.logger.sinks.add(MemorySink());
++      Lucia.env = LuciaEnv.development;
++      final sink = MemorySink();
++      Lucia.logger.sinks
++        ..clear()
++        ..add(sink);
++      Cart().add('x');
++      expect(sink.records.single.message, 'add: [] -> [x]');
++    });
++  });
++
++  group('callbacks and zones', () {
++    test('Analytics.callback forwards each call; missing ones do nothing', () {
++      final calls = <String>[];
++      final a =
++          Analytics.callback(
++              event: (n, p) => calls.add('event $n $p'),
++              screen: (n) => calls.add('screen $n'),
++              user: (id, p) => calls.add('user $id'),
++              reset: () => calls.add('reset'),
++            )
++            ..event('e', {'a': 1})
++            ..screen('S')
++            ..user('u')
++            ..reset();
++      expect(calls, ['event e {a: 1}', 'screen S', 'user u', 'reset']);
++      expect(a, isA<Analytics>());
++      const Analytics.callback()
++        ..event('x')
++        ..reset();
++    });
++
++    test('CrashReporter.callback user', () {
++      final users = <String?>[];
++      CrashReporter.callback((_) {}, user: users.add).user('u1');
++      expect(users, ['u1']);
++    });
++
++    test('runGuarded records uncaught zone errors as fatal', () async {
++      final reports = <CrashReport>[];
++      Lucia.crashes = CrashReporter.callback(reports.add);
++      Lucia.runGuarded(() => scheduleMicrotask(() => throw StateError('z')));
++      await Future<void>.delayed(Duration.zero);
++      expect(reports.single.fatal, isTrue);
++      expect(reports.single.reason, 'Uncaught error');
++      expect(Lucia.runGuarded(() => 7), 7);
++    });
++  });
++}
++
++class _LazyCrashes extends CrashReporter {
++  final crumbs = <String>[];
++  @override
++  void breadcrumb(String line) => crumbs.add(line);
++}
+diff -ruN -X /private/tmp/claude-502/s/987936340861/scratchpad/diffx lucia2_base/packages/lucia_test/lib/lucia_test.dart lucia2/packages/lucia_test/lib/lucia_test.dart
+--- lucia2_base/packages/lucia_test/lib/lucia_test.dart	2026-12-19 02:36:09.000000000 +0530
++++ lucia2/packages/lucia_test/lib/lucia_test.dart	2026-12-19 03:01:15.884451795 +0530
+@@ -268,9 +268,13 @@
+   /// Every error recorded.
+   final List<RecordedError> errors = [];
+ 
+-  /// Every breadcrumb.
++  /// Every breadcrumb, as it happened ([liveBreadcrumbs] is on). The
++  /// same lines are in `Lucia.breadcrumbs`.
+   final List<String> breadcrumbs = [];
+ 
++  @override
++  bool get liveBreadcrumbs => true;
++
+   /// Every user set.
+   final List<String?> users = [];
+ 
+diff -ruN lucia2_base/doc/services.md lucia2/doc/services.md
+--- lucia2_base/doc/services.md	2026-12-19 02:56:59.000000000 +0530
++++ lucia2/doc/services.md	2026-12-19 03:01:15.890160659 +0530
+@@ -5,7 +5,7 @@
+ 
+ | Service | Set it with | Fed automatically by |
+ |---|---|---|
+-| Log | `Lucia.logger` (has defaults) | store errors, store changes (`trace`), network calls |
++| Log | `Lucia.logger` (has defaults) | store errors, store changes (`trace`, shown in development by default), network calls |
+ | Analytics | `Lucia.analytics = ...` | `track(...)`, `Mutation(event:)`, `LuciaRouteObserver` |
+ | Crash reporting | `Lucia.crashes = ...` | store errors, server errors, `fatal` lines, `catchErrors()` |
+ 
+@@ -21,10 +21,23 @@
+ 
+ | | development | staging | production |
+ |---|---|---|---|
+-| Log level | `debug` | `info` | `warn` |
++| Log level | `trace` (every store change) | `info` | `warn` |
+ | Log goes to | console | console + memory | crash reports, as breadcrumbs |
+ | Analytics events | logged only | sent | sent |
+ 
++So in development every store change is printed with its store, action
++and states, with no setup: `TRACE [CartStore] add: [] -> [apple]`.
++
++Setting `Lucia.env` applies that environment's defaults to every service
++setting you have not set yourself: the logger, unless you assigned
++`Lucia.logger`, and `Lucia.analyticsEnabled`, unless you assigned it.
++What you set is kept. Set `env` first, then configure: a change to the
++default logger (its level or sinks) is replaced by the new environment's
++default logger. `Lucia.resetServices()` drops every service setting
++(logger, analytics switch, `analytics`, `crashes`, `redact`,
++`breadcrumbs`) and goes back to the defaults of the current `env`, as at
++app start. Tests use it in `setUp`.
++
+ ## Log
+ 
+ There are six levels: `trace`, `debug`, `info`, `warn`, `error` and
+@@ -49,8 +62,11 @@
+ }
+ ```
+ 
+-A line below the current level costs one comparison. Lines go to
+-**sinks**:
++A line below the current level costs one comparison. A store change
++below the level costs nothing either: no text and no states are built.
++With crash reporting set it is kept as a breadcrumb by name only
++(`CartStore.add`), turned into text only if a crash report reads it.
++Lines go to **sinks**:
+ 
+ - `ConsoleSink` prints them.
+ - `MemorySink` keeps the last N lines, for a bug report.
+@@ -58,7 +74,8 @@
+   on web).
+ - `BatchSink` sends batches anywhere you choose.
+ 
+-You can also write your own sink.
++You can also write your own sink: a `LogSink` subclass, or a function
++with `LogSink.callback((record) => ...)`.
+ 
+ ```dart
+ import 'dart:io';
+@@ -84,6 +101,26 @@
+ }
+ ```
+ 
++## Redaction
++
++Set `Lucia.redact` to keep personal data out of everything Lucia sends.
++It runs once per line, before any sink, breadcrumb, crash report or
++analytics vendor sees it: on log messages (store-change lines included)
++and the strings in their data, crash reasons and context, analytics
++parameters, and exported transitions (`TransitionLog.toJson`, DevTools).
++Stores keep their real state.
++
++```dart
++import 'package:lucia/lucia.dart';
++
++final _email = RegExp(r'[\w.+-]+@[\w-]+\.[\w.]+');
++
++void setUpRedaction() {
++  Lucia.redact = (text) => text.replaceAll(_email, '<email>');
++  Lucia.logger.i('signed in as bob@example.com'); // signed in as <email>
++}
++```
++
+ ## Analytics
+ 
+ Implement only the methods you use. Then call `track` from a store or
+@@ -140,7 +177,16 @@
+   to the error.
+ 
+ `catchErrors()` also sends Flutter framework errors and uncaught async
+-errors.
++errors; `Lucia.runGuarded(body)` does the same for errors of a zone.
++
++Breadcrumbs are kept by Lucia in `Lucia.breadcrumbs` (the last 100 by
++default) while `Lucia.crashes` is set: every written log line (the same
++redacted record the sinks got) and, while `trace` is off, the name of each
++store change. Nothing is formatted until you read them, normally once in
++`record`. `Breadcrumbs(limit: 50, stateChanges: false)` changes the size or
++keeps log lines only. A vendor that must hold breadcrumbs itself (for
++native crashes) overrides `liveBreadcrumbs` to return true and gets each
++one as text in `breadcrumb`.
+ 
+ ```dart
+ import 'package:flutter/widgets.dart';
+@@ -163,25 +209,69 @@
+   WidgetsFlutterBinding.ensureInitialized();
+   Lucia.crashes = MyCrashes();
+   catchErrors();
+-  runApp(const SizedBox());
++  Lucia.runGuarded(() => runApp(const SizedBox()));
++}
++```
++
++For a small app or a test, `CrashReporter.callback` needs no class. The
++report carries the breadcrumbs:
++
++```dart
++import 'package:lucia/lucia.dart';
++
++void setUpCrashes(void Function(String text) send) {
++  Lucia.crashes = CrashReporter.callback(
++    (report) => send(
++      '${report.fatal ? 'FATAL' : 'ERROR'} ${report.reason}\n'
++      '${report.breadcrumbs.join('\n')}',
++    ),
++  );
+ }
+ ```
+ 
++## In-app log view
++
++`LuciaLogOverlay` puts a small `LOG` button over your app. It opens a
++live list of log lines and store changes, with a level filter, text
++search, a filter by tag (store type, `net`, `analytics`), pause, clear
++and share (copies to the clipboard, or calls `onShare`). It is built from
++widgets only, so it works with Material, Cupertino or neither. It shows
++in debug and profile builds; in release builds it returns your app and
++creates nothing, unless you pass `enabled: true`. While it is enabled a
++`LuciaLogBuffer` keeps the last 1000 entries.
++
++```dart
++import 'package:flutter/widgets.dart';
++import 'package:flutter_lucia/flutter_lucia.dart';
++
++Widget app(Widget home) => WidgetsApp(
++  color: const Color(0xFF000000),
++  builder: (context, child) => LuciaLogOverlay(child: child!),
++  home: home,
++);
++```
++
++To place the list yourself, attach a `LuciaLogBuffer` and show a
++`LuciaLogView(buffer: buffer)`.
++
+ ## Firebase, Sentry or any other service
+ 
+ Lucia has no third-party dependencies, so it ships no adapter for a
+ particular service. Connect one by implementing the same interfaces as
+ `MyCrashes` above, calling the service's own API inside: for example
+-`FirebaseCrashlytics.instance.recordError(...)` in `report` and
+-`FirebaseAnalytics.instance.logEvent(...)` in the analytics `track`. Then
+-set `Lucia.crashes` / `Lucia.analytics` once in `main`, before
+-`catchErrors()`. The service's project setup and config files belong to
+-your app.
++`FirebaseCrashlytics.instance.recordError(...)` in `record` (with
++`liveBreadcrumbs` on and `FirebaseCrashlytics.instance.log(line)` in
++`breadcrumb`, so native crashes carry them too) and
++`FirebaseAnalytics.instance.logEvent(...)` in the analytics `event`. Reasons,
++context and breadcrumbs arrive already redacted. Then set `Lucia.crashes` /
++`Lucia.analytics` once in `main`, before `catchErrors()`. The service's
++project setup and config files belong to your app.
+ 
+ ## Testing
+ 
+ `lucia_test` has `RecordingAnalytics` and `RecordingCrashes`. Combine them
+-with `MemorySink` for the log.
++with `MemorySink` for the log, and call `Lucia.resetServices()` in
++`setUp` so each test starts from the defaults.
+ 
+ ```dart
+ import 'package:lucia/lucia.dart';
+@@ -197,6 +287,8 @@
+ }
+ 
+ void main() {
++  setUp(Lucia.resetServices);
++
+   test('adding tracks an event', () {
+     final analytics = RecordingAnalytics();
+     Lucia.analytics = analytics;
