@@ -10,7 +10,10 @@ PORT=$(( 19100 + RANDOM % 800 ))
 while lsof -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; do PORT=$(( PORT + 1 )); done
 DB=${TMPDIR:-/tmp}/flowboard_e2e_$PORT.db
 (cd $SERVER && dart pub get >/dev/null 2>&1)
-(cd $SERVER && exec dart run bin/server.dart --port $PORT --db $DB) > ${TMPDIR:-/tmp}/flowboard_e2e_$PORT.log 2>&1 &
+# A phone that reaches this Mac over the network (an iPhone) needs the
+# server on every interface; otherwise it stays on loopback.
+BIND=127.0.0.1; [[ $HOST != 127.0.0.1 ]] && BIND=0.0.0.0
+(cd $SERVER && exec dart run bin/server.dart --port $PORT --db $DB --host $BIND) > ${TMPDIR:-/tmp}/flowboard_e2e_$PORT.log 2>&1 &
 SP=$!
 trap 'kill $SP 2>/dev/null; pkill -P $SP 2>/dev/null; rm -f $DB*' EXIT INT TERM HUP
 for i in {1..90}; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 1; done
