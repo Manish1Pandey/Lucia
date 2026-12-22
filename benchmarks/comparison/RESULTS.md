@@ -218,3 +218,26 @@ paired lead. Bench Mac confirmation is still to do, with the same scripts:
     cd ~/Desktop/Lucia/tools/remote
     ./run.sh --bench Lucia/benchmarks/comparison tool/fill_rebuild_interleaved.sh 14 40 0   # then 14 40 14, 14 40 28 (45-min cap per bench run)
     ./run.sh --bench Lucia/benchmarks/comparison tool/frame_interleaved.sh 10 30 0
+
+## Row 16 on the Redmi, paired (2026-12-22)
+
+`ListCell` now keeps its own typed list field, so ARM64 AOT code inlines
+`add` and `length` (before: a dispatch-table call to `List.add` with an
+element-type check). The 7-round micro run (results/device_redmi_micro3.log)
+was bimodal for every library (25 vs 75 ns: the phone switching cores
+between libraries run minutes apart), so row 16 is measured paired:
+integration_test/row16_ab_test.dart runs Lucia, IntListCell, Provider and
+GetX back to back after the same 200 ms warm-up, 60 pairs, order rotated.
+
+    python3 tool/row16_ab_summary.py results/redmi_row16_ab.txt
+
+ns per append, min / median / max:
+
+| Loop | ListCell | IntListCell | Provider | GetX |
+|---|---|---|---|---|
+| collections.dart | 22.3 / 23.5 / 37.1 | 23.0 / 25.0 / 38.4 | 25.9 / 26.9 / 42.0 | 67.0 / 71.3 / 83.1 |
+| floor-free | 20.7 / 22.2 / 31.9 | 22.4 / 23.4 / 31.4 | 24.6 / 25.7 / 39.9 | 68.3 / 73.5 / 144.4 |
+
+Default ListCell faster than Provider in 57/60 pairs (median ratio 0.877,
+sign test p=6e-14), floor-free in 54/60 (0.865, p=1e-10); faster than GetX
+in 60/60. Realme not re-run (not connected).

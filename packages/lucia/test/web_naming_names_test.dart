@@ -82,8 +82,11 @@ Set<String> _jsMembers(String path, String name) {
     final line = lines[i];
     if (!RegExp(r'^  [^ /@})]').hasMatch(line)) continue; // not a declaration
     final trimmed = line.trim();
-    // A constructor, a field or an abstract member.
-    if (trimmed.startsWith(name)) continue;
+    // A constructor (factories too: dart2js names their frames as it
+    // names constructors), a field or an abstract member.
+    if (trimmed.startsWith(name) || trimmed.startsWith('factory $name')) {
+      continue;
+    }
     if (trimmed.endsWith(';') && !trimmed.contains('=>')) continue;
     final paren = trimmed.indexOf('(');
     if (trimmed.contains(' = ') &&

@@ -98,8 +98,7 @@ simulators.
 
 | Result | Rows |
 |---|---|
-| Lucia wins | 82 |
-| Lucia ties on one phone, loses on another (row 16, list append) | 1 |
+| Lucia wins | 83 |
 | Tie | 32 |
 | Lucia loses | 0 |
 | Pass/fail checks, all passed | 4 |

@@ -221,10 +221,18 @@ final class ListCell<E> extends Store<List<E>>
         _InPlaceUpdate<List<E>>,
         _CollectionExtras<List<E>> {
   /// Creates a list cell holding a copy of [initial].
-  ListCell([Iterable<E> initial = const []]) : super(List<E>.of(initial));
+  ListCell([Iterable<E> initial = const []]) : this._wrap(List<E>.of(initial));
 
-  /// Wraps [items] itself, without a copy (for [IntListCell]).
-  ListCell._wrap(List<E> items) : super(items);
+  /// Wraps [items] itself, without a copy.
+  ListCell._wrap(List<E> items) : _list = items, super(items);
+
+  /// The cell's list: `_value`, the same object for the cell's whole life.
+  /// Its own field, typed for the compiler: `_value` is shared by every
+  /// kind of store, so ahead-of-time code calls `List` members on it
+  /// through the dispatch table; on this field it knows the list's class
+  /// and inlines them (`add` is a few loads and a store, as on a plain
+  /// growable list).
+  final List<E> _list;
 
   /// Creates a list cell saved under [persistKey] in [Lucia.storage] and
   /// restored now (from the default storage when `Lucia.storage` is not
@@ -246,7 +254,7 @@ final class ListCell<E> extends Store<List<E>>
   /// work as on `Persist` (migrate gets the whole saved list as JSON).
   /// With [undo] the cell also has [undo], [redo] and [canUndo], keeping up
   /// to [historyLimit] earlier copies of the list.
-  ListCell.persisted(
+  factory ListCell.persisted(
     String persistKey, {
     Iterable<E> initial = const [],
     Object? Function(E element)? toJson,
@@ -257,10 +265,11 @@ final class ListCell<E> extends Store<List<E>>
     DateTime? Function(List<E> contents)? persistExpiresAt,
     bool undo = false,
     int historyLimit = 100,
-  }) : super(List<E>.of(initial)) {
+  }) {
     _needsFromJson<E>('ListCell', fromJson != null);
+    final cell = ListCell<E>._wrap(List<E>.of(initial));
     _hookCollection<List<E>>(
-      this,
+      cell,
       persistKey: persistKey,
       encode: (items) => _jsonList<E>(items, toJson),
       decode: (json) => [
@@ -275,23 +284,28 @@ final class ListCell<E> extends Store<List<E>>
       undo: undo,
       historyLimit: historyLimit,
     );
+    return cell;
   }
 
   /// Creates a list cell with [undo] and [redo]: up to [historyLimit]
   /// earlier copies of the list are kept (a change copies the list, so keep
   /// the limit low for very large lists).
-  ListCell.undoable({Iterable<E> initial = const [], int historyLimit = 100})
-    : super(List<E>.of(initial)) {
+  factory ListCell.undoable({
+    Iterable<E> initial = const [],
+    int historyLimit = 100,
+  }) {
+    final cell = ListCell<E>._wrap(List<E>.of(initial));
     _hookCollection<List<E>>(
-      this,
+      cell,
       delta: _listDelta<E>,
       undo: true,
       historyLimit: historyLimit,
     );
+    return cell;
   }
 
   @override
-  List<E> _snapshot() => List<E>.unmodifiable(_value);
+  List<E> _snapshot() => List<E>.unmodifiable(_list);
 
   @override
   late final List<E> _view = _ListView<E>(this);
@@ -299,14 +313,14 @@ final class ListCell<E> extends Store<List<E>>
   @override
   void _assign(List<E> contents) {
     final copy = List<E>.of(contents);
-    _value
+    _list
       ..clear()
       ..addAll(copy);
   }
 
   @override
   bool _sameContents(List<E> other) {
-    final value = _value;
+    final value = _list;
     final length = value.length;
     if (other.length != length) return false;
     for (var i = 0; i < length; i++) {
@@ -319,14 +333,14 @@ final class ListCell<E> extends Store<List<E>>
   /// when it is this cell or its view (`addAll(self)` works like `List`).
   List<E> _items(Iterable<E> iterable) {
     if (identical(iterable, this) || identical(iterable, _view)) {
-      return List<E>.of(_value);
+      return List<E>.of(_list);
     }
     return iterable is List<E> ? iterable : iterable.toList();
   }
 
   /// Whether `_value[start + i] == items[i]` for every i of [items].
   bool _equalAt(int start, List<E> items) {
-    final value = _value;
+    final value = _list;
     for (var i = 0; i < items.length; i++) {
       if (value[start + i] != items[i]) return false;
     }
@@ -342,73 +356,73 @@ final class ListCell<E> extends Store<List<E>>
   @override
   int get length {
     _track();
-    return _value.length;
+    return _list.length;
   }
 
   @override
   E operator [](int index) {
     _track();
-    return _value[index];
+    return _list[index];
   }
 
   @override
   Iterator<E> get iterator {
     _track();
-    return _value.iterator;
+    return _list.iterator;
   }
 
   @override
   bool get isEmpty {
     _track();
-    return _value.isEmpty;
+    return _list.isEmpty;
   }
 
   @override
   bool get isNotEmpty {
     _track();
-    return _value.isNotEmpty;
+    return _list.isNotEmpty;
   }
 
   @override
   E get first {
     _track();
-    return _value.first;
+    return _list.first;
   }
 
   @override
   E get last {
     _track();
-    return _value.last;
+    return _list.last;
   }
 
   @override
   bool contains(Object? element) {
     _track();
-    return _value.contains(element);
+    return _list.contains(element);
   }
 
   @override
   int indexOf(Object? element, [int start = 0]) {
     _track();
-    return element is E ? _value.indexOf(element, start) : -1;
+    return element is E ? _list.indexOf(element, start) : -1;
   }
 
   @override
   List<E> toList({bool growable = true}) {
     _track();
-    return _value.toList(growable: growable);
+    return _list.toList(growable: growable);
   }
 
   @override
   List<E> sublist(int start, [int? end]) {
     _track();
-    return _value.sublist(start, end);
+    return _list.sublist(start, end);
   }
 
   @override
   void forEach(void Function(E element) action) {
     _track();
-    _value.forEach(action);
+    _list.forEach(action);
   }
 
   // The walks below subscribe once, then run on the list itself. The
@@ -421,49 +435,49 @@ final class ListCell<E> extends Store<List<E>>
   @override
   T fold<T>(T initialValue, T Function(T previousValue, E element) combine) {
     _track();
-    return _value.fold(initialValue, combine);
+    return _list.fold(initialValue, combine);
   }
 
   @override
   E reduce(E Function(E value, E element) combine) {
     _track();
-    return _value.reduce(combine);
+    return _list.reduce(combine);
   }
 
   @override
   bool every(bool Function(E element) test) {
     _track();
-    return _value.every(test);
+    return _list.every(test);
   }
 
   @override
   bool any(bool Function(E element) test) {
     _track();
-    return _value.any(test);
+    return _list.any(test);
   }
 
   @override
   E firstWhere(bool Function(E element) test, {E Function()? orElse}) {
     _track();
-    return _value.firstWhere(test, orElse: orElse);
+    return _list.firstWhere(test, orElse: orElse);
   }
 
   @override
   E lastWhere(bool Function(E element) test, {E Function()? orElse}) {
     _track();
-    return _value.lastWhere(test, orElse: orElse);
+    return _list.lastWhere(test, orElse: orElse);
   }
 
   @override
   E singleWhere(bool Function(E element) test, {E Function()? orElse}) {
     _track();
-    return _value.singleWhere(test, orElse: orElse);
+    return _list.singleWhere(test, orElse: orElse);
   }
 
   @override
   int indexWhere(bool Function(E element) test, [int start = 0]) {
     _track();
-    return _value.indexWhere(test, start);
+    return _list.indexWhere(test, start);
   }
 
   // ---- changes ----
@@ -471,12 +485,12 @@ final class ListCell<E> extends Store<List<E>>
   @override
   @pragma('vm:prefer-inline')
   void operator []=(int index, E value) {
-    if (_value[index] == value) return;
+    if (_list[index] == value) return;
     if (_slowSet || _bits & (_disposedFlag | _hookFlag) != 0) {
       _setAtSlow(index, value);
       return;
     }
-    _value[index] = value;
+    _list[index] = value;
     _bits += _versionStep;
     _tick();
     _notifyUnbatched();
@@ -486,15 +500,15 @@ final class ListCell<E> extends Store<List<E>>
   void _setAtSlow(int index, E value) {
     if (!_openSlow()) return;
     final before = _before();
-    _value[index] = value;
+    _list[index] = value;
     _changed(before);
   }
 
   @override
   set length(int newLength) {
-    if (_value.length == newLength || !_open()) return;
+    if (_list.length == newLength || !_open()) return;
     final before = _before();
-    _value.length = newLength;
+    _list.length = newLength;
     _changed(before);
   }
 
@@ -505,7 +519,7 @@ final class ListCell<E> extends Store<List<E>>
       _addSlow(element);
       return;
     }
-    _value.add(element);
+    _list.add(element);
     _bits += _versionStep;
     // Only a list some tracker has read moves the shared clock (see
     // [_readFlag]): a Derived can depend only on such a list.
@@ -517,7 +531,7 @@ final class ListCell<E> extends Store<List<E>>
   void _addSlow(E element) {
     if (!_openSlow()) return;
     final before = _before();
-    _value.add(element);
+    _list.add(element);
     _changed(before);
   }
 
@@ -526,26 +540,26 @@ final class ListCell<E> extends Store<List<E>>
     final items = _items(iterable);
     if (items.isEmpty || !_open()) return;
     final before = _before();
-    _value.addAll(items);
+    _list.addAll(items);
     _changed(before);
   }
 
   @override
   void insert(int index, E element) {
-    RangeError.checkValueInInterval(index, 0, _value.length, 'index');
+    RangeError.checkValueInInterval(index, 0, _list.length, 'index');
     if (!_open()) return;
     final before = _before();
-    _value.insert(index, element);
+    _list.insert(index, element);
     _changed(before);
   }
 
   @override
   void insertAll(int index, Iterable<E> iterable) {
-    RangeError.checkValueInInterval(index, 0, _value.length, 'index');
+    RangeError.checkValueInInterval(index, 0, _list.length, 'index');
     final items = _items(iterable);
     if (items.isEmpty || !_open()) return;
     final before = _before();
-    _value.insertAll(index, items);
+    _list.insertAll(index, items);
     _changed(before);
   }
 
@@ -555,23 +569,23 @@ final class ListCell<E> extends Store<List<E>>
     // Range first, like insert: a bad index throws whatever the action rule
     // says. A copy of the platform list throws, so the error is the one a
     // plain List throws on this platform (it differs on the web).
-    if (index < 0 || index + items.length > _value.length) {
-      List<E>.of(_value).setAll(index, items);
-      RangeError.checkValidRange(index, index + items.length, _value.length);
+    if (index < 0 || index + items.length > _list.length) {
+      List<E>.of(_list).setAll(index, items);
+      RangeError.checkValidRange(index, index + items.length, _list.length);
     }
     if (items.isEmpty || _equalAt(index, items) || !_open()) return;
     final before = _before();
-    _value.setAll(index, items);
+    _list.setAll(index, items);
     _changed(before);
   }
 
   @override
   void setRange(int start, int end, Iterable<E> iterable, [int skipCount = 0]) {
-    RangeError.checkValidRange(start, end, _value.length);
+    RangeError.checkValidRange(start, end, _list.length);
     if (start == end) return;
     RangeError.checkNotNegative(skipCount, 'skipCount');
     final source = identical(iterable, this) || identical(iterable, _view)
-        ? List<E>.of(_value)
+        ? List<E>.of(_list)
         : iterable;
     // A plain loop, not `skip(...).take(...)`: those pull four iterable
     // classes into every app that has a ListCell.
@@ -587,49 +601,49 @@ final class ListCell<E> extends Store<List<E>>
       if (items.length == count) break;
     }
     if (items.length < end - start) {
-      _value.setRange(start, end, items); // throws "too few" like List
+      _list.setRange(start, end, items); // throws "too few" like List
     }
     if (_equalAt(start, items) || !_open()) return;
     final before = _before();
-    _value.setRange(start, end, items);
+    _list.setRange(start, end, items);
     _changed(before);
   }
 
   @override
   void fillRange(int start, int end, [E? fill]) {
-    RangeError.checkValidRange(start, end, _value.length);
+    RangeError.checkValidRange(start, end, _list.length);
     if (start == end) return;
     var same = true;
     for (var i = start; i < end; i++) {
-      if (_value[i] != fill) {
+      if (_list[i] != fill) {
         same = false;
         break;
       }
     }
     if (same || !_open()) return;
     final before = _before();
-    _value.fillRange(start, end, fill);
+    _list.fillRange(start, end, fill);
     _changed(before);
   }
 
   @override
   void replaceRange(int start, int end, Iterable<E> replacements) {
-    RangeError.checkValidRange(start, end, _value.length);
+    RangeError.checkValidRange(start, end, _list.length);
     final items = _items(replacements);
     if ((items.length == end - start && _equalAt(start, items)) || !_open()) {
       return;
     }
     final before = _before();
-    _value.replaceRange(start, end, items);
+    _list.replaceRange(start, end, items);
     _changed(before);
   }
 
   @override
   bool remove(Object? element) {
-    final index = element is E ? _value.indexOf(element) : -1;
+    final index = element is E ? _list.indexOf(element) : -1;
     if (index < 0 || !_open()) return false;
     final before = _before();
-    _value.removeAt(index);
+    _list.removeAt(index);
     _changed(before);
     return true;
   }
@@ -638,20 +652,20 @@ final class ListCell<E> extends Store<List<E>>
   E removeAt(int index) {
     // The platform list checks the range, so the error is the one List
     // throws (IndexError on the VM, RangeError on the web).
-    if (index < 0 || index >= _value.length) _value.removeAt(index);
-    final removed = _value[index];
+    if (index < 0 || index >= _list.length) _list.removeAt(index);
+    final removed = _list[index];
     if (!_open()) return removed;
     final before = _before();
-    _value.removeAt(index);
+    _list.removeAt(index);
     _changed(before);
     return removed;
   }
 
   @override
   E removeLast() {
-    final removed = _value.last; // throws StateError like List
+    final removed = _list.last; // throws StateError like List
     if (!_slowSet && _bits & (_disposedFlag | _hookFlag) == 0) {
-      _value.removeLast();
+      _list.removeLast();
       _bits += _versionStep;
       _tick();
       _notifyUnbatched();
@@ -659,17 +673,17 @@ final class ListCell<E> extends Store<List<E>>
     }
     if (!_openSlow()) return removed;
     final before = _before();
-    _value.removeLast();
+    _list.removeLast();
     _changed(before);
     return removed;
   }
 
   @override
   void removeRange(int start, int end) {
-    RangeError.checkValidRange(start, end, _value.length);
+    RangeError.checkValidRange(start, end, _list.length);
     if (start == end || !_open()) return;
     final before = _before();
-    _value.removeRange(start, end);
+    _list.removeRange(start, end);
     _changed(before);
   }
 
@@ -682,7 +696,7 @@ final class ListCell<E> extends Store<List<E>>
   /// One pass of [test] per element, like `List`; nothing changes (and no
   /// notification) when [test] throws or matches nothing.
   void _removeWhere(bool Function(E element) test, bool removeMatches) {
-    final value = _value;
+    final value = _list;
     final keep = <E>[];
     for (final element in value) {
       if (test(element) != removeMatches) keep.add(element);
@@ -697,31 +711,31 @@ final class ListCell<E> extends Store<List<E>>
 
   @override
   void sort([int Function(E a, E b)? compare]) {
-    if (_value.length < 2) return;
+    if (_list.length < 2) return;
     // Sorted on a copy: a comparator that throws leaves the list as it
     // was, and an already sorted list notifies nothing.
-    _reorder(List<E>.of(_value)..sort(compare));
+    _reorder(List<E>.of(_list)..sort(compare));
   }
 
   @override
   void shuffle([Random? random]) {
-    if (_value.length < 2) return;
-    _reorder(List<E>.of(_value)..shuffle(random));
+    if (_list.length < 2) return;
+    _reorder(List<E>.of(_list)..shuffle(random));
   }
 
   /// Takes [reordered] (same length) as the contents, if it differs.
   void _reorder(List<E> reordered) {
     if (_equalAt(0, reordered) || !_open()) return;
     final before = _before();
-    _value.setRange(0, reordered.length, reordered);
+    _list.setRange(0, reordered.length, reordered);
     _changed(before);
   }
 
   @override
   void clear() {
-    if (_value.isEmpty || !_open()) return;
+    if (_list.isEmpty || !_open()) return;
     final before = _before();
-    _value.clear();
+    _list.clear();
     _changed(before);
   }
 
@@ -729,12 +743,12 @@ final class ListCell<E> extends Store<List<E>>
   set first(E value) => this[0] = value;
 
   @override
-  set last(E value) => this[_value.length - 1] = value;
+  set last(E value) => this[_list.length - 1] = value;
 
   @override
   String toString() {
     _track();
-    return '$_value';
+    return '$_list';
   }
 }
 
