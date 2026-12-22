@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/lucia-mask-tricolor-dark.png">
+    <img src="assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # Routing with `lucia_router`
 
 `lucia_router` is optional, like `lucia_net`. It gives you:

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="../../doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # DRAFT: Lucia vs 17 state-management options, every result from 2026-12-19
 
 Draft put together on 2026-12-19 (about 02:15 IST) from the result files that agents wrote

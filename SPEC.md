@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # Lucia — Functional Spec (v0.1, built 2026-12-18)
 
 Working name: **Lucia** (package name `lucia`, free on pub.dev). A Flutter state-management package.

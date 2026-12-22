@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/lucia-mask-tricolor-dark.png">
+    <img src="assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # Linux check
 
 Every number on this page: **Kali laptop, Flutter 3.50.1, 4 cores**.

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/lucia-mask-tricolor-dark.png">
+    <img src="assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # App-wide log, analytics and crash reporting
 
 Lucia has three app-wide services. Each one is off or quiet until you

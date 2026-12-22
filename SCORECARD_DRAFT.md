@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # Lucia scorecard, DRAFT (updated 17:00 with 2026-12-19 agent results) (2026-12-19, written 15:33 IST)
 
 This is a draft built only from result files already on disk. Nothing was re-run. No number was invented.

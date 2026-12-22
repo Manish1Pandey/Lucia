@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../../doc/assets/masks/lucia_lint-dark.png">
+    <img src="../../../doc/assets/masks/lucia_lint-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # lucia_lint example
 
 Add the plugin to the `analysis_options.yaml` of an app that uses Lucia:

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # Lucia test matrix and end-to-end runs (2026-12-19)
 
 All runs were on the remote test Mac: Flutter 3.50.3, Dart 3.14.3, iPhone 17 Simulator,

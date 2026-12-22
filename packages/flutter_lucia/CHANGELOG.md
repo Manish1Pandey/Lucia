@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/flutter_lucia-dark.png">
+    <img src="../../doc/assets/masks/flutter_lucia-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 ## Unreleased
 
 - New opt-in `WatchText(() => '...')`: a `Text` that follows the stores

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../../doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="../../../doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # Lucia on the web: 10,000-store scale bench (dart2js and dart2wasm)
 
 Date 2026-12-19. Flutter 3.50.1 (Dart 3.14), Chrome headless (new), macOS. Lucia = snapshot of packages/lucia 0.8.0 taken 2026-12-19 (copy in `snapshot/lucia`, packages untouched).

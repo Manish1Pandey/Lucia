@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/lucia-mask-tricolor-dark.png">
+    <img src="assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # Moving from package:grpc to lucia_grpc
 
 `lucia_grpc` is Lucia's own gRPC client. It talks to the same servers,

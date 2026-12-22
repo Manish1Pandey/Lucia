@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # lucia_router parity audit
 
 Audited 2026-12-19, read-only. Sources: `packages/lucia_router` (lib, tests, README), `doc/routing.md`, `SPEC.md` FR-54..69, go_router 18.2.1 and get 4.7.3 from `~/.pub-cache` (the versions in `lucia-router-comparison/pubspec.lock`), and Flutter's Navigator 2.0 API. No pub.dev pages were fetched; go_router and GetX behaviour was checked against the local package sources.

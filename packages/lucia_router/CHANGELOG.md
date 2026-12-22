@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/lucia_router-dark.png">
+    <img src="../../doc/assets/masks/lucia_router-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 ## Unreleased
 
 - `Tabs(heroes: false)` and `Shell(heroes: false)`: the tabs' or shell's

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="../../doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # Lucia benches and tests on the second Mac
 
 Remote: `<user>@<bench-mac>` (M2 Pro, 10 cores, 16 GB). SSH options used everywhere:

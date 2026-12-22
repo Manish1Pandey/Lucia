@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="../../doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # lucia_net compared with dio, http, chopper, retrofit and GetConnect
 
 Measured on 2026-12-19 on this Mac (Apple Silicon), Flutter 3.50.1 stable.

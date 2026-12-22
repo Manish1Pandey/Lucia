@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="../../doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # lucia_router vs go_router vs GetX routing: the same app, measured
 
 Date: 2026-12-19 (lucia_router numbers re-measured 03:06–03:28 IST after lucia_router changed). Flutter 3.50.1 (stable, Dart 3.14), macOS host, `flutter test`, plus a profile-mode macOS run (section 3b).

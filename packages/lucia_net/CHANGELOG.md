@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/lucia_net-dark.png">
+    <img src="../../doc/assets/masks/lucia_net-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 ## 0.8.0
 
 First public release. Versions 0.5 to 0.7 were internal; their features are

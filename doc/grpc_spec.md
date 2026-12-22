@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/lucia-mask-tricolor-dark.png">
+    <img src="assets/lucia-mask-tricolor-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # lucia_grpc: functional spec (v0.1, 2026-12-20)
 
 Owner decision (2026-12-20): Lucia gets its **own** gRPC client, with **zero third-party

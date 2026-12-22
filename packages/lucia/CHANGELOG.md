@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/lucia-dark.png">
+    <img src="../../doc/assets/masks/lucia-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 ## Unreleased
 
 - Faster `ListCell` in release builds: the cell keeps its list in its own

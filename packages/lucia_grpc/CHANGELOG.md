@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/lucia_grpc-dark.png">
+    <img src="../../doc/assets/masks/lucia_grpc-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 ## 0.8.0
 
 First release.

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../../doc/assets/masks/lucia_router-dark.png">
+    <img src="../../../doc/assets/masks/lucia_router-light.png" alt="Lucia" width="160">
+  </picture>
+</p>
+
 # lucia_router example
 
 A small shop app that shows the router's main features: typed screens, a
