@@ -1,40 +1,132 @@
-# Lucia
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/assets/lucia-mask-dark.png">
+    <img src="doc/assets/lucia-mask-light.png" alt="Lucia" width="300">
+  </picture>
+</p>
 
-State management for Dart and Flutter, with its own routing, networking
-and gRPC. *State* means the data a screen shows.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/assets/lucia-wordmark-dark.svg">
+    <img src="doc/assets/lucia-wordmark-light.svg" alt="Lucia: state, routing, network, gRPC" width="300">
+  </picture>
+</p>
 
-- **Small to learn.** A value is `0.cell`; a screen that shows it is
-  `Watch(...)`. Nothing to generate, no boilerplate.
-- **Fast and light.** Half the memory per holder of Provider, the fastest
+<p align="center">
+  <b>State management for Flutter that is small to learn, fast and complete.</b><br>
+  Routing, networking and gRPC included. Zero third-party dependencies.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0">
+  <img src="https://img.shields.io/badge/dependencies-0-2F6868" alt="0 dependencies">
+  <img src="https://img.shields.io/badge/scorecard-83%20wins%20%C2%B7%200%20losses-D3F36B?labelColor=1C3C3C" alt="83 wins, 0 losses">
+  <img src="https://img.shields.io/badge/tests-2%2C000%2B%20passing-2F6868" alt="2,000+ tests passing">
+  <img src="https://img.shields.io/badge/Dart-3.8%2B-2F6868" alt="Dart 3.8+">
+  <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-1C3C3C?style=for-the-badge" alt="Android">
+  <img src="https://img.shields.io/badge/iOS-1C3C3C?style=for-the-badge" alt="iOS">
+  <img src="https://img.shields.io/badge/Web%20(JS%20%2B%20Wasm)-1C3C3C?style=for-the-badge" alt="Web">
+  <img src="https://img.shields.io/badge/macOS-1C3C3C?style=for-the-badge" alt="macOS">
+  <img src="https://img.shields.io/badge/Linux-1C3C3C?style=for-the-badge" alt="Linux">
+  <img src="https://img.shields.io/badge/Dart%20VM-1C3C3C?style=for-the-badge" alt="Dart VM">
+</p>
+
+---
+
+**Contents**
+
+- [About Lucia](#about-lucia)
+- [Install](#install)
+- [Counter app in 3 steps](#counter-app-in-3-steps)
+- [Four ideas](#four-ideas)
+- [The pillars](#the-pillars)
+  - [State](#state)
+  - [Routing](#routing)
+  - [Network and gRPC](#network-and-grpc)
+  - [Log, analytics, crash reporting](#log-analytics-crash-reporting)
+- [How Lucia compares](#how-lucia-compares)
+- [Packages](#packages) · [Learn](#learn) · [Cheat sheet](#cheat-sheet)
+- [DevTools](#devtools) · [Platforms](#platforms)
+- [Repository layout](#repository-layout) · [Run the tests](#run-the-tests)
+- [Contributing](#contributing) · [License](#license)
+
+## About Lucia
+
+*State* means the data a screen shows. Lucia keeps it, and redraws only
+the parts of the screen that use it when it changes.
+
+- **SMALL TO LEARN.** A value is `0.cell`; a screen that shows it is
+  `Watch(...)`. No code generation, no boilerplate.
+- **FAST AND LIGHT.** Half the memory per holder of Provider, the fastest
   derived values we measured, and less added to your app than signals,
   GetX, BLoC, Riverpod, Provider, MobX or Redux.
-- **Everything included.** Async loading, undo, persistence, logging,
+- **EVERYTHING INCLUDED.** Async loading, undo, persistence, logging,
   analytics, crash reporting, a DevTools tab, a router, an HTTP client and
   a gRPC client, all written for Lucia.
-- **No third-party dependencies.** Only the Dart and Flutter SDKs.
+- **NO THIRD-PARTY DEPENDENCIES.** Only the Dart and Flutter SDKs.
 
-New here? Start with [doc/start.md](doc/start.md). It takes about five
-minutes.
+> **New here?** [doc/start.md](doc/start.md) takes about five minutes.
+>
+> **Coming from GetX, BLoC, Riverpod, Provider or MobX?** Each has a
+> side-by-side guide in [Learn](#learn).
+
+## Install
+
+Add `flutter_lucia` to your app's `pubspec.yaml` and run
+`flutter pub get` (or run `flutter pub add flutter_lucia`):
+
+```yaml
+dependencies:
+  flutter_lucia: ^0.8.0
+```
+
+It includes the core `lucia` package. To use Lucia straight from this
+repository, see the guide's [Install](doc/guide.md#install) section.
+
+## Counter app in 3 steps
+
+The Flutter counter, with Lucia.
+
+**Step 1.** Add `flutter_lucia` (see [Install](#install)).
+
+**Step 2.** Make a value the app can watch:
 
 ```dart
-import 'package:flutter/widgets.dart';
 import 'package:flutter_lucia/flutter_lucia.dart';
 
 final count = 0.cell; // a box that holds a number
+```
 
-void main() => runApp(Directionality(
-      textDirection: TextDirection.ltr,
-      child: GestureDetector(
-        onTap: () => count.value++,
-        child: Watch((context) => Text('Clicks: ${count.value}')),
+**Step 3.** Show it with `Watch`, change it with `count.value++`:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:flutter_lucia/flutter_lucia.dart';
+
+final count = 0.cell;
+
+void main() => runApp(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Watch((context) => Text('Clicks: ${count.value}')),
+        ),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () => count.value++,
+          child: const Icon(Icons.add),
+        ),
       ),
     ));
 ```
 
-`Watch` draws the text again each time `count` changes, and only that
-text.
+That is the whole app. `Watch` redraws the text each time `count`
+changes, and only that text. No controller class, no binding, no code
+generation, nothing to dispose.
 
-### First steps: four ideas
+## Four ideas
 
 1. **A cell holds a value**: `0.cell`, read and set with `.value`.
 2. **`Watch` redraws** what reads a cell when that cell changes.
@@ -49,11 +141,15 @@ text.
 Tests need nothing from Lucia: plain `test` and `testWidgets` work, and
 saved values go to memory in tests.
 
-Optional, when an app needs them (each is one line in a store):
-`mutation()` for a button's running/failed/done status,
-`persistedCell('key', 0)` for a value that survives a restart,
-`textCell()` for a text field's text and controller. Later still:
-`Derived`, `AsyncStore`, `own(...)` for other helpers, `storeTest`.
+## The pillars
+
+### State
+
+A store keeps the state and the methods that change it. Optional helpers
+are one line each: `mutation()` for a button's running/failed/done
+status, `persistedCell('key', 0)` for a value that survives a restart,
+`textCell()` for a text field. Later still: `Derived`, `AsyncStore`,
+`storeTest`.
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -74,18 +170,84 @@ void main() => runApp(Directionality(
     ));
 ```
 
-## Install
+**More:** [Guide](doc/guide.md) · [Cookbook](doc/cookbook.md)
 
-Add `flutter_lucia` to your app's `pubspec.yaml` and run
-`flutter pub get` (or run `flutter pub add flutter_lucia`):
+### Routing
 
-```yaml
-dependencies:
-  flutter_lucia: ^0.8.0
+`lucia_router`: typed routes, deep links, and guards that check your
+stores ("signed in?"). No `context` needed to move between screens.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:lucia_router/lucia_router.dart';
+
+final home = Screen('/', () => const Text('Home'));
+final user = Screen1<int>('/users/:id', (id) => Text('User $id'));
+
+final nav = Nav(screens: [home, user]);
+
+void openUser() {
+  nav.push(user(42)); // goes to /users/42, typed
+}
+
+void main() => runApp(
+  WidgetsApp.router(color: const Color(0xFF2F6868), routerConfig: nav),
+);
 ```
 
-It includes the core `lucia` package. To use Lucia straight from this
-repository, see the guide's [Install](doc/guide.md#install) section.
+**More:** [Routing guide](doc/routing.md)
+
+### Network and gRPC
+
+`lucia_net`: typed data, retries, a cache and cancel, on its own HTTP
+client (no `http` or `dio`). `lucia_grpc`: a gRPC client with its own
+HTTP/2, and gRPC-Web in the browser (no `package:grpc`).
+
+```dart
+import 'package:lucia_net/lucia_net.dart';
+
+class User {
+  User(this.id, this.name);
+  factory User.fromJson(Map<String, dynamic> json) =>
+      User(json['id'] as int, json['name'] as String);
+  final int id;
+  final String name;
+}
+
+final net = Net(baseUrl: 'https://api.shop.dev/v1');
+
+Future<void> load() async {
+  final me = await net.get('/me', as: User.fromJson);
+  final users = await net.getList('/users', item: User.fromJson);
+  print('${me.name}, ${users.length} users');
+}
+```
+
+**More:** [Network guide](doc/network.md) · [gRPC](packages/lucia_grpc/README.md)
+
+### Log, analytics, crash reporting
+
+App-wide, set per environment, sent to any vendor you choose. Every store
+has its own `logger`.
+
+```dart
+import 'package:flutter_lucia/flutter_lucia.dart';
+
+class CartStore extends Store<List<String>> {
+  CartStore() : super(const []);
+
+  void add(String item) {
+    set([...state, item]);
+    logger.i('added', data: {'item': item, 'count': state.length});
+  }
+}
+
+void anywhere() {
+  Lucia.logger.w('disk almost full', data: {'freeMb': 120});
+}
+```
+
+**More:** [Services guide](doc/services.md)
 
 ## How Lucia compares
 
