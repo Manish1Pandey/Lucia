@@ -1,4 +1,38 @@
-# lucia_test
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-dark.png">
+    <img src="../../doc/assets/lucia-mask-light.png" alt="Lucia" width="220">
+  </picture>
+</p>
+
+<h1 align="center">lucia_test</h1>
+
+<p align="center">
+  <b>Test helpers for Lucia stores.</b><br>
+  One `storeTest` call checks every state a store goes through.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-59%20passing-2F6868" alt="59 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+</p>
+
+---
+
+**Contents**
+
+- [About](#about)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [What it gives you](#what-it-gives-you)
+- [Stores with Persist](#stores-with-persist)
+- [Part of Lucia](#part-of-lucia)
+
+## About
+
+- **ONE CALL.** `storeTest(build:, seed:, act:, expect:)` checks a store's states in order.
+- **WIDGETS IN ANY STATE.** Pump a widget with its stores already in the state you need.
+- **NOW IN FLUTTER_LUCIA.** New tests can import `package:flutter_lucia/testing.dart` instead.
+- **OLD TESTS KEEP WORKING.** This package exports the same library.
 
 Test helpers for [Lucia](https://pub.dev/packages/lucia) stores: check the
 states a store goes through with one `storeTest` call, and test widgets
@@ -7,6 +41,8 @@ with stores in a given state.
 The same helpers now come with `flutter_lucia`: a test file can import
 `package:flutter_lucia/testing.dart` and the app needs no test package.
 This package exports that library, so existing tests keep working.
+
+## Install
 
 Add it as a dev dependency (run the tests with `flutter test`):
 
@@ -94,3 +130,19 @@ void main() {
   });
 }
 ```
+
+## Part of Lucia
+
+`lucia_test` is one package of [Lucia](https://github.com/Manish1Pandey/Lucia),
+state management for Flutter with its own routing, networking and gRPC,
+and no third-party dependencies.
+
+| Package | What |
+|---|---|
+| [`lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia) | The core, pure Dart. |
+| [`flutter_lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/flutter_lucia) | Widgets for Flutter. Includes `lucia`. |
+| [`lucia_router`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_router) | Typed routes, deep links, guards. |
+| [`lucia_net`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_net) | HTTP client: typed data, retries, cache, cancel. |
+| [`lucia_grpc`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_grpc) | gRPC client with its own HTTP/2, and gRPC-Web. |
+| [`lucia_paths`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths) | Folders to save files in, on each system. |
+| [`lucia_lint`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_lint) | Editor warnings and quick fixes. |

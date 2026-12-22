@@ -1,4 +1,38 @@
-# lucia_net
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-dark.png">
+    <img src="../../doc/assets/lucia-mask-light.png" alt="Lucia" width="220">
+  </picture>
+</p>
+
+<h1 align="center">lucia_net</h1>
+
+<p align="center">
+  <b>The HTTP client for Lucia.</b><br>
+  JSON in and out, with retries, timeouts, caching and cancel tied to your stores.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-391%20passing-2F6868" alt="391 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+</p>
+
+---
+
+**Contents**
+
+- [About](#about)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [What it does](#what-it-does)
+- [Engines](#engines)
+- [Part of Lucia](#part-of-lucia)
+
+## About
+
+- **TYPED JSON.** `net.get('/me', as: User.fromJson)` gives you a `User`.
+- **RETRIES, TIMEOUTS, CACHE.** Built in, plus an offline cache and token refresh.
+- **CANCEL WITH YOUR STORES.** A call made in a store task is cancelled with that task.
+- **ITS OWN CLIENT.** No `http`, no `dio`: written for Lucia.
 
 lucia_net is the optional HTTP client for [Lucia](https://pub.dev/packages/lucia):
 it fetches and sends JSON with retries, timeouts, caching and cancellation
@@ -100,3 +134,19 @@ the body; a header of either name you pass is ignored.
 
 [example/main.dart](example/main.dart) runs offline: it answers from a
 `FakeTransport`, so `dart run example/main.dart` needs no server.
+
+## Part of Lucia
+
+`lucia_net` is one package of [Lucia](https://github.com/Manish1Pandey/Lucia),
+state management for Flutter with its own routing, networking and gRPC,
+and no third-party dependencies.
+
+| Package | What |
+|---|---|
+| [`lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia) | The core, pure Dart. |
+| [`flutter_lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/flutter_lucia) | Widgets for Flutter. Includes `lucia`. |
+| [`lucia_router`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_router) | Typed routes, deep links, guards. |
+| [`lucia_grpc`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_grpc) | gRPC client with its own HTTP/2, and gRPC-Web. |
+| [`lucia_paths`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths) | Folders to save files in, on each system. |
+| [`lucia_test`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_test) | Store test helpers (now in `flutter_lucia`). |
+| [`lucia_lint`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_lint) | Editor warnings and quick fixes. |

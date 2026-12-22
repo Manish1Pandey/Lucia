@@ -1,4 +1,47 @@
-# lucia_grpc
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-dark.png">
+    <img src="../../doc/assets/lucia-mask-light.png" alt="Lucia" width="220">
+  </picture>
+</p>
+
+<h1 align="center">lucia_grpc</h1>
+
+<p align="center">
+  <b>The gRPC client for Lucia.</b><br>
+  Its own HTTP/2 and HPACK, and gRPC-Web in the browser.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-269%20passing-2F6868" alt="269 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+</p>
+
+---
+
+**Contents**
+
+- [About](#about)
+- [Install](#install)
+- [Declare a client](#declare-a-client)
+- [Calls](#calls)
+- [Options](#options)
+- [Errors](#errors)
+- [Cancellation tied to stores](#cancellation-tied-to-stores)
+- [Calls in stores: GrpcCell and GrpcStreamCell](#calls-in-stores-grpccell-and-grpcstreamcell)
+- [In the browser (gRPC-Web)](#in-the-browser-grpc-web)
+- [Retries and interceptors](#retries-and-interceptors)
+- [Connection](#connection)
+- [HTTP/2 and speed](#http2-and-speed)
+- [Coming from package:grpc](#coming-from-packagegrpc)
+- [What it does not do](#what-it-does-not-do)
+- [Part of Lucia](#part-of-lucia)
+
+## About
+
+- **ITS OWN HTTP/2.** HTTP/2 and HPACK written for Lucia on `dart:io` sockets.
+- **EVERY CALL TYPE.** Unary, server streaming, client streaming and bidi, with deadlines and retries.
+- **IN THE BROWSER TOO.** gRPC-Web on the web, the same client code.
+- **NO PACKAGE:GRPC.** Carries your protoc-generated messages without `package:grpc` or `package:protobuf`.
 
 lucia_grpc is the gRPC client for [Lucia](https://pub.dev/packages/lucia). It
 has its own HTTP/2 and HPACK, written for Lucia on `dart:io` sockets, and
@@ -356,3 +399,19 @@ per RPC). Call sites stay the same. Step by step:
 
 The full functional spec is
 [doc/grpc_spec.md](https://github.com/Manish1Pandey/Lucia/blob/main/doc/grpc_spec.md).
+
+## Part of Lucia
+
+`lucia_grpc` is one package of [Lucia](https://github.com/Manish1Pandey/Lucia),
+state management for Flutter with its own routing, networking and gRPC,
+and no third-party dependencies.
+
+| Package | What |
+|---|---|
+| [`lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia) | The core, pure Dart. |
+| [`flutter_lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/flutter_lucia) | Widgets for Flutter. Includes `lucia`. |
+| [`lucia_router`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_router) | Typed routes, deep links, guards. |
+| [`lucia_net`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_net) | HTTP client: typed data, retries, cache, cancel. |
+| [`lucia_paths`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths) | Folders to save files in, on each system. |
+| [`lucia_test`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_test) | Store test helpers (now in `flutter_lucia`). |
+| [`lucia_lint`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_lint) | Editor warnings and quick fixes. |

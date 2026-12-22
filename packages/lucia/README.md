@@ -1,4 +1,41 @@
-# lucia
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-dark.png">
+    <img src="../../doc/assets/lucia-mask-light.png" alt="Lucia" width="220">
+  </picture>
+</p>
+
+<h1 align="center">lucia</h1>
+
+<p align="center">
+  <b>State management in pure Dart.</b><br>
+  Stores, async data and derived values, for Flutter, servers and command-line tools.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-863%20passing-2F6868" alt="863 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+</p>
+
+---
+
+**Contents**
+
+- [About](#about)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [What is included](#what-is-included)
+- [Timing control](#timing-control)
+- [Int lists](#int-lists)
+- [Items cells (smaller web builds)](#items-cells-smaller-web-builds)
+- [Lean cells](#lean-cells)
+- [Part of Lucia](#part-of-lucia)
+
+## About
+
+- **PURE DART.** Works in Flutter apps (through `flutter_lucia`), on servers and in command-line tools.
+- **EVERY CHANGE RECORDED.** Plain store classes; each change is logged with the method that made it.
+- **ASYNC AND DERIVED.** Loading, errors and retries built in; derived values update themselves.
+- **FAST AND LIGHT.** Half the memory per holder of Provider, and opt-in lean cells for the tightest loops.
 
 Lucia is state management in pure Dart: plain store classes whose changes
 are recorded, with async data and derived values that update themselves.
@@ -189,3 +226,19 @@ call the listener). Use `Cell` wherever you want the store features.
 
 The runnable tour is in [example/main.dart](example/main.dart):
 `dart run example/main.dart`.
+
+## Part of Lucia
+
+`lucia` is one package of [Lucia](https://github.com/Manish1Pandey/Lucia),
+state management for Flutter with its own routing, networking and gRPC,
+and no third-party dependencies.
+
+| Package | What |
+|---|---|
+| [`flutter_lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/flutter_lucia) | Widgets for Flutter. Includes `lucia`. |
+| [`lucia_router`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_router) | Typed routes, deep links, guards. |
+| [`lucia_net`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_net) | HTTP client: typed data, retries, cache, cancel. |
+| [`lucia_grpc`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_grpc) | gRPC client with its own HTTP/2, and gRPC-Web. |
+| [`lucia_paths`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths) | Folders to save files in, on each system. |
+| [`lucia_test`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_test) | Store test helpers (now in `flutter_lucia`). |
+| [`lucia_lint`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_lint) | Editor warnings and quick fixes. |

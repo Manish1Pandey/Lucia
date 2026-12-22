@@ -1,4 +1,37 @@
-# lucia_lint
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-dark.png">
+    <img src="../../doc/assets/lucia-mask-light.png" alt="Lucia" width="220">
+  </picture>
+</p>
+
+<h1 align="center">lucia_lint</h1>
+
+<p align="center">
+  <b>Lucia mistakes, caught in your editor.</b><br>
+  Warnings and quick fixes, on the Dart analyzer plugin API.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.9.0-2F6868" alt="version 0.9.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-45%20passing-2F6868" alt="45 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+</p>
+
+---
+
+**Contents**
+
+- [About](#about)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Rules](#rules)
+- [Part of Lucia](#part-of-lucia)
+
+## About
+
+- **WARNINGS AS YOU TYPE.** Lucia mistakes show up in the editor, before you run anything.
+- **QUICK FIXES.** Several rules fix the code in one click.
+- **THE DART TEAM'S PLUGIN API.** Runs inside the normal Dart analyzer.
+- **DEV ONLY.** Nothing is added to your app.
 
 lucia_lint shows Lucia mistakes as warnings and quick fixes in your editor,
 using the Dart team's analyzer plugin API.
@@ -65,3 +98,19 @@ The full list of rules, with a sample of the code each one flags, is in
 
 Tests: `dart test` (the Dart team's `analyzer_testing`, with stand-in
 `lucia`, `flutter_lucia` and `flutter` packages).
+
+## Part of Lucia
+
+`lucia_lint` is one package of [Lucia](https://github.com/Manish1Pandey/Lucia),
+state management for Flutter with its own routing, networking and gRPC,
+and no third-party dependencies.
+
+| Package | What |
+|---|---|
+| [`lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia) | The core, pure Dart. |
+| [`flutter_lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/flutter_lucia) | Widgets for Flutter. Includes `lucia`. |
+| [`lucia_router`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_router) | Typed routes, deep links, guards. |
+| [`lucia_net`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_net) | HTTP client: typed data, retries, cache, cancel. |
+| [`lucia_grpc`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_grpc) | gRPC client with its own HTTP/2, and gRPC-Web. |
+| [`lucia_paths`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths) | Folders to save files in, on each system. |
+| [`lucia_test`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_test) | Store test helpers (now in `flutter_lucia`). |

@@ -1,4 +1,39 @@
-# lucia_router
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-dark.png">
+    <img src="../../doc/assets/lucia-mask-light.png" alt="Lucia" width="220">
+  </picture>
+</p>
+
+<h1 align="center">lucia_router</h1>
+
+<p align="center">
+  <b>The router for Lucia.</b><br>
+  Typed screens, navigation from anywhere, guards that follow your stores.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-149%20passing-2F6868" alt="149 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+</p>
+
+---
+
+**Contents**
+
+- [About](#about)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [What it does](#what-it-does)
+- [How it compares](#how-it-compares)
+- [Heroes in tabs and shells](#heroes-in-tabs-and-shells)
+- [Part of Lucia](#part-of-lucia)
+
+## About
+
+- **TYPED SCREENS.** Routes carry typed parameters; a wrong type does not compile.
+- **NAVIGATE FROM ANYWHERE.** No `BuildContext` needed to move between screens.
+- **GUARDS FOLLOW STORES.** "Signed in?" reads a store, and runs again by itself when it changes.
+- **NO CODE GENERATION.** Plain Dart, nothing to run before you build.
 
 lucia_router is the optional router for [Lucia](https://pub.dev/packages/lucia):
 typed screens, navigation from anywhere and guards that follow your stores,
@@ -122,3 +157,18 @@ The root navigator, which holds `Tabs`, `Shell` and `root: true` screens, is
 not affected: it uses the hero controller of the app widget, as Flutter
 does (`MaterialApp` and `CupertinoApp` give one, `WidgetsApp` none).
 
+## Part of Lucia
+
+`lucia_router` is one package of [Lucia](https://github.com/Manish1Pandey/Lucia),
+state management for Flutter with its own routing, networking and gRPC,
+and no third-party dependencies.
+
+| Package | What |
+|---|---|
+| [`lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia) | The core, pure Dart. |
+| [`flutter_lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/flutter_lucia) | Widgets for Flutter. Includes `lucia`. |
+| [`lucia_net`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_net) | HTTP client: typed data, retries, cache, cancel. |
+| [`lucia_grpc`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_grpc) | gRPC client with its own HTTP/2, and gRPC-Web. |
+| [`lucia_paths`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths) | Folders to save files in, on each system. |
+| [`lucia_test`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_test) | Store test helpers (now in `flutter_lucia`). |
+| [`lucia_lint`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_lint) | Editor warnings and quick fixes. |

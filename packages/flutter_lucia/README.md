@@ -1,4 +1,38 @@
-# flutter_lucia
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-dark.png">
+    <img src="../../doc/assets/lucia-mask-light.png" alt="Lucia" width="220">
+  </picture>
+</p>
+
+<h1 align="center">flutter_lucia</h1>
+
+<p align="center">
+  <b>Flutter widgets for Lucia.</b><br>
+  Provide stores, rebuild only what changed. One import for everything.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-216%20passing-2F6868" alt="216 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+</p>
+
+---
+
+**Contents**
+
+- [About](#about)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Fast path: WatchText (opt-in)](#fast-path-watchtext-opt-in)
+- [Tests](#tests)
+- [Part of Lucia](#part-of-lucia)
+
+## About
+
+- **ONE IMPORT.** Re-exports `package:lucia/lucia.dart`: stores, async, `Derived`, `Persist` and the rest.
+- **SCOPE.** Provides stores to a screen and disposes them when the screen goes away.
+- **WATCH.** Rebuilds only the widgets that read a store that changed.
+- **TESTS INCLUDED.** `package:flutter_lucia/testing.dart`: no extra test package needed.
 
 Flutter widgets for [Lucia](https://pub.dev/packages/lucia) state management:
 `Scope` provides and disposes stores, and `Watch` rebuilds only the parts
@@ -94,3 +128,19 @@ rebuilds and catch up once when shown.
 
 A complete app with a counter and an async store is in
 [example/main.dart](example/main.dart).
+
+## Part of Lucia
+
+`flutter_lucia` is one package of [Lucia](https://github.com/Manish1Pandey/Lucia),
+state management for Flutter with its own routing, networking and gRPC,
+and no third-party dependencies.
+
+| Package | What |
+|---|---|
+| [`lucia`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia) | The core, pure Dart. |
+| [`lucia_router`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_router) | Typed routes, deep links, guards. |
+| [`lucia_net`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_net) | HTTP client: typed data, retries, cache, cancel. |
+| [`lucia_grpc`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_grpc) | gRPC client with its own HTTP/2, and gRPC-Web. |
+| [`lucia_paths`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths) | Folders to save files in, on each system. |
+| [`lucia_test`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_test) | Store test helpers (now in `flutter_lucia`). |
+| [`lucia_lint`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_lint) | Editor warnings and quick fixes. |
