@@ -20,6 +20,7 @@
 - [Working with several people or agents](#working-with-several-people-or-agents)
 - [Devices](#devices)
 - [Lessons](#lessons)
+- [Badges](#badges)
 
 The rules that keep Lucia's numbers honest and its API stable, and the
 lessons that cost time to learn. Read this before changing library code
@@ -102,6 +103,14 @@ or a benchmark.
    set `HttpOverrides.global = null` in a test that needs a real server.
 9. Two runs of the same suite at once must not share a fixed scratch
    folder: add the process id to its name.
+
+
+## Badges
+
+The version, test and scorecard badges in the READMEs are kept true by
+`tools/update_badges.py`. Run it with `--run` after adding tests, changing
+a version or updating the scorecard count; `--check` changes nothing and
+exits 1 when a badge is out of date.
 
 ---
 

@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0">
   <img src="https://img.shields.io/badge/dependencies-0-2F6868" alt="0 dependencies">
   <img src="https://img.shields.io/badge/scorecard-83%20wins%20%C2%B7%200%20losses-D3F36B?labelColor=1C3C3C" alt="83 wins, 0 losses">
-  <img src="https://img.shields.io/badge/tests-2%2C000%2B%20passing-2F6868" alt="2,000+ tests passing">
+  <img src="https://img.shields.io/badge/tests-2%2C026%20passing-2F6868" alt="2,026 tests passing">
   <img src="https://img.shields.io/badge/Dart-3.8%2B-2F6868" alt="Dart 3.8+">
   <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
 </p>
@@ -384,7 +384,9 @@ flutter pub get
 cd packages/lucia && flutter test && flutter test --platform chrome
 ```
 
-Each package runs the same way. For the device suites see
+Each package runs the same way. After adding tests or changing a version,
+run `python3 tools/update_badges.py --run` to update the badges from a
+real test run (`--check` only reports badges that are out of date). For the device suites see
 `e2e/lucia_kitchen_sink/tool/device_suite.sh` and
 `examples/flowboard/app/tool/device_suite.sh`; each benchmark folder has
 its own `tool/` scripts.
