@@ -20,7 +20,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0">
   <img src="https://img.shields.io/badge/dependencies-0-2F6868" alt="0 dependencies">
-  <img src="https://img.shields.io/badge/scorecard-86%20wins%20%C2%B7%200%20losses-D3F36B?labelColor=1C3C3C" alt="86 wins, 0 losses">
+  <img src="https://img.shields.io/badge/scorecard-87%20wins%20%C2%B7%200%20losses-D3F36B?labelColor=1C3C3C" alt="87 wins, 0 losses">
   <img src="https://img.shields.io/badge/tests-2%2C026%20passing-2F6868" alt="2,026 tests passing">
   <img src="https://img.shields.io/badge/Dart-3.8%2B-2F6868" alt="Dart 3.8+">
   <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
@@ -260,8 +260,8 @@ simulators.
 
 | Result | Rows |
 |---|---|
-| Lucia wins | 86 |
-| Tie | 29 |
+| Lucia wins | 87 |
+| Tie | 28 |
 | Lucia loses | 0 |
 | Pass/fail checks, all passed | 4 |
 

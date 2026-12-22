@@ -72,6 +72,23 @@ The like-for-like line is faster than GetX in 5 of 8 rounds (sign test
 p=0.36) and the ranges overlap: row 58 stays a Tie. go_router's 3,719
 round is an outlier next to its other six (9,530-10,622).
 
+Pass-paired run, 2026-12-23 (`--dart-define=PASSES=60 --dart-define=BLOCKS=6
+--dart-define=N=12 --dart-define=DEEP_N=12 --dart-define=NOHEROES=true`):
+every pass runs each router back to back (launch, 3 warm-up and 12 timed
+push + pop pairs, the pass's median), start rotated per pass. The run hit
+the 2 h limit after 50 passes (results/row58_passes_benchmac.txt;
+`python3 ../comparison/tool/pass_paired_summary.py results/row58_passes_benchmac.txt`):
+
+| line | median µs | vs GetX | vs go_router |
+|---|---|---|---|
+| lucia | 7,576 | faster 32/50 (p=0.06), 4/5 blocks | 45/50, 5/5 |
+| lucia, restoration off + heroes off | 7,562 | faster 30/50 (p=0.2), 4/5 blocks | 42/50, 5/5 |
+| GetX | 7,759 | | |
+| go_router | 9,040 | | |
+
+Pairing removes the emulator's slow spells; what is left is a 2-4% gap
+inside push-to-push spread, so row 58 stays a Tie with GetX.
+
 ## Update, 2026-12-19 03:15 IST: lucia_router changed
 
 After the first measurement, lucia_router was changed to close every gap in sections 3 to 6, and the lucia numbers below were measured again (sections 2 and 3). Changes:

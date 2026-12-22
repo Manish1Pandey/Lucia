@@ -3,8 +3,13 @@ import 'package:lucia_scale_web/harness.dart';
 import 'package:lucia_scale_web/holders_flutter.dart';
 
 Future<void> main() async {
-  final name = Uri.base.queryParameters['lib'] ?? 'GetX';
-  final json = await runBench(name, flutterRow);
+  final q = Uri.base.queryParameters;
+  final name = q['lib'] ?? 'GetX';
+  final pair = q['pair'];
+  final json = pair != null
+      ? await runPaired(pair.split(','), flutterRow,
+          pairs: int.parse(q['pp'] ?? '40'))
+      : await runBench(name, flutterRow);
   // ignore: avoid_print
   print('BENCH_RESULT $json');
 }

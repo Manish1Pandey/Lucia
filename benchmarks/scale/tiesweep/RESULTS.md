@@ -134,3 +134,23 @@ Fast-path experiments (scratch copy only, not shipped). Wasm change-one ns/set o
 Not done: memoising the method name per call site (capture, not parsing, is the cost, and no call-site identity is available without risking naming correctness); a JS-specific fast path (the dart2js numbers are within 10-25% of Provider's floor of one closure call; no variant measured).
 
 Runner note: the bench Mac has no node, so `runner/run.py` (standard library only) replaces `run.mjs` there; it has a per-page watchdog (`PAGE_TIMEOUT`, default 120 s) that kills Chrome's process group. A stuck page earlier was a broken experimental variant, not Chrome.
+
+## Row 27 paired (2026-12-23)
+
+Page-to-page and GC timing swings were bigger than the Lucia / Provider gap,
+so dispose is now also measured paired inside one page:
+`lib/harness.dart` `runPaired` (`?pair=Lucia,Provider,GetX&pp=40`) runs 5
+warm-up and 40 timed passes. Every pass builds 30 x 10,000 stores of each
+library (untimed) and times disposing them, the libraries back to back,
+start rotated by one per pass. One Flutter wasm build, 6 page loads, each
+in a fresh headless Chrome, with snapshot/lucia = the current packages/lucia:
+
+    PP=40 DR=30 zsh tool/r27_paired.sh 6
+    python3 ../../comparison/tool/pass_paired_summary.py results/results_r27p_benchmac.txt
+
+| Mac | Lucia median | Provider median | Lucia faster | Page loads ahead | GetX median |
+|---|---|---|---|---|---|
+| bench Mac (Flutter 3.50.3) | 0.88 ms | 0.95 ms | 201/240 (p=2e-27) | 6/6 | 49.2 ms |
+| work Mac (Flutter 3.50.1) | 0.78 ms | 0.82 ms | 173/240 (p=6e-12) | 6/6 | 42.6 ms |
+
+Win under the paired rule of rows 16 and 88-97 on both Macs.

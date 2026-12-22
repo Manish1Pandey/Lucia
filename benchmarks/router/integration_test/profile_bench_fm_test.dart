@@ -26,6 +26,15 @@
 // pair of routers the per-round ratio of the two routers' values from the
 // same round (PAIRED), since round-to-round speed changes of the emulator
 // hit both alike.
+//
+// --dart-define=PASSES=<k> (with BLOCKS=<b>, default 6): instead of rounds,
+// k passes, each running every router back to back in a rotated order:
+// launch, PASS_WARM untimed (default 3) and PASS_N timed (default 12)
+// push + pop pairs, no deep links. Each pass prints
+// "r<block> PASS <pass> <router> <median push + pop µs>" for
+// benchmarks/comparison/tool/pass_paired_summary.py: one pass is one pair,
+// so an emulator slow spell, which lasts longer than a pass, hits every
+// router alike. The passes are split into b blocks (the summary's rounds).
 import 'dart:ui';
 
 import 'package:flutter/scheduler.dart';
@@ -124,6 +133,10 @@ const _rounds = int.fromEnvironment('ROUNDS', defaultValue: 3);
 const _warmUp = 10;
 const _n = int.fromEnvironment('N', defaultValue: 24);
 const _deepN = int.fromEnvironment('DEEP_N', defaultValue: 48);
+const _passes = int.fromEnvironment('PASSES');
+const _blocks = int.fromEnvironment('BLOCKS', defaultValue: 6);
+const _passWarm = int.fromEnvironment('PASS_WARM', defaultValue: 3);
+const _passN = int.fromEnvironment('PASS_N', defaultValue: 12);
 
 /// Build durations of frames, by engine frame number.
 final _builds = <int, int>{};
@@ -147,7 +160,13 @@ void main() {
     return (call, frame);
   }
 
-  Future<Map<String, double>> round(WidgetTester tester, Harness h) async {
+  Future<Map<String, double>> round(
+    WidgetTester tester,
+    Harness h, {
+    int warmUp = _warmUp,
+    int n = _n,
+    int deepN = _deepN,
+  }) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     await launch(tester, h);
@@ -157,21 +176,21 @@ void main() {
     final pops = <(int, int)>[];
     final pushPop = <(int, int)>[];
     final deep = <(int, int)>[];
-    for (var i = 0; i < _warmUp + _n; i++) {
+    for (var i = 0; i < warmUp + n; i++) {
       late Future<Object?> result;
       final a = await step(tester, () => result = h.pushDetail(1));
       final b = await step(tester, () => h.pop('x'));
       expect(await result, 'x');
-      if (i >= _warmUp) {
+      if (i >= warmUp) {
         pushPop.addAll([a, b]);
         pushes.add(a);
         pops.add(b);
       }
     }
-    for (var i = 0; i < _warmUp + _deepN; i++) {
+    for (var i = 0; i < (deepN == 0 ? 0 : warmUp + deepN); i++) {
       final url = i.isEven ? '/list/2?ref=bench' : '/settings/about';
       final s = await step(tester, () => h.openUrl(url));
-      if (i >= _warmUp) deep.add(s);
+      if (i >= warmUp) deep.add(s);
     }
     // Frame timings arrive in batches: wait until all are in.
     final frames = [...pushPop, ...deep].map((s) => s.$2);
@@ -183,6 +202,7 @@ void main() {
     }
     int stepUs((int, int) s) => s.$1 + (_builds[s.$2] ?? 0);
     double median(List<int> values) {
+      if (values.isEmpty) return 0;
       final v = [...values]..sort();
       final m = v.length ~/ 2;
       return v.length.isOdd ? v[m].toDouble() : (v[m - 1] + v[m]) / 2;
@@ -195,6 +215,7 @@ void main() {
     ];
 
     double us(List<(int, int)> steps) {
+      if (steps.isEmpty) return 0;
       var sum = 0;
       for (final (call, frame) in steps) {
         sum += call + (_builds[frame] ?? 0);
@@ -203,11 +224,13 @@ void main() {
     }
 
     // The router call and the frame that shows it, apart.
-    double callUs(List<(int, int)> steps) =>
-        steps.map((s) => s.$1).reduce((a, b) => a + b) / steps.length;
-    double frameUs(List<(int, int)> steps) =>
-        steps.map((s) => _builds[s.$2] ?? 0).reduce((a, b) => a + b) /
-        steps.length;
+    double callUs(List<(int, int)> steps) => steps.isEmpty
+        ? 0
+        : steps.map((s) => s.$1).reduce((a, b) => a + b) / steps.length;
+    double frameUs(List<(int, int)> steps) => steps.isEmpty
+        ? 0
+        : steps.map((s) => _builds[s.$2] ?? 0).reduce((a, b) => a + b) /
+              steps.length;
 
     h.tearDown();
     return {
@@ -248,6 +271,22 @@ void main() {
     // fresh process runs cold), then the start rotates by one each round.
     for (final h in routers) {
       await round(tester, h);
+    }
+    if (_passes > 0) {
+      final perBlock = (_passes + _blocks - 1) ~/ _blocks;
+      for (var k = 0; k < _passes; k++) {
+        for (var j = 0; j < routers.length; j++) {
+          final h = routers[(j + k) % routers.length];
+          final result =
+              await round(tester, h, warmUp: _passWarm, n: _passN, deepN: 0);
+          // A pass with a frame timing that never arrived is not printed.
+          if (result['missingFrames']! > 0) continue;
+          // ignore: avoid_print
+          print('r${k ~/ perBlock} PASS $k ${h.name} '
+              '${result['pushPopMedUs']!.toStringAsFixed(1)}');
+        }
+      }
+      return;
     }
     for (var r = 0; r < _rounds; r++) {
       for (var k = 0; k < routers.length; k++) {

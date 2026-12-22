@@ -136,3 +136,40 @@ Future<String> runBench(
     for (final k in keys) '${k}_med': _median([for (final r in runs) r[k]!]),
   });
 }
+
+/// Paired mode (`?pair=Lucia,Provider&pp=40`): one page, every pass runs
+/// each named library once, back to back, start rotated by one per pass:
+/// build [disposeRounds] populations of [opsHolders] stores (untimed), then
+/// time disposing all of them, the same steps as `dispose<N>x_ms` above.
+/// One pass is one pair, so a GC or a slow moment of the browser that lasts
+/// longer than a pass hits every library alike. Returns the JSON line with
+/// the per-pass ms of each library, in pass order.
+Future<String> runPaired(
+  List<String> names,
+  Map<String, Holders Function()> row, {
+  int pairs = 40,
+  int warmUp = 5,
+}) async {
+  _useMessageChannelYield();
+  final out = {for (final n in names) n: <double>[]};
+  for (var k = 0; k < warmUp + pairs; k++) {
+    for (var j = 0; j < names.length; j++) {
+      final name = names[(j + k) % names.length];
+      final make = row[name]!;
+      final more = [for (var r = 0; r < disposeRounds; r++) make()];
+      for (final m in more) {
+        m.create(opsHolders);
+      }
+      await more.first.flush();
+      _fullGc();
+      final t = _now();
+      for (final m in more) {
+        await m.dispose();
+      }
+      await more.first.flush();
+      final ms = _now() - t;
+      if (k >= warmUp) out[name]!.add(ms);
+    }
+  }
+  return jsonEncode({'paired': out, 'drounds': disposeRounds});
+}
