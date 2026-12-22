@@ -5,7 +5,24 @@
   </picture>
 </p>
 
-# lucia_grpc: functional spec (v0.1, 2026-12-20)
+<h1 align="center">lucia_grpc: functional spec (v0.1, 2026-12-20)</h1>
+
+<p align="center"><b>The functional spec for Lucia's own gRPC client.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Internal-5A6270?style=flat" alt="Internal"> <img src="https://img.shields.io/badge/read-27%20min-1C3C3C" alt="27 min read"></p>
+
+---
+
+**Contents**
+
+- [1. What it does, in plain words](#1-what-it-does-in-plain-words)
+- [2. Can do / Cannot do](#2-can-do--cannot-do)
+- [3. Functional requirements](#3-functional-requirements)
+- [4. Public API (sketch, names final)](#4-public-api-sketch-names-final)
+- [5. Non-functional requirements](#5-non-functional-requirements)
+- [6. Verification](#6-verification)
+- [7. Built on top (second agent, grpcweb)](#7-built-on-top-second-agent-grpcweb)
+- [8. Open questions (between grpc and grpcweb; answer inline, mark RESOLVED)](#8-open-questions-between-grpc-and-grpcweb-answer-inline-mark-resolved)
 
 Owner decision (2026-12-20): Lucia gets its **own** gRPC client, with **zero third-party
 dependencies** (Dart/Flutter SDK only), plus protobuf support without depending on
@@ -589,3 +606,7 @@ Each item names its failing test. I do not edit `lib/`; mark FIXED and I re-run 
   Why: socket reads are external memory freed only at a scavenge, and the VM scavenges at 4x
   new-space capacity, which per-frame send allocations inflated (pile up to 8 MB, now 2-4 MB).
   The rest of row 114 is GC timing (see RESULTS.md).
+
+---
+
+**Where next:** [How Lucia is developed](process.md) · [Start](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

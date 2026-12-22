@@ -5,7 +5,20 @@
   </picture>
 </p>
 
-# Moving from Riverpod to Lucia
+<h1 align="center">Moving from Riverpod to Lucia</h1>
+
+<p align="center"><b>From Riverpod to Lucia: a mapping table and side-by-side code.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Migration-7A3E9D?style=flat" alt="Migration"> <img src="https://img.shields.io/badge/read-3%20min-1C3C3C" alt="3 min read"></p>
+
+---
+
+**Contents**
+
+- [Mapping](#mapping)
+- [Side by side: a filtered list](#side-by-side-a-filtered-list)
+- [Testing with overrides](#testing-with-overrides)
+- [What to watch for](#what-to-watch-for)
 
 Riverpod users keep what they like: values declared once at the top
 level, families, auto-dispose, overrides in tests, `AsyncValue`-style
@@ -157,3 +170,7 @@ void main() {
 - Families take one key; use a record for several values:
   `StoreRef.family((({String id, int page}) k) => ...)`.
 - See [the guide](guide.md) for `StoreRef`, families and `AsyncStore`.
+
+---
+
+**Where next:** [Your first 5 minutes](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

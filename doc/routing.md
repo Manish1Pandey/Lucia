@@ -5,7 +5,13 @@
   </picture>
 </p>
 
-# Routing with `lucia_router`
+<h1 align="center">Routing with <code>lucia_router</code></h1>
+
+<p align="center"><b>Typed screens, navigation from anywhere, and guards that follow your stores.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Guide-2F6868?style=flat" alt="Guide"> <img src="https://img.shields.io/badge/read-22%20min-1C3C3C" alt="22 min read"></p>
+
+---
 
 `lucia_router` is optional, like `lucia_net`. It gives you:
 - typed screens without code generation;
@@ -943,3 +949,7 @@ void main() {
 | none | `Get.isDialogOpen`, `Get.closeAllSnackbars`, `closeOverlays` | `nav.isDialogOpen`, `nav.isSheetOpen`, `nav.closeOverlays()` |
 | none | `preventDuplicates` | `Nav(preventDuplicates: true)` |
 | `debugLogDiagnostics` | `enableLog` | `Nav(debugRedirects: true)` |
+
+---
+
+**Where next:** [Network](network.md) · [Start](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

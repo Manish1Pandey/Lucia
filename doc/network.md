@@ -5,7 +5,24 @@
   </picture>
 </p>
 
-# Network: lucia_net
+<h1 align="center">Network: lucia_net</h1>
+
+<p align="center"><b>Typed JSON, retries, caching and cancel, on Lucia's own HTTP client.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Guide-2F6868?style=flat" alt="Guide"> <img src="https://img.shields.io/badge/read-8%20min-1C3C3C" alt="8 min read"></p>
+
+---
+
+**Contents**
+
+- [Calls](#calls)
+- [In a store](#in-a-store)
+- [Errors](#errors)
+- [Auth, retry, cache, timeouts](#auth-retry-cache-timeouts)
+- [WebSocket safety](#websocket-safety)
+- [Files and progress](#files-and-progress)
+- [Another HTTP client](#another-http-client)
+- [Testing](#testing)
 
 `lucia_net` is Lucia's optional HTTP client. It handles:
 
@@ -334,3 +351,7 @@ void main() {
   });
 }
 ```
+
+---
+
+**Where next:** [Log, analytics, crash reporting](services.md) · [Start](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

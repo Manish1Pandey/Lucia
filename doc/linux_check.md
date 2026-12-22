@@ -5,7 +5,20 @@
   </picture>
 </p>
 
-# Linux check
+<h1 align="center">Linux check</h1>
+
+<p align="center"><b>Test and build results on a Linux machine.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Internal-5A6270?style=flat" alt="Internal"> <img src="https://img.shields.io/badge/read-5%20min-1C3C3C" alt="5 min read"></p>
+
+---
+
+**Contents**
+
+- [Machine](#machine)
+- [Package tests (VM)](#package-tests-vm)
+- [Linux desktop app](#linux-desktop-app)
+- [Linux-specific findings](#linux-specific-findings)
 
 Every number on this page: **Kali laptop, Flutter 3.50.1, 4 cores**.
 Checked 2026-12-20. These are test and build results only. No benchmark from
@@ -60,3 +73,7 @@ display (Xvfb), so no window opened on the laptop's desktop.
 - **Lucia libraries: none.** No path-separator, file-watching, socket or timing bug showed up in lucia, flutter_lucia, lucia_test, lucia_net, lucia_router or lucia_paths.
 - **lucia_grpc (not chased; other work owns this package and it is still changing):** `test/adversarial/h2_hostile_test.dart` › "misbehaving streams PING flood while not reading: client memory stays bounded" fails. The hostile server keeps writing PING bursts after the client has reset the connection. `H2Peer.send` (`test/adversarial/support/hostile_server.dart:217`) already wraps `socket.add` in a try/catch, but the `dart:io` failure (`socket_patch.dart:2604` assertion) comes back later, asynchronously, through the socket's done future. So the try/catch never sees it, and the test reports it as an uncaught error. The test then expects GOAWAY code `11` (ENHANCE_YOUR_CALM) and gets `null` (`h2_hostile_test.dart:536`). The server never recorded a GOAWAY, because the connection broke first. Linux socket buffers fill and reset differently from macOS, so the client's flood check (`connection.dart:722`) loses the race against the TCP reset. Proposed fix: (1) in the test support, attach `socket.done.catchError((_) {})` once when `H2Peer` is created, so the late write error is not left unhandled; (2) in the test, accept either GOAWAY ENHANCE_YOUR_CALM or a clean failure with `StatusCode.resourceExhausted` or unavailable when the transport is reset first. The test's goal, a bounded client and a clean failure within 7 s, still holds. The workspace copy changed after this run (`lib/src/web/*`), so re-check on the current code before acting.
 - **Test speed on small machines (not a bug):** `fr33_devtools_test` and `fr31_protected_test` start child Dart processes and need about 15 s and 127 s when run alone. Under `-j 2` on 4 cores they time out. If these suites should pass under full concurrency on small Linux CI boxes, give `fr33_devtools_test`'s `setUpAll` wait a longer timeout, or tag both tests so they run alone.
+
+---
+
+**Where next:** [How Lucia is developed](process.md) · [Start](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

@@ -5,7 +5,21 @@
   </picture>
 </p>
 
-# Lucia: your first 5 minutes
+<h1 align="center">Lucia: your first 5 minutes</h1>
+
+<p align="center"><b>Keep a number, show it, change it, test it: four steps, five minutes.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Getting%20started-D3F36B?style=flat" alt="Getting started"> <img src="https://img.shields.io/badge/read-5%20min-1C3C3C" alt="5 min read"></p>
+
+---
+
+**Contents**
+
+- [Step 1. Keep a number](#step-1-keep-a-number)
+- [Step 2. Show it on the screen](#step-2-show-it-on-the-screen)
+- [Step 3. Change it](#step-3-change-it)
+- [Step 4. Test it](#step-4-test-it)
+- [Done. What next?](#done-what-next)
 
 You will do four small things: keep a number, show it on the screen,
 change it, and test it. Each step adds one new idea.
@@ -205,3 +219,7 @@ Use a store when a screen needs a list, a loading spinner (a "please wait"
 circle), or logic of its own.
 
 Section 1 of the [guide](guide.md) shows how to write one. Read it next.
+
+---
+
+**Where next:** [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

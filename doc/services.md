@@ -5,7 +5,24 @@
   </picture>
 </p>
 
-# App-wide log, analytics and crash reporting
+<h1 align="center">App-wide log, analytics and crash reporting</h1>
+
+<p align="center"><b>App-wide log, analytics and crash reporting, for any vendor.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Guide-2F6868?style=flat" alt="Guide"> <img src="https://img.shields.io/badge/read-6%20min-1C3C3C" alt="6 min read"></p>
+
+---
+
+**Contents**
+
+- [Environment](#environment)
+- [Log](#log)
+- [Redaction](#redaction)
+- [Analytics](#analytics)
+- [Crash reporting](#crash-reporting)
+- [In-app log view](#in-app-log-view)
+- [Firebase, Sentry or any other service](#firebase-sentry-or-any-other-service)
+- [Testing](#testing)
 
 Lucia has three app-wide services. Each one is off or quiet until you
 set it up, and each works with any vendor:
@@ -317,3 +334,7 @@ void main() {
   });
 }
 ```
+
+---
+
+**Where next:** [gRPC](../packages/lucia_grpc/README.md) · [Start](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

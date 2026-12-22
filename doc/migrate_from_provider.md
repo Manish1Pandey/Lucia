@@ -5,7 +5,19 @@
   </picture>
 </p>
 
-# Moving from Provider to Lucia
+<h1 align="center">Moving from Provider to Lucia</h1>
+
+<p align="center"><b>From Provider to Lucia: a mapping table and side-by-side code.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Migration-7A3E9D?style=flat" alt="Migration"> <img src="https://img.shields.io/badge/read-2%20min-1C3C3C" alt="2 min read"></p>
+
+---
+
+**Contents**
+
+- [Mapping](#mapping)
+- [Side by side: a cart](#side-by-side-a-cart)
+- [What to watch for](#what-to-watch-for)
 
 Provider apps already think in "objects placed in the tree". Lucia keeps
 that (`Scope` is the `MultiProvider`), and removes the manual parts:
@@ -95,3 +107,7 @@ class CartBadge extends WatchWidget {
   builds Lucia logs a warning for it, and `lucia_lint` offers the editor
   assist "Wrap with Watch".
 - See [the guide](guide.md) for `Scope`, `Watch` and `select`.
+
+---
+
+**Where next:** [Your first 5 minutes](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

@@ -5,7 +5,21 @@
   </picture>
 </p>
 
-# Lucia cookbook
+<h1 align="center">Lucia cookbook</h1>
+
+<p align="center"><b>Complete recipes for common screens, each one a full Dart file checked by the tests.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Recipes-2F6868?style=flat" alt="Recipes"> <img src="https://img.shields.io/badge/read-2%20min-1C3C3C" alt="2 min read"></p>
+
+---
+
+**Contents**
+
+- [Log in and log out](#log-in-and-log-out)
+- [Infinite list with pages](#infinite-list-with-pages)
+- [Form with validation](#form-with-validation)
+- [Offline cache with refresh](#offline-cache-with-refresh)
+- [Search as you type](#search-as-you-type)
 
 Complete recipes for common screens. Each block is a full Dart file,
 checked by the test suite.
@@ -230,3 +244,7 @@ class SearchStore extends AsyncStore<List<String>> {
       });
 }
 ```
+
+---
+
+**Where next:** [Routing](routing.md) · [Start](start.md) · [Guide](guide.md) · [All of Lucia](../README.md)

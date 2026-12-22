@@ -5,7 +5,21 @@
   </picture>
 </p>
 
-# How Lucia is developed and measured
+<h1 align="center">How Lucia is developed and measured</h1>
+
+<p align="center"><b>The rules that keep Lucia's numbers honest and its API stable.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Internal-5A6270?style=flat" alt="Internal"> <img src="https://img.shields.io/badge/read-4%20min-1C3C3C" alt="4 min read"></p>
+
+---
+
+**Contents**
+
+- [Library rules](#library-rules)
+- [Measuring](#measuring)
+- [Working with several people or agents](#working-with-several-people-or-agents)
+- [Devices](#devices)
+- [Lessons](#lessons)
 
 The rules that keep Lucia's numbers honest and its API stable, and the
 lessons that cost time to learn. Read this before changing library code
@@ -88,3 +102,7 @@ or a benchmark.
    set `HttpOverrides.global = null` in a test that needs a real server.
 9. Two runs of the same suite at once must not share a fixed scratch
    folder: add the process id to its name.
+
+---
+
+**Where next:** [Scorecard](../SCORECARD_DRAFT.md) · [Start](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

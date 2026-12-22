@@ -5,7 +5,21 @@
   </picture>
 </p>
 
-# Moving from BLoC to Lucia
+<h1 align="center">Moving from BLoC to Lucia</h1>
+
+<p align="center"><b>From BLoC to Lucia: a mapping table and side-by-side code.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Migration-7A3E9D?style=flat" alt="Migration"> <img src="https://img.shields.io/badge/read-3%20min-1C3C3C" alt="3 min read"></p>
+
+---
+
+**Contents**
+
+- [Mapping](#mapping)
+- [Side by side: a search screen](#side-by-side-a-search-screen)
+- [Side by side: the widget](#side-by-side-the-widget)
+- [Side by side: a test](#side-by-side-a-test)
+- [Things to watch when migrating](#things-to-watch-when-migrating)
 
 Lucia keeps what BLoC teams rely on:
 - only the store can change its state, and the analyzer enforces it;
@@ -218,3 +232,7 @@ void main() {
 - **Streams.** A BLoC is a `Stream`. A Lucia store is not, but
   `store.stream` gives one. In widgets use `Watch`, or `store.listenable`
   (a `ValueListenable`).
+
+---
+
+**Where next:** [Your first 5 minutes](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

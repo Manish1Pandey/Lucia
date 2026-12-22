@@ -5,7 +5,24 @@
   </picture>
 </p>
 
-# Moving from package:grpc to lucia_grpc
+<h1 align="center">Moving from package:grpc to lucia_grpc</h1>
+
+<p align="center"><b>From package:grpc to lucia_grpc: the same servers and messages, a new import.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Migration-7A3E9D?style=flat" alt="Migration"> <img src="https://img.shields.io/badge/read-4%20min-1C3C3C" alt="4 min read"></p>
+
+---
+
+**Contents**
+
+- [Mapping](#mapping)
+- [1. Dependencies and code generation](#1-dependencies-and-code-generation)
+- [2. The client class](#2-the-client-class)
+- [3. Options, metadata, deadlines and cancellation](#3-options-metadata-deadlines-and-cancellation)
+- [4. Interceptors](#4-interceptors)
+- [5. In a screen](#5-in-a-screen)
+- [6. In the browser](#6-in-the-browser)
+- [What lucia_grpc does not do](#what-lucia_grpc-does-not-do)
 
 `lucia_grpc` is Lucia's own gRPC client. It talks to the same servers,
 carries the same protoc-generated messages and uses the same status codes,
@@ -231,3 +248,7 @@ gRPC-Web client.
 - No server reflection, health service, channelz, xDS or load-balancing
   policies; addresses are tried in order.
 - No proxies (`HTTP CONNECT`) or Unix sockets yet.
+
+---
+
+**Where next:** [lucia_grpc](../packages/lucia_grpc/README.md) · [Start](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)

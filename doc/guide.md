@@ -5,7 +5,34 @@
   </picture>
 </p>
 
-# Lucia guide
+<h1 align="center">Lucia guide</h1>
+
+<p align="center"><b>Everything in Lucia, in order: stores, widgets, async data, routing, services and tests.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Guide-2F6868?style=flat" alt="Guide"> <img src="https://img.shields.io/badge/read-50%20min-1C3C3C" alt="50 min read"></p>
+
+---
+
+**Contents**
+
+- [Install](#install)
+- [Which tool? Use X unless Y](#which-tool-use-x-unless-y)
+- [1. Stores](#1-stores)
+- [2. Showing stores in Flutter](#2-showing-stores-in-flutter)
+- [3. Async data](#3-async-data)
+- [4. Repeat calls: tasks](#4-repeat-calls-tasks)
+- [5. Derived values and effects](#5-derived-values-and-effects)
+- [6. One store per id: families](#6-one-store-per-id-families)
+- [7. Persistence and undo](#7-persistence-and-undo)
+- [8. Seeing what happens](#8-seeing-what-happens)
+- [9. Testing](#9-testing)
+- [10. Structuring an app](#10-structuring-an-app)
+- [11. A complete small app](#11-a-complete-small-app)
+- [12. IDE checks: lucia_lint](#12-ide-checks-lucia_lint)
+- [13. Forms and translations](#13-forms-and-translations)
+- [14. More store tools](#14-more-store-tools)
+- [Troubleshooting: what Lucia's messages mean](#troubleshooting-what-lucias-messages-mean)
+- [Limits](#limits)
 
 Lucia keeps the data for each feature in one plain Dart class. That class
 is a **store**.
@@ -3282,3 +3309,7 @@ inside a store, or `Lucia.action('name', () => ...)` outside one.
 - `FileStorage` uses `dart:io`; on the web use `WebStorage` (browser
   `localStorage`, about 5 MB, readable by scripts of the site: wrap it in
   `CipherStorage` for secrets). Lucia ships no cipher: you bring one.
+
+---
+
+**Where next:** [Cookbook](cookbook.md) · [Start](start.md) · [All of Lucia](../README.md)

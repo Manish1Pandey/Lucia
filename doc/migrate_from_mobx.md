@@ -5,7 +5,19 @@
   </picture>
 </p>
 
-# Moving from MobX to Lucia
+<h1 align="center">Moving from MobX to Lucia</h1>
+
+<p align="center"><b>From MobX to Lucia: a mapping table and side-by-side code.</b></p>
+
+<p align="center"><img src="https://img.shields.io/badge/Migration-7A3E9D?style=flat" alt="Migration"> <img src="https://img.shields.io/badge/read-2%20min-1C3C3C" alt="2 min read"></p>
+
+---
+
+**Contents**
+
+- [Mapping](#mapping)
+- [Side by side: a todo store](#side-by-side-a-todo-store)
+- [What to watch for](#what-to-watch-for)
 
 MobX and Lucia share the core idea: observable values, computed values
 that update themselves, and widgets that rebuild for exactly what they
@@ -103,3 +115,7 @@ Widget counter() => Watch((_) => Text('${count.state}'));
 - Reactions made outside a store must be disposed; inside a store,
   `effect`, `listen` and `own` stop with it.
 - See [the guide](guide.md) for `Derived`, effects and collections.
+
+---
+
+**Where next:** [Your first 5 minutes](start.md) · [Guide](guide.md) · [Cookbook](cookbook.md) · [All of Lucia](../README.md)
