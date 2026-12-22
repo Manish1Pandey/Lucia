@@ -34,6 +34,46 @@ void main() => runApp(Directionality(
 `Watch` draws the text again each time `count` changes, and only that
 text.
 
+### First steps: four ideas
+
+1. **A cell holds a value**: `0.cell`, read and set with `.value`.
+2. **`Watch` redraws** what reads a cell when that cell changes.
+3. **A store** is a class with state and the methods that change it:
+   `class Todos extends Store<List<Todo>>`, `set(...)` inside it. Its
+   fields are made with `cell(...)` and are cleaned up with the store.
+4. **`Scope.watch(Todos.new, (todos) => ...)`** creates a store for one
+   screen, redraws like `Watch`, and disposes the store when the screen
+   goes away. It follows everything its builder reads, so a screen built
+   in it needs no `Watch` inside; add one only to redraw a smaller part.
+
+Tests need nothing from Lucia: plain `test` and `testWidgets` work, and
+saved values go to memory in tests.
+
+Optional, when an app needs them (each is one line in a store):
+`mutation()` for a button's running/failed/done status,
+`persistedCell('key', 0)` for a value that survives a restart,
+`textCell()` for a text field's text and controller. Later still:
+`Derived`, `AsyncStore`, `own(...)` for other helpers, `storeTest`.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:flutter_lucia/flutter_lucia.dart';
+
+class Todos extends Store<List<String>> {
+  Todos() : super(const []);
+  late final showDone = cell(true); // disposed with the store
+  void add(String title) => set([...state, title]);
+}
+
+void main() => runApp(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Scope.watch(Todos.new, (todos) => GestureDetector(
+            onTap: () => todos.add('milk'),
+            child: Text('${todos.state.length} todos'),
+          )),
+    ));
+```
+
 ## Install
 
 Add `flutter_lucia` to your app's `pubspec.yaml` and run
@@ -58,16 +98,17 @@ simulators.
 
 | Result | Rows |
 |---|---|
-| Lucia wins | 81 |
-| Lucia wins against most, ties one | 3 |
-| Tie | 31 |
+| Lucia wins | 82 |
+| Tie | 33 |
 | Lucia loses | 0 |
 | Pass/fail checks, all passed | 4 |
 
 A win is counted only when Lucia's slowest run beats the best other
-library's fastest. A tie means every library hit the same floor: an empty
+library's fastest. A tie means the ranges overlap. Most ties are floors: an empty
 app with no library at all lands in the same range, or the time is spent
-in Flutter, the system or the server.
+in Flutter, the system or the server. A few (list append, rebuild rows,
+JS change all, web gzip size) are gaps inside run-to-run noise. A few wins use an opt-in fast
+path (`LeanIntCell`), and the scorecard says so on each such row.
 
 Some of the wins (release build, the default API):
 
@@ -128,6 +169,7 @@ You do not need to learn all of this. Start with
 |---|---|
 | One public value | `final count = 0.cell; count.value++;` |
 | State + methods | `class X extends Store<T>`; `set(v)` / `update((s) => ...)` inside the store |
+| Fields of a store | `late final filter = cell(Filter.all);` (also `mutation()`, `persistedCell(key, v)`, `textCell()`): disposed with the store |
 | Rebuild on change | `Watch((context) => ...)`: tracks every store and cell it reads |
 | Rebuild on one field | `store.select((s) => s.name)` inside `Watch` |
 | Computed value | `Derived(() => a.state.x + b.state.y)` |
@@ -143,7 +185,7 @@ You do not need to learn all of this. Start with
 | App-wide log, analytics, crashes | `Lucia.logger.i(...)`, `Lucia.analytics = ...`, `Lucia.crashes = ...` |
 | HTTP | `Net(baseUrl:).get('/me', as: User.fromJson)` |
 | Routing | `Screen1<int>('/users/:id', UserPage.new)`, `nav.push<bool>(user(42))`, `guard:` |
-| Test | `storeTest(build:, seed:, act:, expect:)` from `package:flutter_lucia/testing.dart` |
+| Test | plain `test` / `testWidgets`; optional `storeTest(build:, seed:, act:, expect:)` from `package:flutter_lucia/testing.dart` |
 
 ## DevTools
 

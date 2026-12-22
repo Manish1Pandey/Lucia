@@ -303,7 +303,7 @@ final class Source<T> extends _Base<T> {
     if (value == _last) return;
     _last = value;
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     if (notify) _notify();
   }
 
@@ -362,7 +362,7 @@ final class Atom implements Disposable {
     final node = _node;
     if (node._disposed) return;
     node._bits += _versionStep;
-    node._clock.now++;
+    _tick();
     node._notify();
   }
 
@@ -480,7 +480,7 @@ final class DerivedStore<T extends Object> extends _Base<T> {
     _tracker.unsubscribe();
     if (old is Disposable) old.dispose();
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     _notify();
   }
 

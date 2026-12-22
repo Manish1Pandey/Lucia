@@ -1,4 +1,4 @@
-import 'package:flutter_lucia/testing.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:lucia_todo_rerun/main.dart';
 import 'package:material_ui/material_ui.dart';
 

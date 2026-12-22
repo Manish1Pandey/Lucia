@@ -1,5 +1,31 @@
 # What each state-management library adds to a shipped app
 
+## 2026-12-21 22:2x IST (widgets-size agent, work Mac, Flutter 3.50.1; bench Mac not used)
+
+One session, same commands for every app (`tools/work_size.sh <tag> baseline lucia_wszpre lucia provider signals`: `flutter build apk --release --split-per-abi
+--analyze-size --target-platform android-arm64`, AOT = leaves of `libapp.so (Dart AOT)`, APK content = all leaves;
+`flutter build web --release` main.dart.js bytes and `gzip -9c`; `flutter build web --release --wasm`). "before" =
+app `lucia_wszpre` on `_snap_wszpre/` (today's core plus the Watch files as they were before this change); its numbers
+equal the core agent's earlier run today to the byte, so the snapshot is faithful. Load 3-7 (other agents' runs);
+byte counts are deterministic.
+
+| App | AOT delta | APK content | Web JS delta | Web gzip | Wasm delta | Wasm gzip |
+|---|---:|---:|---:|---:|---:|---:|
+| baseline (totals) | 4,485,824 | 16,215,464 | 2,515,031 | 738,742 | 2,033,501 | 760,090 |
+| lucia before | +18,944 | +19,002 | +7,983 | +2,792 | +2,876 | +5,365 |
+| **lucia after** | **+18,640** | **+18,698** | **+7,867** | **+2,655** | **+2,785** | **+5,256** |
+| provider | +31,328 | +31,390 | +9,126 | +2,792 | +10,975 | +7,163 |
+| signals | +25,216 | +25,331 | +10,893 | +3,598 | +7,837 | +6,045 |
+
+Edits in flutter_lucia (watch.dart, watch_widget.dart), each measured alone on web gzip (dump-info build of
+`lucia`): read-check flag moved inside the assert (-22 raw / -10 gz); web reads `SchedulerBinding.instance`
+directly, VM keeps its cache behind `kIsWeb` (-43 / -18); `TrackedCore.run` not generic, no call stub (-36 / -9);
+tracker built in the constructor instead of a lazy initializer (0 / -54); that field `late` not `late final`, no
+assignment check (-20 / -6); `_WatchState` builds its core in `initState` instead of a lazy initializer (+5 / -40).
+Tried and dropped: try/finally in `run` (-19 raw but +19 gz). What is left in the minimal app (dump-info): core.dart
+3,842 B (owned by the core agent; largest: `_notifyNow` 381, `_touchSlow` 340, `_removeObserver` 266, the
+`trackWith` generic stub ~45), Watch ~1,250 B.
+
 
 ## 2026-12-20 01:0x IST (webdeps, remote Mac, tag `webdeps2`)
 

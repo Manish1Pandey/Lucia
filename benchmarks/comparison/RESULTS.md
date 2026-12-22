@@ -96,3 +96,62 @@ a **cart badge** and a **computed total**. Shared model, fake API and widgets li
 - This is one screen. Big apps stress things this doesn't, like navigation, many stores and
   hot reload.
 - Lucia has no users, docs site or ecosystem yet. The others have years of them.
+
+## fill: rows 3-8 and 17-18 for all 8 libraries (2026-12-21, work Mac, Flutter 3.50.1)
+
+The bench Mac was unreachable; every figure is work Mac only, JIT (`flutter test`).
+
+Rows 3-8: `tool/run_vm_fill.py 5` (5 rounds, library order rotated by one per round,
+one fresh process per library per row; `results/fill_vm_rows.json`). Row 7's harness
+(`lib/bench/core.dart`) gained BLoC, GetX, Provider and Redux with their documented
+derived pattern (header comment there). Rows 7/8 re-run for Lucia, Provider, GetX with 9
+rounds (`results/fill_vm_rows78_9rounds.json`). signals measured again with its debug
+DevTools observer off (`signals-noobs`, 3 rounds, `results/fill_vm_rows_signals_noobs.json`):
+in debug builds signals 7 logs every update with the value's `toString`, which is most of
+its cost here (row 8: 0.4 ms per append with it, 71 ns without). The Lucia library changed
+during the 5- and 9-round runs (another agent's work; hashes in the JSON meta); Lucia ran in
+the same rounds as the rivals, and its spread stayed small.
+
+| ns, min-median-max | change one (3) | change all (4) | dispose (5) | plain (6) | derived (7) | append (8) |
+|---|---|---|---|---|---|---|
+| Lucia | 10.0-11.2-11.3 | 11.9-12.8-13.3 | 8.8-9.4-12.2 | 6-6-9 | 18-20-30 (9 rounds: 20-20-22) | 11-11-21 (9 rounds: 11-11-13) |
+| Provider | 13.8-15.5-16.8 | 14.7-16.0-16.9 | 13.6-15.3-17.0 | 11-11-11 | 24-25-26 (24-25-42) | 13-13-46 (13-14-15) |
+| GetX | 16.0-18.0-21.0 | 26.6-28.3-37.8 | 2,329-2,626-2,793 | 17-18-23 | 45-47-53 (46-47-50) | 25-26-31 (24-27-32) |
+| Redux | 42.2-43.2-44.7 | 103-159-195 | 9,975-10,371-11,255 | 42-45-48 | 147-164-237 | 35,729-38,932-44,010 |
+| MobX | 157-468-681 | 159-186-421 | 53.7-82.2-105 | 422-441-560 | 477-483-489 | 338-346-361 |
+| signals | 224-237-269 | 254-260-277 | 24,348-26,520-27,326 | 213-223-252 | 379-416-518 | 405,322-442,277-447,603 |
+| signals, observer off | 56.5-57.3-60.6 | 66.5-84.4-96.1 | 39.2-41.1-41.4 | 53-56-60 | 94-94-95 | 71-71-76 |
+| BLoC | 2,973-3,137-3,357 | 4,575-4,786-5,005 | 14,812-15,706-17,136 | 2,856-3,060-3,770 | 2,975-3,161-3,698 | 127,514-156,087-178,336 |
+| Riverpod | 3,386-3,786-4,049 | 4,454-4,637-5,496 | 2,243-2,384-2,873 | 4,282-4,474-6,065 | 10,582-11,997-12,763 (listener ran 0 times) | 142,042-152,471-193,117 |
+
+Verdicts (ranges apart = win): rows 3, 4, 5, 6 Win; row 7 Win in the 9-round run (22 vs
+Provider 24); row 8 Tie with Provider (ranges touch at 13).
+
+Rows 17-18: `test/fill_rebuild_bench_test.dart` via `tool/fill_rebuild.sh 21`
+(`results/fill_rebuild_rot21.txt`, summary `tool/rot_summary.py`). BLoC (BlocBuilder),
+Riverpod (Consumer + ref.watch), Redux (StoreConnector) and signals `SignalBuilder` (the
+replacement for the deprecated `Watch`) added. Method change for every contender: one
+microtask turn between the change and `pump()`, because BLoC and Redux deliver through async
+streams and otherwise rebuilt on every second step only (build counter: 100 per 200 steps).
+Result: row 17 Tie with every library (all at the setState floor; BLoC and Riverpod medians
+about 20% slower); row 18 Tie with GetX, Provider and MobX, Win vs BLoC and signals.
+
+## Rows 17-18 with Lucia's opt-in `WatchText` (2026-12-22)
+
+New contenders in `test/fill_rebuild_bench_test.dart`: `counter lucia watchtext`,
+`list lucia watchtext` (a change sets the string on the RenderParagraph, no widget
+rebuilds; the shown text is checked after the runs) and `list provider selector`.
+`tool/fill_rebuild.sh 42` on the bench Mac (`--bench`, load 1.1-1.9,
+`results/fill_rebuild_watchtext_rot42_benchmac.txt`) and the work Mac (load 5-12,
+`results/fill_rebuild_watchtext_rot42.txt`). Bench Mac, min / median / max µs:
+
+| | Lucia WatchText | Lucia Watch | GetX | best other |
+|---|---|---|---|---|
+| counter (17) | 59.87 / 65.43 / 71.44 | 64.42 / 71.04 / 76.28 | 64.78 / 71.25 / 75.04 | signals builder 65.76 / 71.63 / 81.48 |
+| list add (18) | 61.01 / 65.03 / 71.53 | 65.86 / 70.54 / 76.32 | 64.81 / 70.06 / 75.66 | Provider 68.61 / 71.66 / 82.77 |
+
+Medians about 8% below GetX, faster than GetX in 38/42 (counter) and 36/42 (list)
+paired rounds, but the ranges overlap: a tie by the scorecard's rule. Build phase only
+(`test/rebuild_only_bench_test.dart`): `WatchText` 0.13 µs per change (list 0.14) against
+3.3 µs for a rebuilt Text (GetX, Lucia `Watch`, setState alike). The frame left is Flutter's
+text layout and paint plus the frame pipeline, the same for every library.

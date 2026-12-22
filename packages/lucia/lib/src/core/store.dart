@@ -511,14 +511,31 @@ abstract class _StoreCore<T> extends _Base<T> {
     // `int ==` compiled inline: generic `==` is a dynamic call in AOT code.
     // `value` is tested first: AOT then trusts `previous`'s static type and
     // drops its class-id test (14 instructions down to 6).
-    if (value is int && previous is int) {
+    //
+    // On dart2js `is int` costs a `Math.floor` call; `is num` is a
+    // `typeof` test and `num == num` compiles to `===`, the same result
+    // as the generic `==` gives two numbers there.
+    if (_isJs
+        ? value is num && previous is num
+        : value is int && previous is int) {
       if (previous == value) return;
     } else if (previous == value) {
       return;
     }
     _value = value;
-    _bits += _versionStep;
-    _clock.now++;
+    // On dart2js only a store some tracker has read moves the shared
+    // clock (see [_readFlag]): every global read or write costs about
+    // 1.5 ns per change in a Flutter web build. Its version too: only
+    // trackers compare versions, and a tracker flags a source before it
+    // first records one (a field store saved per change). Elsewhere
+    // always (same VM and dart2wasm code).
+    if (!_isJs) {
+      _bits += _versionStep;
+      _tick();
+    } else if (_bits & _readFlag != 0) {
+      _bits += _versionStep;
+      _tick();
+    }
     _notifyUnbatched();
   }
 
@@ -543,7 +560,7 @@ abstract class _StoreCore<T> extends _Base<T> {
     if (Lucia._actionRule != null) _checkAction();
     _value = value;
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     if (_bits & (_persistFlag | _undoFlag) != 0 && _persistUndoUsed != null) {
       _onChanged(previous, value);
     }
@@ -652,7 +669,7 @@ abstract class _StoreCore<T> extends _Base<T> {
     if (_disposed || _value == value) return;
     _value = value;
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     _notify();
   }
 
@@ -667,7 +684,7 @@ abstract class _StoreCore<T> extends _Base<T> {
     if (_value == next) return;
     _value = next;
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     _notify();
   }
 

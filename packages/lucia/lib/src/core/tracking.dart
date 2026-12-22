@@ -11,16 +11,15 @@ final class _ChangeClock {
   /// top-level `int` would be boxed and cost a tag check on every change).
   int _nowField = 0;
 
-  /// On dart2wasm the count lives in [_wasmClockNow], a plain global, so
-  /// the [_IntCell] fast path bumps it without the lazy-init check that
-  /// reading [_changeClock] costs there. Elsewhere `_isWasm` is a constant
+  /// On dart2wasm and dart2js the count lives in [_wasmClockNow], a plain
+  /// global (see [_tick]). On the VM `_isWasm` and `_isJs` are constant
   /// false and this compiles to the field (same AOT code).
   @pragma('vm:prefer-inline')
-  int get now => _isWasm ? _wasmClockNow : _nowField;
+  int get now => _isWasm || _isJs ? _wasmClockNow : _nowField;
 
   @pragma('vm:prefer-inline')
   set now(int value) {
-    if (_isWasm) {
+    if (_isWasm || _isJs) {
       _wasmClockNow = value;
     } else {
       _nowField = value;
@@ -28,10 +27,29 @@ final class _ChangeClock {
   }
 }
 
-/// [_ChangeClock.now] on dart2wasm (unused elsewhere).
+/// [_ChangeClock.now] on dart2wasm and dart2js (unused on the VM).
 int _wasmClockNow = 0;
 
 final _ChangeClock _changeClock = _ChangeClock();
+
+/// Counts one accepted change on the shared clock. On dart2js it bumps
+/// the plain global [_wasmClockNow] without touching [_changeClock] (whose
+/// lazy initialisation is a call per change there); elsewhere it is
+/// `_changeClock.now++`, as before (same VM and dart2wasm code).
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
+void _tick() {
+  if (_isJs) {
+    _wasmClockNow++;
+  } else {
+    _changeClock.now++;
+  }
+}
+
+/// The shared clock's count; see [_tick].
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
+int get _clockNow => _isJs ? _wasmClockNow : _changeClock.now;
 
 /// Ends the unguarded runs a throwing listener left open, back to
 /// [saved], the tracker that was current when the listener was called.
@@ -282,7 +300,9 @@ final class Tracker {
         return dep;
       }
     }
-    if (_isWasm && source._bits & _readFlag == 0) source._bits += _readFlag;
+    if (source._bits & _readFlag == 0) {
+      source._bits += _readFlag;
+    }
     final dep = _Dep(this, source, source._version);
     if (next < deps.length) {
       deps.add(deps[next]);

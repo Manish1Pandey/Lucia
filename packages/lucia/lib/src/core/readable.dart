@@ -81,11 +81,13 @@ const int _undoFlag = 4;
 /// [Derived] with custom `equals`. Clear on plain stores, so their change
 /// path never looks for hooks.
 const int _hookFlag = 8;
-/// dart2wasm only: set, once, on a source the first time a tracker reads
-/// it. There a plain cell change bumps the shared [_ChangeClock] only on
-/// such a source: a [Derived] can depend only on sources some tracker has
+
+/// Set, once, on a source the first time a tracker reads it. On dart2wasm
+/// and dart2js a plain change on a store's fast path bumps the shared
+/// [_ChangeClock] only on such a source, and so does [ListCell.add]
+/// everywhere: a [Derived] can depend only on sources some tracker has
 /// read, so a change to any other store cannot make a verified Derived
-/// stale. (Elsewhere the flag is never set and every change bumps.)
+/// stale. (Other VM fast paths still bump on every change.)
 const int _readFlag = 16;
 const int _flagBits = 5;
 const int _flagMask = (1 << _flagBits) - 1;
@@ -149,10 +151,6 @@ abstract class _Base<T> implements Readable<T> {
   int get _version => _bits - (_bits & _flagMask);
 
   bool get _disposed => _bits & _disposedFlag != 0;
-
-  /// The shared change counter.
-  @pragma('vm:prefer-inline')
-  _ChangeClock get _clock => _changeClock;
 
   /// Brings the value up to date before it is compared (no-op for stores).
   void _ensureFresh() {}
@@ -401,8 +399,12 @@ void _callObserver(_Dep dep) {
   try {
     dep._sourceChanged();
   } catch (error, stackTrace) {
-    _unwindTo(saved);
-    Zone.current.handleUncaughtError(error, stackTrace);
+    if (_isJs) {
+      _followerFailed(saved, error, stackTrace);
+    } else {
+      _unwindTo(saved);
+      Zone.current.handleUncaughtError(error, stackTrace);
+    }
   }
 }
 
@@ -412,7 +414,23 @@ void _callListener(void Function() listener) {
   try {
     listener();
   } catch (error, stackTrace) {
-    _unwindTo(saved);
-    Zone.current.handleUncaughtError(error, stackTrace);
+    if (_isJs) {
+      _followerFailed(saved, error, stackTrace);
+    } else {
+      _unwindTo(saved);
+      Zone.current.handleUncaughtError(error, stackTrace);
+    }
   }
+}
+
+/// What [_callObserver] and [_callListener] do on dart2js when the
+/// follower threw: ends the runs it left open and reports the error. Out
+/// of line there, so the inlined call stays small (V8 inlines by code
+/// size); the VM and dart2wasm keep it inline (same AOT code as before).
+@pragma('vm:never-inline')
+@pragma('dart2js:never-inline')
+@pragma('wasm:never-inline')
+void _followerFailed(Tracker? saved, Object error, StackTrace stackTrace) {
+  _unwindTo(saved);
+  Zone.current.handleUncaughtError(error, stackTrace);
 }

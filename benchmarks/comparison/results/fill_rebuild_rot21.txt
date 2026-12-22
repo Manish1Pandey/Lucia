@@ -1,0 +1,444 @@
+c86440c2a4b6
+r0 ROT counter floor setState 67.89
+r0 ROT counter lucia direct 67.50
+r0 ROT counter lucia scope 61.05
+r0 ROT counter provider watch 71.28
+r0 ROT counter provider consumer 75.08
+r0 ROT counter getx 67.16
+r0 ROT counter signals 77.16
+r0 ROT counter signals builder 69.64
+r0 ROT counter mobx 75.36
+r0 ROT counter bloc 88.16
+r0 ROT counter riverpod 92.42
+r0 ROT counter redux 76.82
+r0 ROT list lucia scope 75.72
+r0 ROT list provider 70.98
+r0 ROT list getx 82.16
+r0 ROT list signals 344.10
+r0 ROT list signals builder 347.93
+r0 ROT list mobx 73.88
+r0 ROT list bloc 105.58
+r0 ROT list riverpod 114.41
+r0 ROT list redux 124.47
+r1 ROT counter lucia direct 68.03
+r1 ROT counter lucia scope 67.50
+r1 ROT counter provider watch 71.55
+r1 ROT counter provider consumer 71.66
+r1 ROT counter getx 73.97
+r1 ROT counter signals 79.06
+r1 ROT counter signals builder 70.15
+r1 ROT counter mobx 83.63
+r1 ROT counter bloc 92.62
+r1 ROT counter riverpod 84.07
+r1 ROT counter redux 73.61
+r1 ROT list lucia scope 78.48
+r1 ROT list provider 74.23
+r1 ROT list getx 80.67
+r1 ROT list signals 344.48
+r1 ROT list signals builder 380.52
+r1 ROT list mobx 75.44
+r1 ROT list bloc 116.33
+r1 ROT list riverpod 126.83
+r1 ROT list redux 111.52
+r1 ROT counter floor setState 78.01
+r2 ROT counter lucia scope 80.55
+r2 ROT counter provider watch 67.61
+r2 ROT counter provider consumer 82.23
+r2 ROT counter getx 66.40
+r2 ROT counter signals 67.90
+r2 ROT counter signals builder 78.07
+r2 ROT counter mobx 73.06
+r2 ROT counter bloc 84.83
+r2 ROT counter riverpod 87.06
+r2 ROT counter redux 74.42
+r2 ROT list lucia scope 73.08
+r2 ROT list provider 86.67
+r2 ROT list getx 80.56
+r2 ROT list signals 316.77
+r2 ROT list signals builder 328.74
+r2 ROT list mobx 77.39
+r2 ROT list bloc 129.00
+r2 ROT list riverpod 122.39
+r2 ROT list redux 121.93
+r2 ROT counter floor setState 76.14
+r2 ROT counter lucia direct 74.44
+r3 ROT counter provider watch 80.17
+r3 ROT counter provider consumer 69.99
+r3 ROT counter getx 77.44
+r3 ROT counter signals 77.97
+r3 ROT counter signals builder 67.50
+r3 ROT counter mobx 81.78
+r3 ROT counter bloc 86.37
+r3 ROT counter riverpod 80.56
+r3 ROT counter redux 75.46
+r3 ROT list lucia scope 71.94
+r3 ROT list provider 82.59
+r3 ROT list getx 72.28
+r3 ROT list signals 309.25
+r3 ROT list signals builder 343.43
+r3 ROT list mobx 72.43
+r3 ROT list bloc 108.17
+r3 ROT list riverpod 107.92
+r3 ROT list redux 101.58
+r3 ROT counter floor setState 74.27
+r3 ROT counter lucia direct 85.08
+r3 ROT counter lucia scope 83.62
+r4 ROT counter provider consumer 75.95
+r4 ROT counter getx 63.80
+r4 ROT counter signals 69.25
+r4 ROT counter signals builder 67.05
+r4 ROT counter mobx 76.56
+r4 ROT counter bloc 80.81
+r4 ROT counter riverpod 86.44
+r4 ROT counter redux 72.29
+r4 ROT list lucia scope 80.97
+r4 ROT list provider 67.70
+r4 ROT list getx 68.06
+r4 ROT list signals 305.96
+r4 ROT list signals builder 328.54
+r4 ROT list mobx 80.44
+r4 ROT list bloc 104.29
+r4 ROT list riverpod 121.97
+r4 ROT list redux 99.97
+r4 ROT counter floor setState 67.70
+r4 ROT counter lucia direct 73.36
+r4 ROT counter lucia scope 73.44
+r4 ROT counter provider watch 79.56
+r5 ROT counter getx 68.81
+r5 ROT counter signals 74.14
+r5 ROT counter signals builder 66.50
+r5 ROT counter mobx 71.51
+r5 ROT counter bloc 80.50
+r5 ROT counter riverpod 80.25
+r5 ROT counter redux 72.87
+r5 ROT list lucia scope 69.08
+r5 ROT list provider 73.27
+r5 ROT list getx 77.82
+r5 ROT list signals 312.05
+r5 ROT list signals builder 310.86
+r5 ROT list mobx 70.14
+r5 ROT list bloc 110.14
+r5 ROT list riverpod 124.17
+r5 ROT list redux 107.05
+r5 ROT counter floor setState 80.42
+r5 ROT counter lucia direct 71.46
+r5 ROT counter lucia scope 85.00
+r5 ROT counter provider watch 76.39
+r5 ROT counter provider consumer 72.36
+r6 ROT counter signals 80.95
+r6 ROT counter signals builder 63.35
+r6 ROT counter mobx 65.59
+r6 ROT counter bloc 99.58
+r6 ROT counter riverpod 90.28
+r6 ROT counter redux 85.42
+r6 ROT list lucia scope 71.61
+r6 ROT list provider 68.17
+r6 ROT list getx 71.52
+r6 ROT list signals 314.99
+r6 ROT list signals builder 305.10
+r6 ROT list mobx 70.51
+r6 ROT list bloc 123.53
+r6 ROT list riverpod 102.47
+r6 ROT list redux 99.31
+r6 ROT counter floor setState 73.42
+r6 ROT counter lucia direct 76.37
+r6 ROT counter lucia scope 73.00
+r6 ROT counter provider watch 78.81
+r6 ROT counter provider consumer 86.26
+r6 ROT counter getx 75.31
+r7 ROT counter signals builder 76.29
+r7 ROT counter mobx 69.30
+r7 ROT counter bloc 86.94
+r7 ROT counter riverpod 87.43
+r7 ROT counter redux 72.67
+r7 ROT list lucia scope 70.61
+r7 ROT list provider 79.06
+r7 ROT list getx 67.55
+r7 ROT list signals 302.72
+r7 ROT list signals builder 312.69
+r7 ROT list mobx 72.83
+r7 ROT list bloc 99.05
+r7 ROT list riverpod 104.53
+r7 ROT list redux 109.98
+r7 ROT counter floor setState 78.44
+r7 ROT counter lucia direct 86.30
+r7 ROT counter lucia scope 72.71
+r7 ROT counter provider watch 74.56
+r7 ROT counter provider consumer 81.59
+r7 ROT counter getx 78.55
+r7 ROT counter signals 75.30
+r8 ROT counter mobx 84.02
+r8 ROT counter bloc 108.08
+r8 ROT counter riverpod 77.94
+r8 ROT counter redux 73.14
+r8 ROT list lucia scope 72.81
+r8 ROT list provider 73.48
+r8 ROT list getx 79.20
+r8 ROT list signals 318.54
+r8 ROT list signals builder 361.83
+r8 ROT list mobx 71.59
+r8 ROT list bloc 107.19
+r8 ROT list riverpod 111.58
+r8 ROT list redux 119.71
+r8 ROT counter floor setState 74.50
+r8 ROT counter lucia direct 84.07
+r8 ROT counter lucia scope 82.72
+r8 ROT counter provider watch 88.17
+r8 ROT counter provider consumer 76.26
+r8 ROT counter getx 72.16
+r8 ROT counter signals 85.83
+r8 ROT counter signals builder 78.46
+r9 ROT counter bloc 105.91
+r9 ROT counter riverpod 91.45
+r9 ROT counter redux 69.32
+r9 ROT list lucia scope 68.63
+r9 ROT list provider 84.19
+r9 ROT list getx 67.44
+r9 ROT list signals 308.37
+r9 ROT list signals builder 334.42
+r9 ROT list mobx 73.61
+r9 ROT list bloc 118.11
+r9 ROT list riverpod 118.94
+r9 ROT list redux 112.44
+r9 ROT counter floor setState 70.34
+r9 ROT counter lucia direct 68.60
+r9 ROT counter lucia scope 74.11
+r9 ROT counter provider watch 76.06
+r9 ROT counter provider consumer 74.32
+r9 ROT counter getx 81.98
+r9 ROT counter signals 78.72
+r9 ROT counter signals builder 75.27
+r9 ROT counter mobx 90.13
+r10 ROT counter riverpod 99.19
+r10 ROT counter redux 73.72
+r10 ROT list lucia scope 70.11
+r10 ROT list provider 68.25
+r10 ROT list getx 65.41
+r10 ROT list signals 338.95
+r10 ROT list signals builder 279.18
+r10 ROT list mobx 76.27
+r10 ROT list bloc 107.92
+r10 ROT list riverpod 104.47
+r10 ROT list redux 101.28
+r10 ROT counter floor setState 73.67
+r10 ROT counter lucia direct 73.07
+r10 ROT counter lucia scope 84.14
+r10 ROT counter provider watch 76.67
+r10 ROT counter provider consumer 73.66
+r10 ROT counter getx 77.22
+r10 ROT counter signals 77.93
+r10 ROT counter signals builder 83.34
+r10 ROT counter mobx 77.03
+r10 ROT counter bloc 92.34
+r11 ROT counter redux 80.92
+r11 ROT list lucia scope 66.19
+r11 ROT list provider 71.31
+r11 ROT list getx 68.22
+r11 ROT list signals 333.69
+r11 ROT list signals builder 308.27
+r11 ROT list mobx 85.66
+r11 ROT list bloc 104.85
+r11 ROT list riverpod 102.14
+r11 ROT list redux 101.74
+r11 ROT counter floor setState 73.38
+r11 ROT counter lucia direct 77.82
+r11 ROT counter lucia scope 76.03
+r11 ROT counter provider watch 86.38
+r11 ROT counter provider consumer 85.04
+r11 ROT counter getx 72.27
+r11 ROT counter signals 71.31
+r11 ROT counter signals builder 75.66
+r11 ROT counter mobx 78.50
+r11 ROT counter bloc 86.13
+r11 ROT counter riverpod 93.23
+r12 ROT list lucia scope 75.49
+r12 ROT list provider 78.45
+r12 ROT list getx 68.39
+r12 ROT list signals 273.50
+r12 ROT list signals builder 294.12
+r12 ROT list mobx 71.69
+r12 ROT list bloc 101.25
+r12 ROT list riverpod 110.55
+r12 ROT list redux 98.60
+r12 ROT counter floor setState 71.07
+r12 ROT counter lucia direct 69.80
+r12 ROT counter lucia scope 70.67
+r12 ROT counter provider watch 75.73
+r12 ROT counter provider consumer 74.09
+r12 ROT counter getx 80.25
+r12 ROT counter signals 83.94
+r12 ROT counter signals builder 71.41
+r12 ROT counter mobx 89.40
+r12 ROT counter bloc 89.80
+r12 ROT counter riverpod 80.97
+r12 ROT counter redux 79.11
+r13 ROT list provider 81.47
+r13 ROT list getx 68.00
+r13 ROT list signals 281.20
+r13 ROT list signals builder 273.60
+r13 ROT list mobx 81.97
+r13 ROT list bloc 102.69
+r13 ROT list riverpod 92.55
+r13 ROT list redux 96.20
+r13 ROT counter floor setState 69.68
+r13 ROT counter lucia direct 69.38
+r13 ROT counter lucia scope 71.91
+r13 ROT counter provider watch 78.63
+r13 ROT counter provider consumer 70.30
+r13 ROT counter getx 82.84
+r13 ROT counter signals 72.86
+r13 ROT counter signals builder 71.69
+r13 ROT counter mobx 77.90
+r13 ROT counter bloc 87.89
+r13 ROT counter riverpod 86.30
+r13 ROT counter redux 83.75
+r13 ROT list lucia scope 78.05
+r14 ROT list getx 73.94
+r14 ROT list signals 299.14
+r14 ROT list signals builder 266.12
+r14 ROT list mobx 76.75
+r14 ROT list bloc 106.93
+r14 ROT list riverpod 111.08
+r14 ROT list redux 90.03
+r14 ROT counter floor setState 64.86
+r14 ROT counter lucia direct 75.89
+r14 ROT counter lucia scope 73.00
+r14 ROT counter provider watch 70.14
+r14 ROT counter provider consumer 72.56
+r14 ROT counter getx 73.84
+r14 ROT counter signals 72.87
+r14 ROT counter signals builder 70.67
+r14 ROT counter mobx 82.19
+r14 ROT counter bloc 86.02
+r14 ROT counter riverpod 82.97
+r14 ROT counter redux 92.67
+r14 ROT list lucia scope 74.30
+r14 ROT list provider 80.90
+r15 ROT list signals 286.49
+r15 ROT list signals builder 273.70
+r15 ROT list mobx 68.73
+r15 ROT list bloc 107.64
+r15 ROT list riverpod 100.40
+r15 ROT list redux 103.89
+r15 ROT counter floor setState 69.87
+r15 ROT counter lucia direct 65.01
+r15 ROT counter lucia scope 68.36
+r15 ROT counter provider watch 69.67
+r15 ROT counter provider consumer 71.31
+r15 ROT counter getx 73.56
+r15 ROT counter signals 80.02
+r15 ROT counter signals builder 82.41
+r15 ROT counter mobx 83.37
+r15 ROT counter bloc 82.46
+r15 ROT counter riverpod 77.31
+r15 ROT counter redux 75.90
+r15 ROT list lucia scope 72.79
+r15 ROT list provider 70.22
+r15 ROT list getx 75.34
+r16 ROT list signals builder 284.95
+r16 ROT list mobx 70.60
+r16 ROT list bloc 99.08
+r16 ROT list riverpod 102.73
+r16 ROT list redux 91.97
+r16 ROT counter floor setState 66.99
+r16 ROT counter lucia direct 72.14
+r16 ROT counter lucia scope 72.96
+r16 ROT counter provider watch 67.13
+r16 ROT counter provider consumer 85.08
+r16 ROT counter getx 72.75
+r16 ROT counter signals 85.87
+r16 ROT counter signals builder 74.44
+r16 ROT counter mobx 71.72
+r16 ROT counter bloc 83.58
+r16 ROT counter riverpod 87.50
+r16 ROT counter redux 79.91
+r16 ROT list lucia scope 85.75
+r16 ROT list provider 85.04
+r16 ROT list getx 72.50
+r16 ROT list signals 373.67
+r17 ROT list mobx 74.17
+r17 ROT list bloc 106.89
+r17 ROT list riverpod 101.94
+r17 ROT list redux 91.42
+r17 ROT counter floor setState 67.51
+r17 ROT counter lucia direct 70.52
+r17 ROT counter lucia scope 73.17
+r17 ROT counter provider watch 69.22
+r17 ROT counter provider consumer 82.94
+r17 ROT counter getx 69.04
+r17 ROT counter signals 69.50
+r17 ROT counter signals builder 76.92
+r17 ROT counter mobx 72.64
+r17 ROT counter bloc 80.82
+r17 ROT counter riverpod 80.73
+r17 ROT counter redux 83.35
+r17 ROT list lucia scope 82.76
+r17 ROT list provider 86.34
+r17 ROT list getx 79.80
+r17 ROT list signals 399.95
+r17 ROT list signals builder 358.03
+r18 ROT list bloc 93.50
+r18 ROT list riverpod 83.72
+r18 ROT list redux 80.36
+r18 ROT counter floor setState 59.29
+r18 ROT counter lucia direct 61.31
+r18 ROT counter lucia scope 62.06
+r18 ROT counter provider watch 63.02
+r18 ROT counter provider consumer 63.09
+r18 ROT counter getx 62.89
+r18 ROT counter signals 65.72
+r18 ROT counter signals builder 63.53
+r18 ROT counter mobx 70.11
+r18 ROT counter bloc 75.26
+r18 ROT counter riverpod 72.39
+r18 ROT counter redux 72.00
+r18 ROT list lucia scope 65.92
+r18 ROT list provider 67.23
+r18 ROT list getx 67.53
+r18 ROT list signals 312.09
+r18 ROT list signals builder 304.50
+r18 ROT list mobx 79.93
+r19 ROT list riverpod 91.31
+r19 ROT list redux 78.66
+r19 ROT counter floor setState 60.10
+r19 ROT counter lucia direct 63.43
+r19 ROT counter lucia scope 61.61
+r19 ROT counter provider watch 75.64
+r19 ROT counter provider consumer 65.06
+r19 ROT counter getx 63.49
+r19 ROT counter signals 66.13
+r19 ROT counter signals builder 65.94
+r19 ROT counter mobx 69.54
+r19 ROT counter bloc 79.49
+r19 ROT counter riverpod 78.69
+r19 ROT counter redux 70.23
+r19 ROT list lucia scope 67.58
+r19 ROT list provider 69.04
+r19 ROT list getx 66.72
+r19 ROT list signals 305.75
+r19 ROT list signals builder 332.27
+r19 ROT list mobx 71.39
+r19 ROT list bloc 112.59
+r20 ROT list redux 87.56
+r20 ROT counter floor setState 72.29
+r20 ROT counter lucia direct 69.28
+r20 ROT counter lucia scope 65.73
+r20 ROT counter provider watch 69.95
+r20 ROT counter provider consumer 71.57
+r20 ROT counter getx 66.71
+r20 ROT counter signals 69.19
+r20 ROT counter signals builder 74.47
+r20 ROT counter mobx 72.91
+r20 ROT counter bloc 82.75
+r20 ROT counter riverpod 96.78
+r20 ROT counter redux 71.69
+r20 ROT list lucia scope 67.96
+r20 ROT list provider 70.48
+r20 ROT list getx 74.42
+r20 ROT list signals 337.63
+r20 ROT list signals builder 341.66
+r20 ROT list mobx 71.73
+r20 ROT list bloc 115.99
+r20 ROT list riverpod 142.56
+FIN
+c86440c2a4b6

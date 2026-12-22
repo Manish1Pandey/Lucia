@@ -36,7 +36,8 @@ Stores and cells, `AsyncStore` and `Mutation`, task helpers (restartable,
 droppable, sequential, debounced, throttled), `Derived`, `Effect`, `batch`,
 `Family`, `Persist` and `PersistedCell` (one saved value inside a store;
 with `FileStorage` from `package:lucia/file_storage.dart`), `Store.own`
-(fields disposed with their store), `Undo`, `LuciaObserver`,
+(fields disposed with their store; `cell(...)`, `mutation()` and
+`persistedCell(...)` make and own a field in one step), `Undo`, `LuciaObserver`,
 `TransitionLog` (export and time travel) and the DevTools panel.
 
 ## Timing control

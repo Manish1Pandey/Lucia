@@ -6,8 +6,12 @@ import 'bloc_sentry_stack.dart';
 import 'bloc_talker_stack.dart';
 import 'getx_stack.dart';
 import 'lucia_stack.dart';
+import 'mobx_stack.dart';
+import 'provider_stack.dart';
+import 'redux_stack.dart';
 import 'riverpod_logging_stack.dart';
 import 'riverpod_talker_stack.dart';
+import 'signals_stack.dart';
 
 final List<Stack Function()> stacks = [
   LuciaStack.new,
@@ -18,6 +22,10 @@ final List<Stack Function()> stacks = [
   GetxStack.new,
   BlocSentryStack.new,
   BlocCrashlyticsStack.new,
+  ProviderStack.new,
+  MobxStack.new,
+  SignalsStack.new,
+  ReduxStack.new,
 ];
 
 /// One-time setup some stacks need (Firebase test host).

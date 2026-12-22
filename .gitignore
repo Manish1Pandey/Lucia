@@ -68,3 +68,10 @@ tools/remote/READY
 # The prebuilt DevTools panel ships inside the lucia package: keep it.
 !packages/lucia/extension/devtools/build/
 !packages/lucia/extension/devtools/build/**
+
+# fr31 test sample folder, kept between runs for the analyzer plugin cache
+packages/lucia/test/_fr31_sample/
+# size before/after scratch apps (rebuildable from tools/work_size.sh)
+benchmarks/size/lucia_wszpre/
+benchmarks/size/lucia_wtpre/
+benchmarks/size/lucia_wtnow/

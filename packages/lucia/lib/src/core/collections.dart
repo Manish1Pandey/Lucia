@@ -81,7 +81,7 @@ mixin _InPlace<T extends Object> on _StoreCore<T> {
   @pragma('dart2js:never-inline')
   void _changed(T? before) {
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     // `_reportable` first, as in `_setSlow`: in an app that sets no
     // observer, log, logger or crash reporter, both compilers drop the
     // reporting code.
@@ -166,7 +166,7 @@ mixin _InPlace<T extends Object> on _StoreCore<T> {
     final before = _bits & _hookFlag != 0 ? _snapshot() : null;
     _assign(value as T);
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     if (before != null) _emitCollectionChange(this, before);
     _notify();
   }
@@ -177,7 +177,7 @@ mixin _InPlace<T extends Object> on _StoreCore<T> {
     final before = _bits & _hookFlag != 0 ? _snapshot() : null;
     _assign(value);
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     if (before != null) _emitCollectionChange(this, before);
     _notify();
   }
@@ -411,6 +411,61 @@ final class ListCell<E> extends Store<List<E>>
     _value.forEach(action);
   }
 
+  // The walks below subscribe once, then run on the list itself. The
+  // inherited `List` versions read `length` and `[i]` through this cell,
+  // which subscribes again for every element (about 4x the cost of the
+  // walk inside a `Watch`). Same results and errors: the list is the
+  // cell's own for life, so a change made during the walk is still seen
+  // (`ConcurrentModificationError`, of the list).
+
+  @override
+  T fold<T>(T initialValue, T Function(T previousValue, E element) combine) {
+    _track();
+    return _value.fold(initialValue, combine);
+  }
+
+  @override
+  E reduce(E Function(E value, E element) combine) {
+    _track();
+    return _value.reduce(combine);
+  }
+
+  @override
+  bool every(bool Function(E element) test) {
+    _track();
+    return _value.every(test);
+  }
+
+  @override
+  bool any(bool Function(E element) test) {
+    _track();
+    return _value.any(test);
+  }
+
+  @override
+  E firstWhere(bool Function(E element) test, {E Function()? orElse}) {
+    _track();
+    return _value.firstWhere(test, orElse: orElse);
+  }
+
+  @override
+  E lastWhere(bool Function(E element) test, {E Function()? orElse}) {
+    _track();
+    return _value.lastWhere(test, orElse: orElse);
+  }
+
+  @override
+  E singleWhere(bool Function(E element) test, {E Function()? orElse}) {
+    _track();
+    return _value.singleWhere(test, orElse: orElse);
+  }
+
+  @override
+  int indexWhere(bool Function(E element) test, [int start = 0]) {
+    _track();
+    return _value.indexWhere(test, start);
+  }
+
   // ---- changes ----
 
   @override
@@ -423,7 +478,7 @@ final class ListCell<E> extends Store<List<E>>
     }
     _value[index] = value;
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     _notifyUnbatched();
   }
 
@@ -452,7 +507,9 @@ final class ListCell<E> extends Store<List<E>>
     }
     _value.add(element);
     _bits += _versionStep;
-    _clock.now++;
+    // Only a list some tracker has read moves the shared clock (see
+    // [_readFlag]): a Derived can depend only on such a list.
+    if (_bits & _readFlag != 0) _tick();
     _notifyUnbatched();
   }
 
@@ -596,7 +653,7 @@ final class ListCell<E> extends Store<List<E>>
     if (!_slowSet && _bits & (_disposedFlag | _hookFlag) == 0) {
       _value.removeLast();
       _bits += _versionStep;
-      _clock.now++;
+      _tick();
       _notifyUnbatched();
       return removed;
     }
@@ -737,7 +794,7 @@ final class IntListCell extends ListCell<int> {
     }
     _ints[index] = value;
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     _notifyUnbatched();
   }
 
@@ -932,7 +989,7 @@ final class ItemsCell<E> extends Store<List<E>>
     }
     _list[index] = value;
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     _notifyUnbatched();
   }
 
@@ -953,7 +1010,7 @@ final class ItemsCell<E> extends Store<List<E>>
     }
     _list.add(element);
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     _notifyUnbatched();
   }
 

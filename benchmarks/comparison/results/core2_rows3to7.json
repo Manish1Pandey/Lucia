@@ -1,0 +1,136 @@
+{
+ "meta": {
+  "started": "2026-12-22T00:07:19+05:30",
+  "finished": "2026-12-22T00:08:30+05:30",
+  "lucia_src_sha1_start": "27cd9c870326",
+  "lucia_src_sha1_end": "27cd9c870326",
+  "lucia_changed_during_run": false,
+  "rounds": 3,
+  "order": "rotated by one library per round",
+  "load_avg_1min_min_max": [
+   1.60302734375,
+   2.87353515625
+  ],
+  "units": "ns; [min, median, max] over rounds; each round is one fresh process per measurement, itself the median of 5 runs"
+ },
+ "summary": {
+  "Lucia": {
+   "change_one": [
+    9.8,
+    10.0,
+    10.4
+   ],
+   "change_all": [
+    11.4,
+    11.9,
+    12.4
+   ],
+   "dispose": [
+    8.7,
+    10.0,
+    10.7
+   ],
+   "plain": [
+    6,
+    6,
+    6
+   ],
+   "derived": [
+    17,
+    17,
+    19
+   ],
+   "plain_listener_calls": 200000,
+   "derived_listener_calls": 200000
+  },
+  "Provider": {
+   "change_one": [
+    14.7,
+    15.0,
+    15.0
+   ],
+   "change_all": [
+    15.0,
+    15.1,
+    16.2
+   ],
+   "dispose": [
+    14.2,
+    14.5,
+    14.6
+   ],
+   "plain": [
+    11,
+    11,
+    11
+   ],
+   "derived": [
+    23,
+    25,
+    26
+   ],
+   "plain_listener_calls": 200000,
+   "derived_listener_calls": 200000
+  }
+ },
+ "runs": {
+  "Lucia": [
+   {
+    "change_one": 10.4,
+    "change_all": 12.4,
+    "dispose": 10.7,
+    "plain": 6,
+    "plain_listener_calls": 200000,
+    "derived": 17,
+    "derived_listener_calls": 200000
+   },
+   {
+    "change_one": 9.8,
+    "change_all": 11.9,
+    "dispose": 10.0,
+    "plain": 6,
+    "plain_listener_calls": 200000,
+    "derived": 19,
+    "derived_listener_calls": 200000
+   },
+   {
+    "change_one": 10.0,
+    "change_all": 11.4,
+    "dispose": 8.7,
+    "plain": 6,
+    "plain_listener_calls": 200000,
+    "derived": 17,
+    "derived_listener_calls": 200000
+   }
+  ],
+  "Provider": [
+   {
+    "change_one": 14.7,
+    "change_all": 15.0,
+    "dispose": 14.2,
+    "plain": 11,
+    "plain_listener_calls": 200000,
+    "derived": 25,
+    "derived_listener_calls": 200000
+   },
+   {
+    "change_one": 15.0,
+    "change_all": 15.1,
+    "dispose": 14.6,
+    "plain": 11,
+    "plain_listener_calls": 200000,
+    "derived": 23,
+    "derived_listener_calls": 200000
+   },
+   {
+    "change_one": 15.0,
+    "change_all": 16.2,
+    "dispose": 14.5,
+    "plain": 11,
+    "plain_listener_calls": 200000,
+    "derived": 26,
+    "derived_listener_calls": 200000
+   }
+  ]
+ }
+}

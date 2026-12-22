@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter_lucia/flutter_lucia.dart';
-import 'package:lucia/file_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 

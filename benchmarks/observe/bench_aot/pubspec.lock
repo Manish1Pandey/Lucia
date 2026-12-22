@@ -80,6 +80,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.0"
+  mobx:
+    dependency: "direct main"
+    description:
+      name: mobx
+      sha256: "0164e362757a84e0fc60637a615fba6b9fadb0510fa643c95cc73f1d8cd67309"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.8.1"
   path:
     dependency: transitive
     description:
@@ -88,6 +96,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.9.1"
+  preact_signals:
+    dependency: transitive
+    description:
+      name: preact_signals
+      sha256: "18f45e7f91a4dfad8bd0138efa6b85770bb25e13278b863fdaafd28a56579b16"
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.0.0"
+  redux:
+    dependency: "direct main"
+    description:
+      name: redux
+      sha256: "1e86ed5b1a9a717922d0a0ca41f9bf49c1a587d50050e9426fc65b14e85ec4d7"
+      url: "https://pub.dev"
+    source: hosted
+    version: "5.0.0"
   riverpod:
     dependency: "direct main"
     description:
@@ -96,6 +120,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.5.0"
+  signals_core:
+    dependency: "direct main"
+    description:
+      name: signals_core
+      sha256: "04d7ccb0265264191a4e2666050031129f47c2bbf4ac3f31f6586889a9903b62"
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.0.0"
   source_span:
     dependency: transitive
     description:

@@ -17,6 +17,10 @@ const options = {
   'getx': ['getx_stack.dart'],
   'bloc+sentry': ['bloc_sentry_stack.dart'],
   'bloc+crashlytics': ['bloc_crashlytics_stack.dart'],
+  'provider+logging': ['provider_stack.dart', 'logging_common.dart'],
+  'mobx+logging': ['mobx_stack.dart', 'logging_common.dart'],
+  'signals+logging': ['signals_stack.dart', 'logging_common.dart'],
+  'redux+logging': ['redux_stack.dart', 'logging_common.dart'],
 };
 
 final _decl = RegExp(r'^\s*(abstract |final |base |sealed |interface )*(class|mixin) ');

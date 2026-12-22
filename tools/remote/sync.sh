@@ -15,13 +15,13 @@ set -e
 HERE=${0:A:h}
 REMOTE=$LUCIA_BENCH_SSH
 SSHOPTS=(-o BatchMode=yes -o HostKeyAlias=$LUCIA_BENCH_ALIAS -o ControlMaster=auto -o ControlPath=/tmp/lb-cm-%C -o ControlPersist=15m)
-RB=~/lucia-bench
-FOLDERS=(lucia lucia-comparison lucia-comparison-stacked lucia-observe-comparison lucia-scale lucia-size lucia-router-comparison lucia-net-comparison lucia-grpc-comparison lucia-learnability flowboard lucia-e2e)
+RB=/Users/${LUCIA_BENCH_SSH%@*}/lucia-bench   # the bench Mac home, not this one
+FOLDERS=(Lucia)   # the whole repo; pubspec path deps are relative, so they resolve on the remote
 # net_bench depends on a scratch copy of lucia; mirror it too if it still exists.
 NETWS=/private/tmp/claude-502/s/987936340861/scratchpad/netws/lucia
 REWRITE=(-e "s#/private/tmp/claude-502/s/987936340861/scratchpad/netws/lucia#$RB/extra/netws/lucia#g"
          -e "s#$HOME/Desktop/#$RB/Desktop/#g")
-EXCL=(--exclude build/ --exclude .dart_tool/ --exclude 'test/_*/' --exclude 'tool/_*/' --exclude results/ --exclude '*.pre_*'
+EXCL=(--exclude .git/ --filter=':- .gitignore' --exclude build/ --exclude .dart_tool/ --exclude 'test/_*/' --exclude 'tool/_*/' --exclude results/ --exclude '*.pre_*'
       --exclude .gradle/ --exclude .kotlin/ --exclude local.properties --exclude Generated.xcconfig
       --exclude flutter_export_environment.sh --exclude .flutter-plugins-dependencies --exclude .flutter-plugins
       --exclude Pods/ --exclude 'Flutter/ephemeral/' --exclude 'flutter/ephemeral/' --exclude 'GeneratedPluginRegistrant.*'

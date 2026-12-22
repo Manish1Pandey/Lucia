@@ -35,11 +35,15 @@ void main() {
   test(
     'FR-31 set/update/tasks/load outside the store are reported; Cell is not',
     () async {
-      // One folder per test process: two suite runs at once must not
-      // share (and delete) each other's sample.
-      final dir = Directory('test/_fr31_sample_$pid')..createSync();
-      addTearDown(() => dir.deleteSync(recursive: true));
-      File('${dir.path}/sample.dart').writeAsStringSync(_sample);
+      // One fixed folder, kept between runs: the analyzer caches the
+      // lucia_lint plugin per folder, and a fresh folder rebuilds it (minutes).
+      // The folder stays (plugin cache); only the sample file is removed
+      // afterwards, so `flutter analyze` of the package stays clean.
+      final dir = Directory('test/_fr31_sample')..createSync();
+      final sample = File('${dir.path}/sample.dart')..writeAsStringSync(_sample);
+      addTearDown(() {
+        if (sample.existsSync()) sample.deleteSync();
+      });
       final lint = Directory('../lucia_lint').absolute.path;
       File('${dir.path}/analysis_options.yaml').writeAsStringSync(
         'include: ../../analysis_options.yaml\n'
@@ -63,6 +67,6 @@ void main() {
             ..sort();
       expect(lines, [10, 11, 12, 13]);
     },
-    timeout: const Timeout(Duration(minutes: 5)),
+    timeout: const Timeout(Duration(minutes: 15)),
   );
 }

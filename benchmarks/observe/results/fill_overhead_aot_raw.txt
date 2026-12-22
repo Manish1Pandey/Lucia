@@ -1,0 +1,30 @@
+lucia base 15.1 prod 14.9 dev 307.3 dprod -0.0 [-0.5..0.1] ddev 291.9 [290.6..294.9] count 929200
+riverpod base 307.1 prod 385.1 dev 2016.1 dprod 55.0 [37.6..136.2] ddev 1690.6 [1655.7..1753.1] count 929200
+mobx base 127.3 prod 126.7 dev 1796.5 dprod -0.0 [-1.2..1.9] ddev 1670.9 [1664.5..1710.5] count 929200
+signals base 42.4 prod 42.0 dev 42.0 dprod -0.0 [-0.6..0.7] ddev -0.4 [-0.6..0.1] count 0
+signals default observer: null
+redux base 24.0 prod 23.5 dev 1503.9 dprod -0.1 [-0.5..0.1] ddev 1480.5 [1476.0..1486.8] count 929200
+lucia base 15.7 prod 15.6 dev 318.5 dprod 0.1 [-0.5..0.5] ddev 302.6 [299.3..307.8] count 929200
+riverpod base 299.1 prod 358.2 dev 1970.7 dprod 51.7 [34.8..147.2] ddev 1665.4 [1647.8..1708.9] count 929200
+mobx base 123.2 prod 123.9 dev 1799.5 dprod -0.1 [-2.6..1.6] ddev 1674.1 [1669.5..1683.8] count 929200
+signals base 41.5 prod 41.8 dev 41.8 dprod -0.1 [-0.4..0.2] ddev -0.1 [-0.7..0.4] count 0
+signals default observer: null
+redux base 23.9 prod 23.9 dev 1511.3 dprod -0.1 [-0.5..0.3] ddev 1486.8 [1470.9..1496.4] count 929200
+lucia base 15.4 prod 15.5 dev 322.4 dprod 0.2 [-0.4..0.8] ddev 307.3 [299.6..311.9] count 929200
+riverpod base 327.4 prod 405.6 dev 2060.0 dprod 47.1 [5.9..114.4] ddev 1694.2 [1653.2..1739.0] count 929200
+mobx base 125.1 prod 125.1 dev 1789.2 dprod 0.0 [-1.2..2.0] ddev 1663.4 [1660.2..1672.5] count 929200
+signals base 41.7 prod 42.0 dev 42.1 dprod -0.1 [-0.6..0.3] ddev 0.1 [-0.4..0.8] count 0
+signals default observer: null
+redux base 23.4 prod 23.3 dev 1461.3 dprod -0.2 [-0.6..0.1] ddev 1437.7 [1435.1..1441.5] count 929200
+lucia base 15.0 prod 14.8 dev 316.8 dprod -0.3 [-0.7..0.1] ddev 302.0 [296.0..311.5] count 929200
+riverpod base 321.5 prod 426.4 dev 2056.7 dprod 71.3 [30.7..149.1] ddev 1725.5 [1699.6..1765.7] count 929200
+mobx base 131.0 prod 130.8 dev 1878.3 dprod -0.3 [-3.1..2.3] ddev 1746.9 [1721.8..1801.0] count 929200
+signals base 41.8 prod 42.1 dev 41.8 dprod 0.3 [-0.4..0.8] ddev 0.0 [-0.4..0.2] count 0
+signals default observer: null
+redux base 23.4 prod 23.6 dev 1466.2 dprod 0.1 [-0.1..0.3] ddev 1443.3 [1436.7..1483.4] count 929200
+lucia base 14.9 prod 14.8 dev 304.2 dprod -0.1 [-0.3..0.2] ddev 289.3 [287.2..291.1] count 929200
+riverpod base 297.0 prod 353.4 dev 1970.2 dprod 58.6 [19.3..108.4] ddev 1653.8 [1630.7..1695.4] count 929200
+mobx base 127.0 prod 127.3 dev 1835.4 dprod 0.4 [-0.9..5.0] ddev 1709.4 [1674.1..1713.3] count 929200
+signals base 42.1 prod 41.6 dev 41.5 dprod -0.3 [-0.6..0.3] ddev 0.0 [-0.9..1.0] count 0
+signals default observer: null
+redux base 24.9 prod 24.1 dev 1530.5 dprod -0.1 [-1.3..0.6] ddev 1506.6 [1491.8..1574.8] count 929200

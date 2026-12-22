@@ -13,7 +13,7 @@ import 'package:mobx/mobx.dart' as mobx show Action, ObservableList, reaction;
 import 'package:redux/redux.dart' as redux;
 import 'package:signals_flutter/signals_flutter.dart'
     as sig
-    show effect, listSignal;
+    show SignalsObserver, effect, listSignal;
 
 const start = 10000;
 const n = 10000;
@@ -169,7 +169,22 @@ final collectionRow = <String, Future<int> Function()>{
   'MobX': mobxRun,
   'signals': signals,
   'Redux': reduxRun,
+  'signals-noobs': () => withoutSignalsObserver(signals),
 };
 
 /// The listener-call check: sum of lengths start+1 .. start+n.
 const collectionLengths = n * start + n * (n + 1) ~/ 2;
+
+/// signals with its default debug observer off (fill 2026-12-21): in debug
+/// builds (flutter test) signals 7 sets `SignalsObserver.instance` to a
+/// DevTools observer that logs every update with the value's toString;
+/// release builds have none. Measured both ways.
+Future<int> withoutSignalsObserver(Future<int> Function() run) async {
+  final saved = sig.SignalsObserver.instance;
+  sig.SignalsObserver.instance = null;
+  try {
+    return await run();
+  } finally {
+    sig.SignalsObserver.instance = saved;
+  }
+}

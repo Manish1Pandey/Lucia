@@ -1,16 +1,13 @@
-import 'package:flutter_lucia/testing.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:lucia_todo_rerun/todo.dart';
 
 void main() {
-  storeTest<TodoStore>('add then toggle marks the item done',
-      build: () => TodoStore(() async {}),
-      act: (s) => s
-        ..add('milk')
-        ..toggle(0),
-      expect: [
-        [(id: 0, title: 'milk', done: false)],
-        [(id: 0, title: 'milk', done: true)],
-      ]);
+  test('add then toggle marks the item done', () {
+    final store = TodoStore(() async {})..add('milk');
+    expect(store.state, [(id: 0, title: 'milk', done: false)]);
+    store.toggle(0);
+    expect(store.state, [(id: 0, title: 'milk', done: true)]);
+  });
 
   test('filter, counter and delete', () {
     final store = TodoStore(() async {})

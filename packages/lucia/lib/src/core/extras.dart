@@ -28,8 +28,12 @@ final class Cell<T> extends Store<T> {
     // A conditional expression, not `if`: the whole-program analysis then
     // sees only one of the two classes made, so `cell.set(v)` has one
     // target on dart2wasm (a direct, inlined call).
+    // `identical(T, int)`: a reference compare; a `T` that is `int` but
+    // not that object only falls back to [_IntCell] (same behaviour).
     return _isWasm
-        ? _IntCell<T>(initial, label: label, equals: equals)
+        ? (identical(T, int)
+              ? _IntCellInt._make(initial as int, label, equals) as Cell<T>
+              : _IntCell<T>(initial, label: label, equals: equals))
         : Cell<T>._(initial, label: label, equals: equals);
   }
 
@@ -83,6 +87,10 @@ final class Cell<T> extends Store<T> {
 /// [_IntCell] is tree-shaken from those builds).
 const bool _isWasm = bool.fromEnvironment('dart.tool.dart2wasm');
 
+/// True when compiled by dart2js (on JS an int and a double are the same
+/// number, so `identical(0, 0.0)` holds; false on the VM and dart2wasm).
+const bool _isJs = identical(0, 0.0);
+
 /// The type Lucia shows in names, logs and messages: `Cell<T>` for the
 /// dart2wasm cell ([_IntCell], as the user wrote it), else
 /// [Object.runtimeType]. On the VM and dart2js it is `o.runtimeType`.
@@ -128,7 +136,12 @@ final class _IntCell<T> extends Cell<T> {
   @pragma('wasm:prefer-inline')
   void _sync() {
     if (_dirty) {
-      _value = _iv as T;
+      final Object self = this;
+      if (self is _IntCellInt) {
+        self._syncInt();
+      } else {
+        _value = _iv as T;
+      }
       _dirty = false;
     }
   }
@@ -170,27 +183,45 @@ final class _IntCell<T> extends Cell<T> {
 
   @pragma('wasm:prefer-inline')
   void _setInt(int value) {
-    if (_slowSet || _bits & _slowMask != 0) {
+    final bits = _bits;
+    if (_slowSet || bits & _slowMask != 0) {
       _setIntSlow(value);
       return;
     }
     if (_dirty) {
       if (_iv == value) return;
     } else {
-      final previous = _value;
-      if (previous is int) {
-        if (previous == value) return;
-      } else if (previous == value) {
-        return;
+      // A [_IntCellInt] is clean only just after a generic path: compared
+      // out of line, so the inlined fast path never loads the boxed
+      // `_value` (dart2wasm otherwise computes both arms as a `select`,
+      // two dependent loads per change).
+      if (this is _IntCellInt) {
+        if (_sameAsValue(value)) return;
+      } else {
+        final previous = _value;
+        if (previous is int) {
+          if (previous == value) return;
+        } else if (previous == value) {
+          return;
+        }
       }
+      _dirty = true;
     }
     _iv = value;
-    _dirty = true;
-    _bits += _versionStep;
-    // `_clock.now++` without reading `_changeClock`, and only for a cell a
-    // tracker has read (see [_readFlag]).
-    if (_bits & _readFlag != 0) _wasmClockNow++;
+    // Only trackers compare versions, and a tracker flags a source
+    // ([_readFlag]) before it first records its version: a cell no
+    // tracker has read needs no version bump and no [_tick].
+    if (bits & _readFlag != 0) {
+      _bits = bits + _versionStep;
+      _wasmClockNow++;
+    }
     _notifyUnbatched();
+  }
+
+  @pragma('wasm:never-inline')
+  bool _sameAsValue(int value) {
+    final previous = _value;
+    return previous is int ? previous == value : previous == value;
   }
 
   @pragma('wasm:never-inline')
@@ -224,6 +255,48 @@ final class _IntCell<T> extends Cell<T> {
   void _travelTo(Object? value) {
     _sync();
     super._travelTo(value);
+  }
+}
+
+/// The dart2wasm cell for `Cell<int>` (made when `T` is exactly `int`).
+///
+/// [_IntCell] reads a set int back as a `T`: `_iv as T` is a full type
+/// check plus a box stored into the old cell (write barrier), about 5 ns
+/// per change that a listener reads. Here `T` is `int`, so [state] and
+/// [peek] return [_iv] with no check and nothing stored; where the call
+/// has one target (an app whose cells are all `Cell<int>`) the read is
+/// inlined and the box folds away. Same behaviour as [_IntCell]: only
+/// the class differs ([luciaShownType] still shows `Cell<int>`).
+final class _IntCellInt extends _IntCell<int> {
+  _IntCellInt(super.initial, {super.label});
+
+  // `equals` is given after construction: the factory's
+  // `bool Function(T, T)` is then not cast to `bool Function(int, int)`.
+  static _IntCellInt _make(int initial, String? label, Function? equals) {
+    final cell = _IntCellInt(initial, label: label);
+    if (equals != null) _useEquals(cell, equals);
+    return cell;
+  }
+
+  /// [_IntCell._sync] for this class: `this` is a `_IntCell<int>`, so the
+  /// store needs no type check.
+  @pragma('wasm:prefer-inline')
+  void _syncInt() {
+    _value = _iv;
+  }
+
+  @override
+  int get peek => _dirty ? _iv : _value;
+
+  @override
+  @pragma('wasm:prefer-inline')
+  int get state {
+    assert(_current != null || _debugReadUntracked(this));
+    _current?._read(this);
+    // An `int` local: the box is made only at the return, where an
+    // inlined caller's unboxing removes it.
+    final int v = _dirty ? _iv : _value;
+    return v;
   }
 }
 
@@ -340,6 +413,60 @@ bool _isJsonScalar<T>() =>
 extension CellOf<T> on T {
   /// A new [Cell] holding this value.
   Cell<T> get cell => Cell<T>(this);
+}
+
+/// Fields of a store, made and disposed with it in one step: inside a
+/// store, `late final filter = cell(Filter.all);` is the same as
+/// `late final filter = own(Cell(Filter.all));`.
+///
+/// ```dart
+/// class TodoStore extends Store<List<String>> {
+///   TodoStore() : super(const []);
+///   late final filter = cell('all');
+///   late final saving = mutation<void>();
+///   late final visits = persistedCell('todo.visits', 0);
+/// }
+/// ```
+///
+/// For other helpers a store keeps (`Derived`, `AsyncCell`, ...) use
+/// `own`. A store member with the same name wins over these.
+extension StoreFields<S extends Store<Object?>> on S {
+  /// A [Cell] holding [initial], disposed with this store.
+  @protected
+  Cell<V> cell<V>(V initial, {String? label}) =>
+      own(Cell<V>(initial, label: label));
+
+  /// A [Mutation], disposed with this store.
+  @protected
+  Mutation<R> mutation<R>({String? event, String? label}) =>
+      own(Mutation<R>(event: event, label: label));
+
+  /// A [PersistedCell] saved under [key], disposed with this store. The
+  /// arguments are those of [PersistedCell.new].
+  @protected
+  PersistedCell<V> persistedCell<V>(
+    String key,
+    V initial, {
+    Object? Function(V value)? toJson,
+    V Function(Object? json)? fromJson,
+    int version = 1,
+    Object? Function(int fromVersion, Object? json)? migrate,
+    Duration? maxAge,
+    DateTime? Function(V value)? expiresAt,
+    String? label,
+  }) => own(
+    PersistedCell<V>(
+      key,
+      initial,
+      toJson: toJson,
+      fromJson: fromJson,
+      version: version,
+      migrate: migrate,
+      maxAge: maxAge,
+      expiresAt: expiresAt,
+      label: label,
+    ),
+  );
 }
 
 /// The status of a one-off action such as submit or pay (FR-23):

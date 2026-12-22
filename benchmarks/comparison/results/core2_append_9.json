@@ -1,0 +1,158 @@
+{
+ "meta": {
+  "started": "2026-12-21T23:58:05+05:30",
+  "finished": "2026-12-21T23:59:44+05:30",
+  "lucia_src_sha1_start": "27cd9c870326",
+  "lucia_src_sha1_end": "27cd9c870326",
+  "lucia_changed_during_run": false,
+  "rounds": 9,
+  "order": "rotated by one library per round",
+  "load_avg_1min_min_max": [
+   3.14892578125,
+   4.7451171875
+  ],
+  "units": "ns; [min, median, max] over rounds; each round is one fresh process per measurement, itself the median of 5 runs"
+ },
+ "summary": {
+  "Lucia": {
+   "append": [
+    10,
+    10,
+    14
+   ],
+   "append_listener_calls": 10000
+  },
+  "Provider": {
+   "append": [
+    13,
+    14,
+    14
+   ],
+   "append_listener_calls": 10000
+  },
+  "GetX": {
+   "append": [
+    25,
+    30,
+    46
+   ],
+   "append_listener_calls": 10000
+  }
+ },
+ "runs": {
+  "Lucia": [
+   {
+    "append": 11,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 10,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 10,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 10,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 10,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 10,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 10,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 10,
+    "append_listener_calls": 10000
+   }
+  ],
+  "Provider": [
+   {
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 13,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 13,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 13,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 14,
+    "append_listener_calls": 10000
+   }
+  ],
+  "GetX": [
+   {
+    "append": 31,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 30,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 25,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 28,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 32,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 46,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 25,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 32,
+    "append_listener_calls": 10000
+   },
+   {
+    "append": 30,
+    "append_listener_calls": 10000
+   }
+  ]
+ }
+}

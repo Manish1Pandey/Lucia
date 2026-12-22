@@ -1,3 +1,27 @@
+## Unreleased
+
+- New opt-in `WatchText(() => '...')`: a `Text` that follows the stores
+  its function reads and, on a change, sets the new string on its
+  `RenderParagraph` without rebuilding a widget (style inheritance, text
+  scaling, bold text, `SelectionArea`, semantics and hot reload as with
+  `Text`). Work Mac 3.50.1: Lucia's own work per change 0.13 µs against
+  3.3 µs for a rebuilt `Text` (`rebuild_only_bench_test.dart`). Apps that
+  do not use it are byte-identical.
+- New `StoreTextFields` extension: `late final input = textCell();` in a
+  store is `own(TextCell())` (same arguments as `TextCell`). The README's
+  first steps now teach four ideas (cell, `Watch`, `Store`, `Scope.watch`)
+  and mark the rest optional.
+- Docs: the README says that `Scope.watch` follows every read in its
+  builder, so a screen built in it needs no `Watch` inside (no code
+  change; this was already the behaviour).
+- Smaller release code for `Watch` (no behaviour or API change): the
+  "built without reading" check is assert-only (its flag included),
+  `TrackedCore.run` is no longer generic, the tracker and `Watch`'s core
+  are built eagerly instead of through lazy initializers, and web builds
+  read `SchedulerBinding.instance` directly instead of caching it. Minimal
+  app, work Mac 3.50.1: web gzip +2,792 -> +2,655 B, web JS +7,983 ->
+  +7,867, AOT +18,944 -> +18,640, wasm +2,876 -> +2,785.
+
 ## 0.8.0
 
 First public release. Versions 0.1 to 0.7 were internal; their features are

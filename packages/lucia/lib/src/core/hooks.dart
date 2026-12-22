@@ -236,7 +236,7 @@ extension _StoreHooking<T> on _StoreCore<T> {
     if (_persists) (this as Persist<T>)._restore();
     if (Lucia._actionRule != null) _checkAction();
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     if (_persists) (this as Persist<T>)._scheduleSave();
     if (_reportable) {
       if (_reporting) {

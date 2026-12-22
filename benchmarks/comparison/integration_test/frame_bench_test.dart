@@ -27,6 +27,7 @@ import 'package:lucia_comparison/bloc_shop.dart';
 import 'package:lucia_comparison/getx_shop.dart';
 import 'package:lucia_comparison/lucia_shop.dart';
 import 'package:lucia_comparison/mobx_shop.dart';
+import 'package:lucia_comparison/more/plain_shop.dart';
 import 'package:lucia_comparison/provider_shop.dart';
 import 'package:lucia_comparison/redux_shop.dart';
 import 'package:lucia_comparison/riverpod_gen_shop.dart';
@@ -37,6 +38,11 @@ import 'package:lucia_comparison/signals_shop.dart';
 const device = String.fromEnvironment('DEVICE', defaultValue: 'device');
 const rounds = int.fromEnvironment('ROUNDS', defaultValue: 20);
 const adds = 150;
+
+/// --dart-define=BASELINE=true adds the no-library shop (ValueNotifier +
+/// ValueListenableBuilder, lib/more/plain_shop.dart) as an 11th contender,
+/// to measure the floor. Use ROUNDS a multiple of 11 then.
+const baseline = bool.fromEnvironment('BASELINE');
 
 final shops = <String, Widget Function(FakeApi)>{
   'Lucia': LuciaShop.new,
@@ -49,6 +55,7 @@ final shops = <String, Widget Function(FakeApi)>{
   'MobX': MobxShop.new,
   'signals': SignalsShop.new,
   'Redux': ReduxShop.new,
+  if (baseline) 'No library': PlainShop.new,
 };
 
 double median(List<num> values) {

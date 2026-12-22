@@ -1,0 +1,25 @@
+name: mobx_todo
+description: "The learnability todo app in MobX (code generation, as the MobX docs show)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mobx: ^2.8.1
+  flutter_mobx: ^2.5.1
+  shared_preferences: ^2.5.3
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.16.2+1
+  mobx_codegen: ^2.8.1
+
+flutter:
+  uses-material-design: true

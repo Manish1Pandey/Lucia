@@ -4,7 +4,10 @@
 // Usage: dart compile exe bin/bench.dart -o bench && ./bench <stack> <rounds>
 //   stack: lucia | riverpod (sink formats, redacts and rings each line, as
 //   the harness does) | riverpod_nofmt (sink counts only: the harness before
-//   2026-12-19, which skipped redaction while counting)
+//   2026-12-19, which skipped redaction while counting) | mobx | signals |
+//   redux (fill 2026-12-21: same install as lib/stacks/mobx_stack.dart,
+//   signals_stack.dart, redux_stack.dart; their state-change hook - spy,
+//   SignalsObserver, middleware - is set in dev only, as those stacks do)
 // Each round runs baseline, prod and dev back to back (order rotated),
 // n iterations of add('x') + clear() each; prints per-round ns/change and
 // paired overheads (mode - baseline of the same round).
@@ -12,7 +15,10 @@ import 'dart:io';
 
 import 'package:lucia/lucia.dart' as l;
 import 'package:logging/logging.dart' as lg;
+import 'package:mobx/mobx.dart' as mx;
+import 'package:redux/redux.dart' as rx;
 import 'package:riverpod/riverpod.dart';
+import 'package:signals_core/signals_core.dart' as sg;
 
 const n = 20000;
 
@@ -185,6 +191,167 @@ double riverpodRun(Mode m, int iters, bool fair) {
   return sw.elapsedMicroseconds * 1000 / (2 * iters);
 }
 
+// ---------------- fill 2026-12-21: mobx / signals / redux + logging --------
+// The sink, levels and redaction are the riverpod `Observe` above (fair).
+lg.Logger _cartLog = lg.Logger('CartStore');
+
+class MCart {
+  final items = mx.Observable<List<String>>(const [], name: 'CartStore');
+  void add(String item) =>
+      mx.runInAction(() => items.value = [...items.value, item], name: 'add');
+  void clear() => mx.runInAction(() => items.value = const [], name: 'clear');
+}
+
+mx.Dispose? mobxSpy() {
+  mx.mainContext.config = mx.mainContext.config.clone(isSpyEnabled: true);
+  var action = '<none>';
+  return mx.mainContext.spy((e) {
+    if (e is mx.ActionSpyEvent) action = e.name;
+    if (e is mx.ObservableValueSpyEvent && !e.isEnd) {
+      lg.Logger(e.name).finest(() => '$action: ${e.oldValue} -> ${e.newValue}');
+    }
+  });
+}
+
+double mobxRun(Mode m, int iters) {
+  lg.Logger.root.level = lg.Level.OFF;
+  final o = m == Mode.base ? null : Observe(m, true);
+  final stop = m == Mode.dev ? mobxSpy() : null;
+  final s = MCart();
+  final r = mx.reaction((_) => s.items.value, (_) {});
+  for (var i = 0; i < 200; i++) {
+    s
+      ..add('x')
+      ..clear();
+  }
+  final sw = Stopwatch()..start();
+  for (var i = 0; i < iters; i++) {
+    s
+      ..add('x')
+      ..clear();
+  }
+  sw.stop();
+  r();
+  stop?.call();
+  mx.mainContext.config = mx.mainContext.config.clone(isSpyEnabled: false);
+  o?.sub.cancel();
+  lg.Logger.root.level = lg.Level.OFF;
+  return sw.elapsedMicroseconds * 1000 / (2 * iters);
+}
+
+class SignalsLog extends sg.SignalsObserver {
+  final _last = Expando<Object>();
+  @override
+  void onSignalCreated<T>(sg.Signal<T> instance, T value) =>
+      _last[instance] = value;
+  @override
+  void onSignalUpdated<T>(sg.Signal<T> instance, T value) {
+    final prev = _last[instance];
+    _last[instance] = value;
+    lg.Logger(instance.name ?? 'signal')
+        .finest(() => '${Actions.current}: $prev -> $value');
+  }
+
+  @override
+  void onComputedCreated<T>(sg.Computed<T> instance) {}
+  @override
+  void onComputedUpdated<T>(sg.Computed<T> instance, T value) {}
+}
+
+class SCart {
+  final items = sg.signal<List<String>>(
+    const [],
+    options: const sg.SignalOptions(name: 'CartStore'),
+  );
+  void add(String item) =>
+      Actions.run('add', () => items.value = [...items.value, item]);
+  void clear() => Actions.run('clear', () => items.value = const []);
+}
+
+final sg.SignalsObserver? signalsDefault = sg.SignalsObserver.instance;
+
+double signalsRun(Mode m, int iters) {
+  lg.Logger.root.level = lg.Level.OFF;
+  final o = m == Mode.base ? null : Observe(m, true);
+  if (m == Mode.dev) sg.SignalsObserver.instance = SignalsLog();
+  final s = SCart();
+  final stopEffect = sg.effect(() => s.items.value);
+  for (var i = 0; i < 200; i++) {
+    s
+      ..add('x')
+      ..clear();
+  }
+  final sw = Stopwatch()..start();
+  for (var i = 0; i < iters; i++) {
+    s
+      ..add('x')
+      ..clear();
+  }
+  sw.stop();
+  stopEffect();
+  sg.SignalsObserver.instance = signalsDefault;
+  o?.sub.cancel();
+  lg.Logger.root.level = lg.Level.OFF;
+  return sw.elapsedMicroseconds * 1000 / (2 * iters);
+}
+
+abstract interface class Named {
+  String get name;
+}
+
+class XAdd implements Named {
+  XAdd(this.item);
+  final String item;
+  @override
+  String get name => 'add';
+}
+
+class XClear implements Named {
+  @override
+  String get name => 'clear';
+}
+
+List<String> cartReducer(List<String> s, dynamic a) => switch (a) {
+  XAdd(:final item) => [...s, item],
+  XClear() => const [],
+  _ => s,
+};
+
+void logChange(rx.Store<List<String>> store, dynamic action, rx.NextDispatcher next) {
+  final prev = store.state;
+  next(action);
+  _cartLog.finest(() => '${(action as Named).name}: $prev -> ${store.state}');
+}
+
+double reduxRun(Mode m, int iters) {
+  lg.Logger.root.level = lg.Level.OFF;
+  final o = m == Mode.base ? null : Observe(m, true);
+  final store = rx.Store<List<String>>(
+    cartReducer,
+    initialState: const [],
+    middleware: [if (m == Mode.dev) logChange],
+    syncStream: true,
+  );
+  final sub = store.onChange.listen((_) {});
+  for (var i = 0; i < 200; i++) {
+    store
+      ..dispatch(XAdd('x'))
+      ..dispatch(XClear());
+  }
+  final sw = Stopwatch()..start();
+  for (var i = 0; i < iters; i++) {
+    store
+      ..dispatch(XAdd('x'))
+      ..dispatch(XClear());
+  }
+  sw.stop();
+  sub.cancel();
+  store.teardown();
+  o?.sub.cancel();
+  lg.Logger.root.level = lg.Level.OFF;
+  return sw.elapsedMicroseconds * 1000 / (2 * iters);
+}
+
 double median(List<double> v) {
   final s = [...v]..sort();
   return s.length.isOdd
@@ -204,6 +371,9 @@ void main(List<String> args) {
     'lucia' => luciaRun(m, n),
     'riverpod' => riverpodRun(m, n, true),
     'riverpod_nofmt' => riverpodRun(m, n, false),
+    'mobx' => mobxRun(m, n),
+    'signals' => signalsRun(m, n),
+    'redux' => reduxRun(m, n),
     _ => throw ArgumentError(stack),
   };
   for (final m in Mode.values) {
@@ -231,4 +401,7 @@ void main(List<String> args) {
       'dprod ${f(median(dProd))} [${f(q(dProd, .25))}..${f(q(dProd, .75))}] '
       'ddev ${f(median(dDev))} [${f(q(dDev, .25))}..${f(q(dDev, .75))}] '
       'count $count');
+  if (stack == 'signals') {
+    stdout.writeln('signals default observer: ${sg.SignalsObserver.instance}');
+  }
 }

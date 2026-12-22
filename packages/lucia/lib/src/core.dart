@@ -134,6 +134,7 @@ String _debugName(_Base<Object?> source) {
 }
 
 /// For `assert(_current != null || _debugReadUntracked(this))`.
+@pragma('vm:prefer-inline')
 bool _debugReadUntracked(_Base<Object?> source) {
   final hook = debugUntrackedReadHook;
   if (hook == null) return true;
@@ -145,6 +146,7 @@ bool _debugReadUntracked(_Base<Object?> source) {
 }
 
 /// For `assert(_debugChanged(this))` on every accepted change.
+@pragma('vm:prefer-inline')
 bool _debugChanged(_Base<Object?> source) {
   final hook = debugChangeHook;
   if (hook != null && source is _StoreCore<Object?>) hook(source);

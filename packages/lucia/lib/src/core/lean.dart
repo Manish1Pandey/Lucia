@@ -47,7 +47,7 @@ final class _LeanLink extends _Base<Object?> {
   /// stored) and notifies, or queues the notification inside a [batch].
   void _accepted() {
     _bits += _versionStep;
-    _clock.now++;
+    _tick();
     _notify();
   }
 }
@@ -347,7 +347,13 @@ final class LeanIntCell extends _LeanBase implements Readable<int> {
   @pragma('vm:prefer-inline')
   @pragma('dart2js:prefer-inline')
   @pragma('wasm:prefer-inline')
-  void set(int next) => value = next;
+  void set(int next) {
+    // A block body, not `=> value = next`: the arrow returns `next`, and
+    // when a caller passes that on (`void f() => cell.set(v)` in a class
+    // whose other overrides return nothing) dart2wasm boxes it, one
+    // allocation per set.
+    value = next;
+  }
 
   /// Sets the value to `change(value)`.
   void update(int Function(int value) change) => value = change(_value);
@@ -434,7 +440,9 @@ final class LeanDoubleCell extends _LeanBase implements Readable<double> {
   @pragma('vm:prefer-inline')
   @pragma('dart2js:prefer-inline')
   @pragma('wasm:prefer-inline')
-  void set(double next) => value = next;
+  void set(double next) {
+    value = next;
+  }
 
   /// Sets the value to `change(value)`.
   void update(double Function(double value) change) => value = change(_value);
@@ -520,7 +528,9 @@ final class LeanBoolCell extends _LeanBase implements Readable<bool> {
   @pragma('vm:prefer-inline')
   @pragma('dart2js:prefer-inline')
   @pragma('wasm:prefer-inline')
-  void set(bool next) => value = next;
+  void set(bool next) {
+    value = next;
+  }
 
   /// Flips the value.
   void toggle() => value = !_value;
@@ -609,7 +619,9 @@ final class LeanStringCell extends _LeanBase implements Readable<String> {
   @pragma('vm:prefer-inline')
   @pragma('dart2js:prefer-inline')
   @pragma('wasm:prefer-inline')
-  void set(String next) => value = next;
+  void set(String next) {
+    value = next;
+  }
 
   /// Sets the value to `change(value)`.
   void update(String Function(String value) change) => value = change(_value);
@@ -699,7 +711,9 @@ final class LeanCell<T> extends _LeanBase implements Readable<T> {
   @pragma('vm:prefer-inline')
   @pragma('dart2js:prefer-inline')
   @pragma('wasm:prefer-inline')
-  void set(T next) => value = next;
+  void set(T next) {
+    value = next;
+  }
 
   /// Sets the value to `change(value)`.
   void update(T Function(T value) change) => value = change(_value);

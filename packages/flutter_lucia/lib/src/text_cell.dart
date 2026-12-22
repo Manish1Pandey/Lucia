@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:lucia/annotations.dart' as lucia;
 import 'package:lucia/lucia.dart';
 
 /// When a [TextCell] with `validate` checks its text.
@@ -37,8 +38,9 @@ enum ValidateOn {
 /// are not state changes.
 ///
 /// [controller] and [focusNode] are made on first use and disposed with
-/// the cell; own the cell in its store (`own(TextCell())`) or create it in
-/// a `Scope`, and it ends with the screen. Use one cell per text field.
+/// the cell; own the cell in its store (`textCell()`, or
+/// `own(TextCell())`) or create it in a `Scope`, and it ends with the
+/// screen. Use one cell per text field.
 ///
 /// Pass `validate` to check the text: it returns the error message, or
 /// null when the text is fine. [error] then holds the message (null when
@@ -204,4 +206,33 @@ final class TextCell extends Store<String> {
   /// The text, so `Text('$input')` inside a `Watch` stays current.
   @override
   String toString() => state;
+}
+
+/// A [TextCell] field of a store, made and disposed with it in one step:
+/// inside a store, `late final input = textCell();` is the same as
+/// `late final input = own(TextCell());`.
+///
+/// ```dart
+/// class TodoStore extends Store<List<String>> {
+///   TodoStore() : super(const []);
+///   late final input = textCell();
+/// }
+/// ```
+extension StoreTextFields<S extends Store<Object?>> on S {
+  /// A [TextCell] holding [text], disposed with this store. The arguments
+  /// are those of [TextCell.new].
+  @lucia.protected
+  TextCell textCell({
+    String text = '',
+    String? label,
+    String? Function(String text)? validate,
+    ValidateOn validateOn = ValidateOn.change,
+  }) => own(
+    TextCell(
+      text: text,
+      label: label,
+      validate: validate,
+      validateOn: validateOn,
+    ),
+  );
 }

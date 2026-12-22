@@ -112,8 +112,9 @@ bool _hasLuciaProtected(Element element) =>
 /// Whether [element] is a member made protected by Lucia's `@protected`,
 /// with the analyzer's own rules for `package:meta`'s `@protected`: a
 /// method, or a getter or setter (annotated itself or through its field),
-/// declared in a class, mixin, enum or extension type. Top-level members,
-/// extension members and constructors never are.
+/// declared in a class, mixin, enum or extension type. Top-level members
+/// and constructors never are; extension members only when the extension
+/// is on a class type (Lucia's `StoreFields`), protected for that class.
 bool isLuciaProtectedMember(Element? element) {
   final base = element?.baseElement;
   if (base is PropertyAccessorElement &&
@@ -123,7 +124,28 @@ bool isLuciaProtectedMember(Element? element) {
   if (base is MethodElement && base.enclosingElement is InterfaceElement) {
     return _hasLuciaProtected(base);
   }
+  // Lucia's own extension members on a store type (`StoreFields.cell`):
+  // protected for that type, see [luciaProtectedOwner].
+  if (base is MethodElement && base.enclosingElement is ExtensionElement) {
+    return _hasLuciaProtected(base) && luciaProtectedOwner(base) != null;
+  }
   return false;
+}
+
+/// The class whose subclasses may use the protected member [member]: its
+/// class, or for an extension member the type the extension is on (the
+/// bound of its type parameter for `extension E<S extends Store> on S`).
+InterfaceElement? luciaProtectedOwner(Element member) {
+  final enclosing = member.enclosingElement;
+  if (enclosing is InterfaceElement) return enclosing;
+  if (enclosing is! ExtensionElement) return null;
+  final on = enclosing.extendedType;
+  if (on is InterfaceType) return on.element;
+  if (on is TypeParameterType) {
+    final bound = on.bound;
+    if (bound is InterfaceType) return bound.element;
+  }
+  return null;
 }
 
 /// Whether [element] is the class [name] from the core library

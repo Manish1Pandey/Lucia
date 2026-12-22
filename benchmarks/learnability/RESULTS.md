@@ -355,3 +355,270 @@ Against GetX and Riverpod it is about level:
 - **Lucia vs Riverpod:** Lucia is smaller, and its persistence and mutation are stable rather than experimental.
 
 Lucia's real learning-curve cost is all in setup and docs: the install, the `file_storage` import, storage in tests, and async saves. Fixing doc gaps 1-5 would remove all three compile errors and both runtime surprises.
+
+## fill: all 8 libraries (2026-12-21, work Mac, Flutter 3.50.1)
+
+Four more versions of the same todo app (same features, same keys, same
+widget test steps as `getx_todo/`): `provider_todo/` (ChangeNotifier +
+provider 6.1.6), `mobx_todo/` (mobx 2.8.1 + flutter_mobx, code generation as
+the MobX docs show; `todo.g.dart` is generated and not counted),
+`signals_todo/` (signals_flutter 7.1.0), `redux_todo/` (redux 5 +
+flutter_redux 0.10, middleware for the async sync and the save). None of
+these libraries saves state on its own except signals (`PersistedIntSignal`,
+which ships only an in-memory store), so all four save the done counter
+with shared_preferences (Flutter's documented key-value store). All four
+pass `flutter analyze` (no issues) and `flutter test` (3/3 each).
+BLoC and Riverpod lines were not counted before ("–"); they are now.
+
+Counting: `tool/count_lines.py` (new): `dart format` a copy of each file,
+then non-blank lines that are not comments; imports count; generated
+files and `*.pre_*` backups left out. It reproduces the earlier figures
+exactly (Lucia 141 / 76, GetX 179 / 110, types 4 / 5), so the method is the
+same.
+
+| | Lucia | GetX | BLoC | Riverpod | Provider | MobX | signals | Redux |
+|---|---|---|---|---|---|---|---|---|
+| Setup/compile errors | 0 | 0 | 0 | 0 | 0 | 0 | 0 (4 analyzer infos: `Watch` is deprecated in 7.1, use `SignalBuilder`) | 0 |
+| Runtime surprises | 0 | 5 | 0 | 1 | 0 | 0 | 1 | 0 |
+| Concepts/APIs learned | **9** | 13 | 14 | 13 | 8 | 12 | 9 | 12 |
+| App code lines, formatted | **141** | 179 | 257 | 196 | 196 | 191 | 180 | 255 |
+| Test code lines, formatted | **76** | 110 | 121 | 108 | 82 | 88 | 85 | 83 |
+| App types (classes, enums, typedefs) | **4** | 5 | 19 | 8 (+ 7 providers) | 7 | 8 | 7 | 13 |
+| Persistence built in | yes | no (get_storage) | add-on (hydrated_bloc) | experimental | no | no | partly (`PersistedSignal`, in-memory store only) | no |
+| Packages added on top of the library (test/dev packages count) | **0** | 1 | 3 | 3 | 1 (shared_preferences) | 3 (shared_preferences, build_runner, mobx_codegen) | 1 (shared_preferences) | 1 (shared_preferences) |
+
+Concepts per new library (same granularity as the GetX/BLoC/Riverpod lists above):
+- **Provider (8):** `ChangeNotifier` + `notifyListeners`, `ChangeNotifierProvider(create:)`,
+  `context.read`, `context.select`, `Consumer`, `SharedPreferences.getInstance/getInt/setInt`,
+  `WidgetsFlutterBinding.ensureInitialized`, `SharedPreferences.setMockInitialValues` (tests).
+- **MobX (12):** `Store` mixin + `class X = _X with _$X`, `@observable`, `@computed`,
+  `@action`, `ObservableList`, `reaction`, `ObservableFuture` + `FutureStatus`,
+  `Observer`, `part` + `dart run build_runner build`, SharedPreferences, `ensureInitialized`,
+  `setMockInitialValues`.
+- **signals (9):** `signal`/`.value`, `listSignal`, `computed`, `asyncSignal` +
+  `setLoading/setValue/setError` + `AsyncData/AsyncLoading/AsyncError`, `SignalBuilder`,
+  `PersistedIntSignal`, `SignalsKeyValueStore` (implemented over shared_preferences) +
+  `defaultStore`, `SharedPreferencesAsync`, `SignalsInMemoryKeyValueStore` (tests).
+- **Redux (12):** `Store` + reducer, action classes, `dispatch`, immutable state +
+  `copyWith`, `Middleware`, `StoreProvider`, `StoreConnector` (`converter`, `distinct`),
+  `StoreProvider.of`, SharedPreferences, `ensureInitialized`, `setMockInitialValues`,
+  `pumpEventQueue` (the sync finishes through the event queue).
+
+Surprises, one line each:
+- signals R1: the restart test read 0: a `PersistedSignal` loads its saved value
+  asynchronously after it is created, so the test needs
+  `await Future<void>.delayed(Duration.zero)` before reading (the same pitfall Lucia's R2
+  had, since fixed in Lucia). In the app, a change made before the load finishes is
+  overwritten by the loaded value.
+- signals (info, not counted): `Watch` (the widget most examples use) is deprecated in
+  signals_flutter 7.1 in favour of `SignalBuilder`.
+- Provider, MobX, Redux: none.
+
+**Caveats.** These four apps were written from prior knowledge plus each package's
+README and source in the pub cache, not as a docs-only newcomer walk, so "wrong or
+misleading doc snippets" (row 34) was **not measured** for Provider, MobX, signals and
+Redux, and their surprise counts are probably too low (the same caveat as GetX, BLoC and
+Riverpod above). Concept counts are a judgement at the granularity of the earlier lists;
+Provider's 8 is below Lucia's 9 and signals ties at 9.
+
+## fields: 7 concepts (2026-12-21, work Mac)
+
+Row 35 was a loss (Lucia 9, Provider 8). Same counting rule as before, for
+every library: the library's own APIs the todo app and its tests need, at
+the granularity of the lists above; Flutter and Dart APIs are not counted
+(Provider's `TextEditingController` and `State.dispose` are not, so neither
+is anything Flutter-only in Lucia's app).
+
+Two of Lucia's nine were there only because of API shape:
+- **`own`.** Every field of a store had to be wrapped, `own(TextCell())`,
+  so it is disposed with the store. New (additive): the `StoreFields`
+  extension in `lucia` (`cell(v)`, `mutation<T>()`, `persistedCell(key, v)`)
+  and `StoreTextFields` in `flutter_lucia` (`textCell()`) make the field and
+  own it in one step, as `CellsState.cell` already did for a `State`. They
+  are extension members, so a store member with the same name still wins
+  (an existing store with a `cell` field keeps compiling; a `Store` member
+  named `cell` broke one in the repo's own tests, so that was not done).
+  Marked with Lucia's `@protected`; `lucia_lint`'s
+  `lucia_protected_member` now checks Lucia's extension members on a class
+  type too (new test). `own` stays for everything else.
+- **`storeTest`.** One test used it; a plain `test` does the same job here,
+  and the docs show both. The test files now import `flutter_test` only.
+
+Todo app (`lucia_todo_rerun/`): the four field lines changed in place
+(`own(Filter.all.cell)` -> `cell(Filter.all)`, `own(TextCell())` ->
+`textCell()`, `own(Mutation<void>())` -> `mutation<void>()`,
+`own(PersistedCell(...))` -> `persistedCell(...)`); the `storeTest` became a
+plain `test` that checks both states. `flutter analyze` clean, 4/4 tests
+pass (work Mac). Old files: scratch copies `*.pre_fields`.
+
+| | Lucia before | Lucia now | Provider | signals | MobX | Redux | GetX | Riverpod | BLoC |
+|---|---|---|---|---|---|---|---|---|---|
+| Concepts/APIs learned | 9 | **7** | 8 | 9 | 12 | 12 | 13 | 13 | 14 |
+| App code lines, formatted | 141 | **141** | 196 | 180 | 191 | 255 | 179 | 196 | 257 |
+| Test code lines, formatted | 76 | **71** | 82 | 85 | 88 | 83 | 110 | 108 | 121 |
+
+Lucia, before (9): `Store`+`set`, `.cell`/`.value`, `own`, `TextCell`,
+`Mutation`, `Scope.watch`, `Watch`, `PersistedCell`, `storeTest`.
+Now (7): `Store`+`set`, cells (`cell(...)`/`.value`), `TextCell`
+(`textCell()`), `Mutation` (`mutation()`), `PersistedCell`
+(`persistedCell(...)`), `Scope.watch`, `Watch`. Tests: nothing from Lucia.
+
+Provider (8, unchanged, rechecked against `provider_todo/`):
+`ChangeNotifier`+`notifyListeners`, `ChangeNotifierProvider(create:)`,
+`context.read`, `context.select`, `Consumer`, `SharedPreferences`
+(`getInstance/getInt/setInt`), `WidgetsFlutterBinding.ensureInitialized`,
+`SharedPreferences.setMockInitialValues`. None of these is there because of
+a setup step Provider could default: shared_preferences needs the binding
+and the test mock, and the app reads it before `runApp`.
+
+The same "simplest documented way" check on the other seven: only BLoC has
+a test helper a plain test could replace (`blocTest`; its tests would still
+need `pumpEventQueue`), which would make BLoC 13; its tests were not
+rewritten, so it stays 14 here. No ranking changes either way. GetX's
+`Get.reset`, Riverpod's `ProviderContainer.test`, signals'
+`SignalsInMemoryKeyValueStore` and the shared_preferences test mocks are
+needed by those tests.
+
+Still a judgement count, not a measurement: Lucia 7 vs Provider 8 is a lead
+of one concept.
+
+Library checks (work Mac): lucia 863/863 (VM; 5 new in
+`test/store_fields_test.dart`), 821/821 `--platform chrome`, 821/821
+`--platform chrome --wasm`; flutter_lucia 203/203 (2 new in
+`test/store_text_fields_test.dart`; docs_test compiles the new README and
+guide snippets); lucia_lint 45/45; lucia_test 59/59; analyze clean.
+Size: a pure-Dart program that does not use the new members compiles to the
+same AOT size (5,781,264 bytes) and the same dart2js -O2 output (only the
+source-map file name differs) before and after.
+
+## onerule: one counting rule for all 8, simplest documented apps (2026-12-21, work Mac)
+
+Row 35 was a tie (blind recount: Lucia 7, Provider 8, or 7 with Provider's
+app written the simplest documented way). This round wrote the rule down,
+applied the same "simplest documented way" step to both close apps, and
+recounted all 8 with the rule.
+
+**The rule (one for all 8).** Count each distinct API of the state library,
+and of every persistence or test package the app adds in `pubspec.yaml`,
+that the todo app's `lib/` and `test/` use.
+- Not counted: Flutter and Dart SDK APIs (`flutter_test`,
+  `WidgetsFlutterBinding.ensureInitialized`, `TextEditingController`,
+  `pumpEventQueue`, `MethodChannel` mocks, ...), and plain Dart patterns
+  (classes, enums, records, sealed classes, a hand-written `copyWith`,
+  async/await, try/catch).
+- A class (or mixin, or factory function) plus the members used through
+  it = 1. A separate type the app names or matches on (a status enum or a
+  sealed family such as `AsyncData/AsyncLoading/AsyncError`) = 1 more.
+- A widget = 1. An annotation = 1. A code-generation step = 1.
+- A setup or init call, with the objects passed to it = 1; a test-only
+  setup call = 1; both count even when they are members of a class
+  already counted (`SharedPreferences.getInstance`,
+  `setMockInitialValues`, `GetStorage.init`, `Get.reset`).
+- Providing (inject) and looking up are separate; a listening look-up
+  (`watch`) and a non-listening one (`read`) are separate. One API that
+  does several of these counts once.
+- Each app is written the simplest way the library's own docs show: one
+  listening scope for the whole screen where the docs show one (Provider
+  `context.watch`, Lucia's `Scope.watch` builder), no optional selector or
+  consumer widgets.
+
+**The two rewrites (same step for both).**
+- `provider_todo/`: `context.select` and the three `Consumer`s replaced by
+  one `context.watch<TodoModel>()` in `build`; `context.read` stays in the
+  submit handler, as the Provider README shows for callbacks. Whole screen
+  rebuilds on any change. App lines 196 -> 190.
+- `lucia_todo_rerun/`: the four `Watch` widgets inside the `Scope.watch`
+  builder removed: that builder already follows every read (documented:
+  "rebuilds [builder] when what it reads changes, like Watch"; README first
+  steps snippet; `lucia_lint` treats it as tracked). Whole screen rebuilds
+  on any change. App lines 141 -> 133, test lines 71 (unchanged).
+- Both: `flutter analyze` clean, tests pass (Lucia 4/4, Provider 3/3), same
+  widget-test steps as before. Old files: scratch copies `*.pre_simple`.
+
+**Counts (concept lists).**
+- **Lucia 6** (was 7): `Store` (+`set`, `state`), `cell()` (+`.value`),
+  `textCell()` (+`controller`, `value`, `clear`), `mutation()` (+`run`,
+  `isRunning`, `isIdle`, `error`), `persistedCell()` (+`.value`),
+  `Scope.watch`. Tests: nothing from Lucia.
+- **Provider 7** (was 8): `ChangeNotifier` (+`notifyListeners`),
+  `ChangeNotifierProvider(create:)`, `context.watch`, `context.read`,
+  `SharedPreferences` (`getInt`/`setInt`), `SharedPreferences.getInstance`
+  (init), `SharedPreferences.setMockInitialValues` (test setup).
+- **Redux 8**: `Store` (+reducer, `initialState`, `middleware:`,
+  `dispatch`, `state`), `Middleware` (+`next`), `StoreProvider`,
+  `StoreProvider.of`, `StoreConnector` (`converter`, `distinct`),
+  `SharedPreferences`, `getInstance`, `setMockInitialValues`.
+- **GetX 11**: `GetxController` (+`onInit`), `.obs`/Rx (+`value`,
+  `refresh`), `ever`, `StateMixin` (+`change`, `status`, `obx`),
+  `RxStatus`, `Get.put`, `GetView` (+`controller`), `Obx`, `GetStorage`
+  (+`read`, `write`, `erase`), `GetStorage.init`, `Get.reset` (test).
+- **BLoC 11**: `Bloc` (+`on`, `emit`, `add`, `state`), `Cubit`,
+  `HydratedCubit` (+`fromJson`/`toJson`), `HydratedBloc.storage =
+  HydratedStorage.build(HydratedStorageDirectory(...))` (setup),
+  `getApplicationDocumentsDirectory` (path_provider), `MultiBlocProvider`,
+  `BlocProvider`, `context.read`, `BlocBuilder`, `BlocSelector`,
+  `blocTest`.
+- **signals 11**: `signal` (+`.value`), `listSignal`, `computed`,
+  `asyncSignal` (+`setLoading/setValue/setError`), `AsyncState` family
+  (`AsyncState.data`, `AsyncData/AsyncLoading/AsyncError`),
+  `SignalBuilder`, `PersistedIntSignal`, `SignalsKeyValueStore`
+  (implemented), `SignalsKeyValueStore.defaultStore =` (setup),
+  `SharedPreferencesAsync`, `SignalsInMemoryKeyValueStore` (test).
+- **MobX 13**: `Store` mixin + `class X = _X with _$X`, `part` +
+  `build_runner` (codegen), `@observable`, `@computed`, `@action`,
+  `ObservableList`, `reaction`, `ObservableFuture` (+`status`, `error`),
+  `FutureStatus`, `Observer`, `SharedPreferences`, `getInstance`,
+  `setMockInitialValues`.
+- **Riverpod 16**: `Notifier` (+`build`, `state`, `ref`),
+  `NotifierProvider` (+`.notifier`), `Provider` (+`overrideWithValue`),
+  `FutureProvider` (+`.future`, `overrideWith`), `ref.watch`, `ref.read`,
+  `ProviderScope` (+`overrides`), `ConsumerStatefulWidget`/`ConsumerState`,
+  `Mutation` (+`run`, `MutationTarget`, `tsx.get`), `MutationIdle/Pending/
+  Success/Error`, `persist()`, `Storage` (+`inMemory`),
+  `JsonSqFliteStorage.open`, `getDatabasesPath` (sqflite), `join` (path),
+  `ProviderContainer.test` (+`listen`, `read`).
+
+| | Lucia | Provider | Redux | GetX | BLoC | signals | MobX | Riverpod |
+|---|---|---|---|---|---|---|---|---|
+| Concepts/APIs (this rule) | **6** | 7 | 8 | 11 | 11 | 11 | 13 | 16 |
+| Blind recount (its own rule) | 7 | 8 (7 simplest) | 8 | 11 | 11 | 11 | 12 | 14 |
+| App code lines, formatted | **133** | 190 | 255 | 179 | 257 | 180 | 191 | 196 |
+| Test code lines, formatted | **71** | 82 | 83 | 110 | 121 | 85 | 88 | 108 |
+
+The rule written here gives the blind numbers for 6 of 8. MobX +1:
+`FutureStatus` is a separate enum the app switches on (counted as signals'
+`AsyncState` and Riverpod's `Mutation*` states are). Riverpod +2: `path`'s
+`join` and sqflite's `getDatabasesPath` are needed by the persistence
+setup the riverpod_sqflite docs show, and `Storage` is named in the app.
+Neither change affects the ranking near Lucia.
+
+**How firm is the lead (Lucia 6 vs Provider 7)?** One concept, and it
+depends on one judgement: Provider's app uses `context.read` in the
+submit handler because the Provider README shows `read` for callbacks.
+Written so that callbacks reuse the instance from `context.watch` (works,
+not what the README shows), Provider would be 6: a tie. The other six
+were not rewritten; the same kind of simplification could lower some
+(BLoC: `BlocBuilder` for `BlocSelector`, plain tests for `blocTest`, a
+`Cubit` for the `Bloc`, nested `BlocProvider`s: about 7; Redux: one
+`StoreConnector` around the screen instead of `StoreProvider.of`: 7), none
+below 6 by this check.
+
+**Not done: persistence as an option of `cell` (5 concepts).**
+`cell(0, persist: 'todo.doneCount')` in the `StoreFields` extension would
+make `persistedCell` part of the cell concept (Lucia 5). Built and
+measured, then left out, because the saving code can not be tree-shaken
+from a `cell()` that never persists (the choice is a run-time argument):
+a Flutter app with one store using `cell(0)` and no persistence grew by
+**36,320 B AOT** (arm64 `libapp.so` sections: .text +20,512, .rodata
++15,808) and **+4,503 B web JS** (+1,849 B gzip), versus `own(Cell(0))`
+with the same library. That would double row 28's +18,944 B for every app
+that uses `cell()`. The change is kept as `~/Desktop/Lucia/patches/
+cell_persist.patch` (extras.dart only, additive) if that trade is wanted.
+
+Checks (work Mac, Flutter 3.50.1): lucia 863/863 VM, 821/821
+`--platform chrome --wasm`, analyze clean; flutter_lucia 203/203 (docs_test
+compiles the README snippets), analyze clean; lucia_lint 45/45, analyze
+clean; all 9 learnability apps analyze clean and pass their tests (the old
+`lucia_todo/` needed three now-unneeded imports removed: `flutter_lucia`
+exports `file_storage.dart` and `lucia_test` exports `flutter_test`).
+Library code is unchanged by this round (README text only).

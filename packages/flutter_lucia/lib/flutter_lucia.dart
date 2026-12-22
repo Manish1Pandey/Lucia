@@ -12,7 +12,7 @@ export 'package:lucia/file_log.dart' if (dart.library.js_interop) 'no_log.dart';
 
 export 'src/scope.dart'
     show LuciaContext, RefOverride, Scope, ScopeLink, StoreRefOf;
-export 'src/text_cell.dart' show TextCell, ValidateOn;
+export 'src/text_cell.dart' show StoreTextFields, TextCell, ValidateOn;
 export 'src/forms.dart' show FormCells, LuciaLocaleTag, Validators;
 export 'src/watch.dart' show React, ReadableListenable, Watch;
 export 'src/log_view.dart'
@@ -39,3 +39,4 @@ export 'src/restore.dart' show Restore, RestoreStores;
 export 'src/refetch.dart' show RefetchOnResume;
 export 'src/async_refresh.dart' show AsyncRefresh;
 export 'src/cell_builder.dart' show CellBuilder;
+export 'src/watch_text.dart' show WatchText;

@@ -14,7 +14,11 @@ import 'watch.dart' show reassembleLucia;
 /// the same sources. Not exported from `flutter_lucia.dart`.
 final class TrackedCore {
   /// Creates the core for [_element].
-  TrackedCore(this._element, {this.warnIfNoReads = true});
+  TrackedCore(this._element, {this.warnIfNoReads = true}) {
+    // Set here, not by a lazy initializer: a lazy one costs a getter in
+    // web builds, and every core builds its tracker anyway.
+    _tracker = Tracker(_onStale);
+  }
 
   /// Debug only: whether to warn when the first build reads nothing.
   /// Off for widgets that read through another tracker ([WatchWhen]).
@@ -26,7 +30,7 @@ final class TrackedCore {
   void requestRebuild() => _onStale();
 
   final Element _element;
-  late final Tracker _tracker = Tracker(_onStale);
+  late Tracker _tracker;
   bool _scheduled = false;
   bool _missedWhileHidden = false;
   ValueListenable<TickerModeData>? _visible;
@@ -76,9 +80,12 @@ final class TrackedCore {
       _missedWhileHidden = true;
       return;
     }
-    // Cached after the first change: `SchedulerBinding.instance` is a
-    // checked static read.
-    final binding = _binding ??= SchedulerBinding.instance;
+    // Cached after the first change on the VM: `SchedulerBinding.instance`
+    // is a checked static read there. On the web it is a plain global read,
+    // so the cache would only add code.
+    final binding = kIsWeb
+        ? SchedulerBinding.instance
+        : _binding ??= SchedulerBinding.instance;
     if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
       _scheduled = true;
       binding.addPostFrameCallback(_rebuildAfterFrame);
@@ -97,15 +104,19 @@ final class TrackedCore {
     if (_element.mounted) _element.markNeedsBuild();
   }
 
-  /// Runs `fn(argument)` (a build) and records what it reads.
-  Widget run<A>(Widget Function(A argument) fn, A argument) {
+  /// Runs `fn(context)` (a build) and records what it reads. Not generic:
+  /// a generic method costs a call stub in web builds.
+  Widget run(
+    Widget Function(BuildContext context) fn,
+    BuildContext context,
+  ) {
     _missedWhileHidden = false;
     if (_visible == null) updateVisibility();
     final saved = _building;
     _building = this;
     final Widget result;
     try {
-      result = _tracker.trackWith(fn, argument);
+      result = _tracker.trackWith(fn, context);
     } catch (_) {
       _building = saved;
       _deps?._finish();
@@ -113,10 +124,8 @@ final class TrackedCore {
     }
     _building = saved;
     _deps?._finish();
-    if (!_checkedReads) {
-      _checkedReads = true;
-      assert(_debugReadSomething());
-    }
+    // Debug only: the whole check, flag included, is inside the assert.
+    assert(_checkedReads || _debugReadSomething());
     return result;
   }
 
@@ -140,6 +149,7 @@ final class TrackedCore {
   /// Debug only: warns once per widget type when the first build read no
   /// store, derived value or Flutter listenable, so it can never rebuild.
   bool _debugReadSomething() {
+    _checkedReads = true;
     _debugCores[_element] = this;
     if (!warnIfNoReads || !debugTrackerReadNothing(_tracker)) return true;
     if (_deps != null && _deps!._current.isNotEmpty) return true;
@@ -311,7 +321,7 @@ class _WatchElement extends StatelessElement {
 
   late final TrackedCore _core = TrackedCore(this);
 
-  static Widget _build(_WatchElement e) =>
+  static Widget _build(BuildContext e) =>
       // ignore: invalid_use_of_protected_member
       (e.widget as StatelessWidget).build(e);
 
@@ -376,8 +386,9 @@ class _WatchStatefulElement extends StatefulElement {
 
   late final TrackedCore _core = TrackedCore(this);
 
-  // ignore: invalid_use_of_protected_member
-  static Widget _build(_WatchStatefulElement e) => e.state.build(e);
+  static Widget _build(BuildContext e) =>
+      // ignore: invalid_use_of_protected_member
+      (e as StatefulElement).state.build(e);
 
   @override
   Widget build() => _core.run(_build, this);

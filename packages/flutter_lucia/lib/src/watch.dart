@@ -76,7 +76,13 @@ final Expando<bool> _debugScopeBuilders = Expando('lucia.scopeWatch');
 Widget _noBuilder(BuildContext context) => const SizedBox.shrink();
 
 class _WatchState extends State<Watch> {
-  late final TrackedCore _core = TrackedCore(context as Element);
+  late TrackedCore _core;
+
+  @override
+  void initState() {
+    super.initState();
+    _core = TrackedCore(context as Element);
+  }
 
   @override
   void didChangeDependencies() {

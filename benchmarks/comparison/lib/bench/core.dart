@@ -2,8 +2,19 @@
 // Two like-for-like rows:
 //   plain:   each library's basic state holder; the derived value (count * 2)
 //            is computed by hand, as every library can.
-//   derived: a tracked derived value that recomputes by itself. Only the
-//            libraries that have one: Lucia, Riverpod, MobX, signals.
+//   derived: a derived value (count * 2) with its own listener, each
+//            library's documented way. Tracked (recomputes by itself):
+//            Lucia Derived, Riverpod Provider, MobX Computed, signals
+//            computed. The others have no tracked derived value; their
+//            documented pattern is used instead (fill 2026-12-21):
+//            BLoC      stream.map(selector).distinct() (what BlocSelector
+//                      does), GetX a derived RxInt kept by `ever` (worker),
+//            Provider  a derived ChangeNotifier listening to the source
+//                      (what ChangeNotifierProxyProvider / Selector do),
+//            Redux     onChange.map(selector).distinct() (what
+//                      StoreConnector(distinct: true) does).
+import 'dart:async' show StreamSubscription;
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
@@ -15,7 +26,7 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:redux/redux.dart' as redux;
 import 'package:signals_flutter/signals_flutter.dart'
     as sig
-    show computed, effect, signal;
+    show SignalsObserver, computed, effect, signal;
 
 const n = 200000;
 
@@ -233,12 +244,124 @@ final plainRow = <String, Future<int> Function()>{
   'MobX': mobxPlain,
   'signals': signalsPlain,
   'Redux': reduxRun,
+  'signals-noobs': () => withoutSignalsObserver(signalsPlain),
 };
 
-/// Tracked derived values: only the libraries that have them.
+
+// ---- derived row, libraries without a tracked derived value (fill) ----
+
+int _doubled(int s) => s * 2; // the selector, a plain function
+
+Future<int> blocDerived() async {
+  final cubit = CounterCubit();
+  var sink = 0;
+  final sub = cubit.stream.map(_doubled).distinct().listen((_) => sink++);
+  for (var i = 1; i <= n; i++) {
+    cubit.set(i);
+    sink += _doubled(cubit.state); // read through the selector
+  }
+  await Future<void>.delayed(Duration.zero); // deliver queued stream events
+  await sub.cancel();
+  await cubit.close();
+  return sink;
+}
+
+Future<int> getxDerived() async {
+  final count = 0.obs;
+  final doubled = 0.obs;
+  final keep = ever<int>(count, (v) => doubled.value = v * 2);
+  var sink = 0;
+  final worker = ever<int>(doubled, (_) => sink++);
+  for (var i = 1; i <= n; i++) {
+    count.value = i;
+    sink += doubled.value;
+  }
+  await Future<void>.delayed(Duration.zero);
+  worker.dispose();
+  keep.dispose();
+  return sink;
+}
+
+/// A derived model kept in sync with its source (ChangeNotifierProxyProvider
+/// pattern without the widget tree), notifying only when its value changes.
+class DoubledModel extends ChangeNotifier {
+  DoubledModel(this.source) {
+    source.addListener(_update);
+  }
+  final CounterModel source;
+  int value = 0;
+  void _update() {
+    final v = source.value * 2;
+    if (v == value) return;
+    value = v;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    source.removeListener(_update);
+    super.dispose();
+  }
+}
+
+Future<int> providerDerived() async {
+  final model = CounterModel();
+  final doubled = DoubledModel(model);
+  var sink = 0;
+  doubled.addListener(() => sink++);
+  for (var i = 1; i <= n; i++) {
+    model.set(i);
+    sink += doubled.value;
+  }
+  doubled.dispose();
+  model.dispose();
+  return sink;
+}
+
+Future<int> reduxDerived() async {
+  final store = redux.Store<int>(
+    (_, action) => action as int,
+    initialState: 0,
+    syncStream: true,
+  );
+  var sink = 0;
+  final StreamSubscription<int> sub = store.onChange
+      .map(_doubled)
+      .distinct()
+      .listen((_) => sink++);
+  for (var i = 1; i <= n; i++) {
+    store.dispatch(i);
+    sink += _doubled(store.state);
+  }
+  await sub.cancel();
+  await store.teardown();
+  return sink;
+}
+
+/// Derived values: tracked where the library has one, else its documented
+/// selector / proxy pattern (see the header).
 final derivedRow = <String, Future<int> Function()>{
   'Lucia': lucia,
   'Riverpod': riverpod,
+  'BLoC': blocDerived,
+  'GetX': getxDerived,
+  'Provider': providerDerived,
   'MobX': mobxRun,
   'signals': signals,
+  'Redux': reduxDerived,
+  'signals-noobs': () => withoutSignalsObserver(signals),
 };
+
+/// signals with its default debug observer off (fill 2026-12-21): in debug
+/// builds (flutter test) signals 7 sets `SignalsObserver.instance` to a
+/// DevTools observer that logs every update with the value's toString;
+/// release builds have none. Measured both ways.
+Future<int> withoutSignalsObserver(Future<int> Function() run) async {
+  final saved = sig.SignalsObserver.instance;
+  sig.SignalsObserver.instance = null;
+  try {
+    return await run();
+  } finally {
+    sig.SignalsObserver.instance = saved;
+  }
+}

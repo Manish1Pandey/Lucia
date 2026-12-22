@@ -115,6 +115,23 @@ Map<String, Contender Function()> contenders() => {
       () => cart.add(1),
     );
   },
+  // Opt-in no-rebuild text: the change itself puts the string into the
+  // RenderParagraph (the same `text` setter every Text update ends in), so
+  // its whole cost is inside `change()`; buildScope finds nothing dirty.
+  'lucia WatchText': () {
+    final cell = lucia.Cell(0);
+    return Contender(
+      _host(lucia.WatchText(() => '${cell.state}')),
+      () => cell.set(cell.peek + 1),
+    );
+  },
+  'lucia WatchText list add': () {
+    final cart = lucia.ListCell<int>();
+    return Contender(
+      _host(lucia.WatchText(() => '${cart.length}')),
+      () => cart.add(1),
+    );
+  },
   'getx Obx': () {
     final count = getx.RxInt(0);
     return Contender(

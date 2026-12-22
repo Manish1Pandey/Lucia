@@ -27,14 +27,14 @@ class TodoApp extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Todos'),
         actions: [
-          Watch((context) => Padding(
-                padding: const EdgeInsets.all(16),
-                child: Badge(
-                  key: const Key('doneBadge'),
-                  label: Text('${todos.doneCount.value}'),
-                  child: const Icon(Icons.check_circle),
-                ),
-              )),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Badge(
+              key: const Key('doneBadge'),
+              label: Text('${todos.doneCount.value}'),
+              child: const Icon(Icons.check_circle),
+            ),
+          ),
         ],
       ),
       body: Column(children: [
@@ -48,14 +48,14 @@ class TodoApp extends StatelessWidget {
           ),
           IconButton(key: const Key('add'), icon: const Icon(Icons.add), onPressed: todos.submit),
         ]),
-        Watch((context) => SegmentedButton<Filter>(
-              segments: [
-                for (final f in Filter.values) ButtonSegment(value: f, label: Text(f.name)),
-              ],
-              selected: {todos.filter.value},
-              onSelectionChanged: (s) => todos.filter.value = s.first,
-            )),
-        Watch((context) => todos.sync.isRunning
+        SegmentedButton<Filter>(
+          segments: [
+            for (final f in Filter.values) ButtonSegment(value: f, label: Text(f.name)),
+          ],
+          selected: {todos.filter.value},
+          onSelectionChanged: (s) => todos.filter.value = s.first,
+        ),
+        todos.sync.isRunning
             ? const CircularProgressIndicator()
             : TextButton(
                 key: Key(todos.sync.error == null ? 'sync' : 'retry'),
@@ -65,20 +65,20 @@ class TodoApp extends StatelessWidget {
                     : todos.sync.isIdle
                         ? 'Sync'
                         : 'Synced - sync again'),
-              )),
+              ),
         Expanded(
-          child: Watch((context) => ListView(children: [
-                for (final t in todos.visible)
-                  ListTile(
-                    key: Key('todo-${t.id}'),
-                    leading: Checkbox(value: t.done, onChanged: (_) => todos.toggle(t.id)),
-                    title: Text(t.title),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete),
-                      onPressed: () => todos.delete(t.id),
-                    ),
-                  ),
-              ])),
+          child: ListView(children: [
+            for (final t in todos.visible)
+              ListTile(
+                key: Key('todo-${t.id}'),
+                leading: Checkbox(value: t.done, onChanged: (_) => todos.toggle(t.id)),
+                title: Text(t.title),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete),
+                  onPressed: () => todos.delete(t.id),
+                ),
+              ),
+          ]),
         ),
       ]),
     );

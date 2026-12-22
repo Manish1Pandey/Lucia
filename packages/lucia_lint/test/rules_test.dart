@@ -421,6 +421,42 @@ extension OnBase on Base {
       },
     );
 
+    ruleTest(
+      'extension members on a class type are protected for that class',
+      ProtectedMember.new,
+      (t) async {
+        addBase(t);
+        t.newFile('${t.testPackageRootPath}/lib/fields.dart', r'''
+import 'package:lucia/lucia.dart';
+import 'base.dart';
+extension Fields<S extends Base> on S {
+  @protected
+  int field() => 0;
+}
+extension Plain on Base {
+  @protected
+  int plain() => 0;
+}
+''');
+        const code = r'''
+import 'base.dart';
+import 'fields.dart';
+class Sub extends Base {
+  late final a = field();
+  int b() => plain() + this.field();
+}
+void outside(Base b) {
+  b.field();
+  b.plain();
+}
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'field();\n  b.plain'), 5),
+          t.lint(at(code, 'plain();\n}'), 5),
+        ]);
+      },
+    );
+
     ruleTest('test files get no exemption', ProtectedMember.new, (t) async {
       addBase(t);
       t.fileInPackage = 'test/base_test.dart';

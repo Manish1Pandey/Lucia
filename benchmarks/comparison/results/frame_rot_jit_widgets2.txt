@@ -1,0 +1,108 @@
+23:49  up 13 days, 11:09, 1 user, load averages: 3.92 7.14 6.86
+FRAME 0 0 Lucia 835
+FRAME 0 1 Riverpod 869
+FRAME 0 2 Riverpod gen 869
+FRAME 0 3 BLoC 828
+FRAME 0 4 BLoC Cubit 870
+FRAME 0 5 GetX 951
+FRAME 0 6 Provider 969
+FRAME 0 7 MobX 801
+FRAME 0 8 signals 822
+FRAME 0 9 Redux 863
+FRAME 1 0 Riverpod 1182
+FRAME 1 1 Riverpod gen 1161
+FRAME 1 2 BLoC 859
+FRAME 1 3 BLoC Cubit 939
+FRAME 1 4 GetX 1174
+FRAME 1 5 Provider 925
+FRAME 1 6 MobX 887
+FRAME 1 7 signals 878
+FRAME 1 8 Redux 869
+FRAME 1 9 Lucia 920
+FRAME 2 0 Riverpod gen 1045
+FRAME 2 1 BLoC 1116
+FRAME 2 2 BLoC Cubit 907
+FRAME 2 3 GetX 996
+FRAME 2 4 Provider 809
+FRAME 2 5 MobX 775
+FRAME 2 6 signals 891
+FRAME 2 7 Redux 791
+FRAME 2 8 Lucia 760
+FRAME 2 9 Riverpod 902
+FRAME 3 0 BLoC 830
+FRAME 3 1 BLoC Cubit 913
+FRAME 3 2 GetX 980
+FRAME 3 3 Provider 867
+FRAME 3 4 MobX 928
+FRAME 3 5 signals 953
+FRAME 3 6 Redux 947
+FRAME 3 7 Lucia 1265
+FRAME 3 8 Riverpod 1307
+FRAME 3 9 Riverpod gen 994
+FRAME 4 0 BLoC Cubit 987
+FRAME 4 1 GetX 856
+FRAME 4 2 Provider 1413
+FRAME 4 3 MobX 775
+FRAME 4 4 signals 853
+FRAME 4 5 Redux 914
+FRAME 4 6 Lucia 1003
+FRAME 4 7 Riverpod 1383
+FRAME 4 8 Riverpod gen 993
+FRAME 4 9 BLoC 1008
+FRAME 5 0 GetX 1170
+FRAME 5 1 Provider 870
+FRAME 5 2 MobX 806
+FRAME 5 3 signals 826
+FRAME 5 4 Redux 785
+FRAME 5 5 Lucia 789
+FRAME 5 6 Riverpod 1001
+FRAME 5 7 Riverpod gen 984
+FRAME 5 8 BLoC 904
+FRAME 5 9 BLoC Cubit 1166
+FRAME 6 0 Provider 847
+FRAME 6 1 MobX 893
+FRAME 6 2 signals 1080
+FRAME 6 3 Redux 1072
+FRAME 6 4 Lucia 796
+FRAME 6 5 Riverpod 986
+FRAME 6 6 Riverpod gen 1055
+FRAME 6 7 BLoC 810
+FRAME 6 8 BLoC Cubit 845
+FRAME 6 9 GetX 1115
+FRAME 7 0 MobX 765
+FRAME 7 1 signals 1003
+FRAME 7 2 Redux 828
+FRAME 7 3 Lucia 797
+FRAME 7 4 Riverpod 868
+FRAME 7 5 Riverpod gen 869
+FRAME 7 6 BLoC 810
+FRAME 7 7 BLoC Cubit 920
+FRAME 7 8 GetX 748
+FRAME 7 9 Provider 838
+FRAME 8 0 signals 954
+FRAME 8 1 Redux 878
+FRAME 8 2 Lucia 883
+FRAME 8 3 Riverpod 1164
+FRAME 8 4 Riverpod gen 1061
+FRAME 8 5 BLoC 927
+FRAME 8 6 BLoC Cubit 1004
+FRAME 8 7 GetX 777
+FRAME 8 8 Provider 912
+FRAME 8 9 MobX 874
+Failed to code sign binary: exit code: 1  /Users/Manish.pandey/Desktop/Lucia/benchmarks/comparison/build/native_assets/macos/objective_c.dylib: replacing existing signature
+/Users/Manish.pandey/Desktop/Lucia/benchmarks/comparison/build/native_assets/macos/objective_c.dylib: No such file or directory
+FRAME 9 0 Redux NA
+FRAME 9 1 Lucia 848
+FRAME 9 2 Riverpod 996
+FRAME 9 3 Riverpod gen 937
+Failed to create universal binary:
+lipo: open() failed, errno=17 (File exists) for '/Users/Manish.pandey/Desktop/Lucia/benchmarks/comparison/build/native_assets/macos/objective_c.dylib'
+FRAME 9 4 BLoC NA
+FRAME 9 5 BLoC Cubit 942
+FRAME 9 6 GetX 821
+FRAME 9 7 Provider 889
+FRAME 9 8 MobX 904
+Failed to code sign binary: exit code: 1  /Users/Manish.pandey/Desktop/Lucia/benchmarks/comparison/build/native_assets/macos/objective_c.dylib: replacing existing signature
+/Users/Manish.pandey/Desktop/Lucia/benchmarks/comparison/build/native_assets/macos/objective_c.dylib: No such file or directory
+FRAME 9 9 signals NA
+23:58  up 13 days, 11:18, 1 user, load averages: 4.75 5.25 6.05

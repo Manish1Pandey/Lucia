@@ -340,3 +340,34 @@ logger's default filter is `DevelopmentFilter`; logging builds nothing) and
 - `test/` 36 tests. `bench/overhead_test.dart` overhead.
 - `*.pre_obs`: the Lucia stack, adapter, Crashlytics test and this file before the rerun.
 - `tool/count_setup.dart` line counts. `results/*.md` raw tables.
+
+## fill: provider, mobx, signals, redux (2026-12-21, work Mac, Flutter 3.50.1)
+
+New stacks, each with its library's own state-change hook where it has one:
+`lib/stacks/provider_stack.dart` (ChangeNotifier has no observer: a hand-written `Logged`
+mixin), `mobx_stack.dart` (`mainContext.spy`), `signals_stack.dart` (`SignalsObserver`),
+`redux_stack.dart` (middleware); shared `logging_common.dart` (the riverpod+logging
+`Observe` setup on package:logging, plus `track` for analytics), counted into each.
+MobX, signals and Redux set their hook in development only, as their docs advise.
+signals' observer only runs in debug builds (`kDebugMode` test in signals_core 7.0.0
+`signal.dart`), so it cannot log state changes in an AOT/release build.
+`test/same_output_test.dart`: 36/36 pass (12 stacks x 3 envs).
+
+| | setup lines (classes) | AOT prod overhead ns | AOT dev overhead ns | JIT base ns |
+|---|---|---|---|---|
+| lucia | **25** (0) | -0.3..+0.2 | **+289..+307** | **23.2-25.9** |
+| provider+logging | 66 (2) | n/a (needs Flutter); JIT -2/-1/-0 | n/a; JIT +1,368/+1,788/+1,446 | 30.9-46.1 |
+| mobx+logging | 67 (1) | -0.3..+0.4 | +1,663..+1,747 | 481-746 |
+| redux+logging | 68 (1) | -0.2..+0.1 | +1,438..+1,507 | 56.1-119.2 |
+| signals+logging | 89 (3) | -0.3..+0.3 (no release hook) | not possible (debug-only observer); JIT +968..+1,188 | 385-680 (debug DevTools observer on) |
+| riverpod+logging | 70 (3) | +47..+71 | +1,654..+1,726 | 3,315-3,703 |
+| getx | 56 (3) | n/a; JIT +120..+130 | n/a; JIT +1,461..+1,523 | 27.8-29.2 |
+
+Sources: `tool/count_setup.dart` (`results/setup_lines.md`); `bench_aot/run_fill.sh 5 21`
+(5 alternated processes x 21 paired rounds, range of the 5 process medians;
+`results/fill_overhead_aot_raw.txt`); `flutter test bench/overhead_test.dart` x 3
+(`results/fill_overhead_jit_run{1,2,3}.md`, noisy: load 4-6); base cost
+`bench/overhead_base_fill_test.dart`, one stack per process, 5 alternated processes, median
+of 9 runs each (`results/fill_base_jit.txt`). The new stack files are `dart format`ted at
+80 columns; the older files are not all formatted, which can only make the new rivals'
+counts a little higher, never Lucia's.

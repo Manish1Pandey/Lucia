@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_lucia/flutter_lucia.dart';
-import 'package:lucia/file_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucia_todo/main.dart';
 import 'package:material_ui/material_ui.dart';

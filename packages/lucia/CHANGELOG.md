@@ -1,3 +1,47 @@
+## Unreleased
+
+- New `StoreFields` extension: inside a store, `cell(v)`, `mutation<T>()`
+  and `persistedCell(key, v, ...)` make a field and own it in one step
+  (`late final filter = cell(Filter.all);` is `own(Cell(Filter.all))`).
+  Additive: extension members, so a store member with the same name still
+  wins and existing stores compile unchanged. `own` stays for every other
+  helper.
+- Faster `Cell` / `Store` changes on the web (no API or behaviour change):
+  on dart2js the shared change clock is a plain global bumped only for a
+  store some tracker has read (as on dart2wasm), the same-value test for
+  numbers is a `typeof` check instead of `Math.floor`, and a follower's
+  error handling is out of line. JS change one / change all in a Flutter
+  web build: about 10-11 -> 7 ns per set.
+- `ListCell`'s `fold`, `reduce`, `every`, `any`, `firstWhere`,
+  `lastWhere`, `singleWhere` and `indexWhere` subscribe once instead of
+  once per element (same results and errors; a tracked `fold` over 170
+  items about 2,440 -> 540 ns on the VM).
+- Lean cells' `set(v)` no longer returns its argument internally (a block
+  body instead of `=> value = next`; same API and behaviour). On
+  dart2wasm a caller that passed the result on (`void f() => cell.set(v)`)
+  boxed it, one allocation per set: wasm change all over 10,000
+  `LeanIntCell`s about 7.6-8.0 -> 6.1-6.5 ns per set. VM/AOT code and app
+  size unchanged.
+- dart2wasm: a `Cell<int>` is made as its own private class, so reading
+  it (`state`, `peek`, `value`) returns the unboxed int with no type check
+  and no box stored back into the cell (same behaviour; `luciaShownType`
+  still shows `Cell<int>`). wasm change one about 10.3 -> 5.3 ns per set.
+- dart2wasm: an int `set` on a `Cell` no longer loads the boxed old value
+  (it was computed as a `select` on every change), and a cell no tracker
+  has read skips the version bump and the change clock (only trackers
+  compare versions, and a tracker flags a source before it records one).
+  wasm change all about 7.9 -> 7.7 ns per set, change one 5.4 -> 5.2.
+- dart2js: a store no tracker has read skips its version bump on a change,
+  as it already skipped the change clock (one field store less per set;
+  about 0.1 ns, +4 B gzip).
+- `ListCell.add` moves the shared change clock only for a list some
+  tracker has read, on every platform (the tracker flag is now set on the
+  VM too; +16 B AOT in an app with `Watch`).
+- Debug builds: the two assert helpers on every change and every
+  untracked read (`debugChangeHook`, `debugUntrackedReadHook` checks) are
+  inlined, so a debug-mode change or read no longer makes a call while no
+  hook is set. Release code unchanged.
+
 ## 0.8.0
 
 First public release. Versions 0.1 to 0.7 were internal; their features are

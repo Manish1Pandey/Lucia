@@ -98,7 +98,7 @@ final class Derived<T> extends _Base<T> {
     _current?._read(this);
     // Fast path: verified since the last change anywhere. While computing
     // it is always behind, so a self-read still reaches the check in [peek].
-    if (_verifiedAt == _clock.now) return _cache;
+    if (_verifiedAt == _clockNow) return _cache;
     return peek;
   }
 
@@ -118,7 +118,7 @@ final class Derived<T> extends _Base<T> {
       throw StateError('Derived<$T> was disposed before it was read.');
     }
     if (_computing) return;
-    final now = _clock.now;
+    final now = _clockNow;
     if (_hasValue && _verifiedAt == now) return;
     if (!_hasValue || _tracker.isStale) {
       _recompute();
@@ -167,7 +167,7 @@ final class Derived<T> extends _Base<T> {
   @pragma('vm:prefer-inline')
   void _onSourceChanged() {
     if (_computing || _disposed) return;
-    final startedAt = _clock.now;
+    final startedAt = _clockNow;
     _computing = true;
     final tracker = _tracker;
     final value = tracker._trackUnguarded(_compute);
@@ -180,7 +180,7 @@ final class Derived<T> extends _Base<T> {
   /// another run (a [Derived] computing, an `Effect`, a `Watch` build) a
   /// change is not notified at once: see [Tracker._holds].
   void _recompute() {
-    final startedAt = _clock.now;
+    final startedAt = _clockNow;
     final outer = _current ?? _untrackedOuter;
     final tracker = _tracker;
     final T value;

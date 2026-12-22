@@ -9,3 +9,7 @@
 | getx | 56 | 3 |
 | bloc+sentry | 102 | 3 |
 | bloc+crashlytics | 50 | 2 |
+| provider+logging | 66 | 2 |
+| mobx+logging | 67 | 1 |
+| signals+logging | 89 | 3 |
+| redux+logging | 68 | 1 |

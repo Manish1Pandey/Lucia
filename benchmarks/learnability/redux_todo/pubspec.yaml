@@ -1,0 +1,23 @@
+name: redux_todo
+description: "The learnability todo app in Redux (redux + flutter_redux)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  redux: ^5.0.0
+  flutter_redux: ^0.10.0
+  shared_preferences: ^2.5.3
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

@@ -4,7 +4,6 @@ import 'package:lucia/file_storage.dart';
 import 'package:lucia/lucia.dart';
 import 'package:lucia_test/lucia_test.dart';
 import 'package:lucia_todo/todo.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUp(() async {

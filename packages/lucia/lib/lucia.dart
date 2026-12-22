@@ -77,6 +77,7 @@ export 'src/core.dart'
         Source,
         Store,
         StoreFamilyRef,
+        StoreFields,
         StoreHooks,
         StoreRef,
         TimedReaction,

@@ -8,12 +8,12 @@ class TodoStore extends Store<List<Todo>> {
   TodoStore(this.syncer) : super(const []);
 
   final Future<void> Function() syncer;
-  late final filter = own(Filter.all.cell);
-  late final input = own(TextCell());
-  late final sync = own(Mutation<void>());
+  late final filter = cell(Filter.all);
+  late final input = textCell();
+  late final sync = mutation<void>();
 
   /// Lifetime count of items marked done, saved across restarts.
-  late final doneCount = own(PersistedCell('todo.doneCount', 0));
+  late final doneCount = persistedCell('todo.doneCount', 0);
   var _nextId = 0;
 
   List<Todo> get visible => switch (filter.value) {

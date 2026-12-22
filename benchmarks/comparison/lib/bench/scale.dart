@@ -319,6 +319,18 @@ class ReduxHolders extends Holders {
   }
 }
 
+/// signals with its default debug observer off (fill 2026-12-21): in debug
+/// builds (flutter test) signals 7 sets `SignalsObserver.instance` to a
+/// DevTools observer that logs every update with the value's toString;
+/// release builds have none. Measured both ways.
+class SignalsNoObserverHolders extends SignalsHolders {
+  @override
+  void create(int count) {
+    sig.SignalsObserver.instance = null;
+    super.create(count);
+  }
+}
+
 final scaleRow = <String, Holders Function()>{
   'Lucia': LuciaHolders.new,
   'Riverpod': RiverpodHolders.new,
@@ -328,4 +340,5 @@ final scaleRow = <String, Holders Function()>{
   'MobX': MobxHolders.new,
   'signals': SignalsHolders.new,
   'Redux': ReduxHolders.new,
+  'signals-noobs': SignalsNoObserverHolders.new,
 };

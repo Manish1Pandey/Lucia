@@ -1,0 +1,54 @@
+--- a/packages/lucia/lib/src/core/extras.dart
++++ b/packages/lucia/lib/src/core/extras.dart
+@@ -355,7 +355,7 @@
+ ///   TodoStore() : super(const []);
+ ///   late final filter = cell('all');
+ ///   late final saving = mutation<void>();
+-///   late final visits = persistedCell('todo.visits', 0);
++///   late final visits = cell(0, persist: 'todo.visits'); // saved
+ /// }
+ /// ```
+ ///
+@@ -363,9 +363,40 @@
+ /// `own`. A store member with the same name wins over these.
+ extension StoreFields<S extends Store<Object?>> on S {
+   /// A [Cell] holding [initial], disposed with this store.
++  ///
++  /// With [persist], the cell's value is also saved under that key in
++  /// [Lucia.storage] and restored when it is first read (FR-26): the same
++  /// cell, saved.
++  ///
++  /// ```dart
++  /// late final doneCount = cell(0, persist: 'todo.doneCount');
++  /// ```
++  ///
++  /// `bool`, `int`, `double`, `num` and `String` values (nullable too) need
++  /// nothing else. For any other type give [fromJson], and [toJson] unless
++  /// the value is already JSON; both are used only with [persist]. The cell
++  /// is then a [PersistedCell] (saving and restoring work as described
++  /// there); for a saved version, migration or expiry use [persistedCell].
++  /// Without [persist] no saving code is reached.
+   @protected
+-  Cell<V> cell<V>(V initial, {String? label}) =>
+-      own(Cell<V>(initial, label: label));
++  Cell<V> cell<V>(
++    V initial, {
++    String? label,
++    String? persist,
++    Object? Function(V value)? toJson,
++    V Function(Object? json)? fromJson,
++  }) {
++    if (identical(persist, null)) return own(Cell<V>(initial, label: label));
++    return own(
++      PersistedCell<V>(
++        persist!,
++        initial,
++        toJson: toJson,
++        fromJson: fromJson,
++        label: label,
++      ),
++    );
++  }
+ 
+   /// A [Mutation], disposed with this store.
+   @protected

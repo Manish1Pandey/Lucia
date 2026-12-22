@@ -155,7 +155,7 @@ const Set<String> _luciaNames = {
   'AsyncStore',
   'BatchSink',
   'Cell',
-  '_IntCell', 'luciaShownType',
+  '_IntCell', '_IntCellInt', 'luciaShownType', '_sameAsValue',
   '_traceLineWanted', //
   'CellOf', 'ConsoleSink', 'CrashReporter', 'Derived', 'Disposable', //
   'Effect', 'Family', 'ListCell', 'LogLevel', 'LogRecord', 'LogSink', //
@@ -169,7 +169,7 @@ const Set<String> _luciaNames = {
   'PersistedCell', '_isJsonScalar', 'storeRefInstances', //
   'resetStoreRefsExcept', //
   'Readable', 'ReportableError', 'RetryPolicy', 'SetCell', 'Store', //
-  'StoreFamilyRef', 'StoreRef', 'Tracker', 'Transition', //
+  'StoreFamilyRef', 'StoreFields', 'StoreRef', 'Tracker', 'Transition', //
   'TransitionLog', 'Undo', '_Action', '_Base', '_ChangeClock', '_Dep', //
   '_Many', //
   '_InPlace', '_InPlaceUpdate', '_Run', '_Selection', '_StoreCore', //
@@ -180,6 +180,7 @@ const Set<String> _luciaNames = {
   '_serviceError', '_serviceTransition', '_settled', '_storeCreated', //
   '_storesJson', //
   '_untracked', '_unwindTo', '_updateReporting', 'batch', //
+  '_followerFailed', '_tick', '_clockNow', //
   'debugListenerCount', 'debugReplaceState', 'inCancelledRun', //
   'debugSetTakesFastPath', //
   'isLuciaStore', 'markStoreReady', 'onRunCancel', //
@@ -252,6 +253,8 @@ const Set<String> _listCellMembers = {
   'removeLast', 'removeRange', 'removeWhere', 'replaceRange', //
   'retainWhere', 'set', 'setAll', 'setRange', 'shuffle', 'sort', //
   'sublist', 'toList', 'toString', //
+  'fold', 'reduce', 'every', 'any', 'firstWhere', 'lastWhere', //
+  'singleWhere', 'indexWhere', //
 };
 const Set<String> _itemsCellMembers = {
   '_addSlow', '_assign', '_sameContents', '_setAtSlow', '_snapshot', //

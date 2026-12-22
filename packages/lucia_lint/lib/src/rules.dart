@@ -582,10 +582,7 @@ class _ProtectedMemberVisitor extends SimpleAstVisitor<void> {
       if (_check(
         node,
         element,
-        () => rule.reportAtNode(
-          node,
-          arguments: [node.name, element!.enclosingElement!.displayName],
-        ),
+        (owner) => rule.reportAtNode(node, arguments: [node.name, owner]),
       )) {
         return;
       }
@@ -596,11 +593,8 @@ class _ProtectedMemberVisitor extends SimpleAstVisitor<void> {
   void visitPatternField(PatternField node) {
     final element = node.element;
     final name = node.name?.name;
-    _check(node, element, () {
-      final arguments = [
-        node.effectiveName ?? element!.displayName,
-        element!.enclosingElement!.displayName,
-      ];
+    _check(node, element, (owner) {
+      final arguments = [node.effectiveName ?? element!.displayName, owner];
       if (name != null) {
         rule.reportAtToken(name, arguments: arguments);
       } else {
@@ -611,13 +605,19 @@ class _ProtectedMemberVisitor extends SimpleAstVisitor<void> {
 
   /// Reports through [report] when [element] is a Lucia-protected member
   /// used where it is not allowed. Returns whether it reported.
-  bool _check(AstNode node, Element? element, void Function() report) {
+  bool _check(
+    AstNode node,
+    Element? element,
+    void Function(String owner) report,
+  ) {
     if (!isLuciaProtectedMember(element)) return false;
     final member = element!.baseElement;
     if (library != null && member.library == library) return false;
-    final definingClass = member.enclosingElement! as InterfaceElement;
-    if (_inSubtypeOf(node, definingClass)) return false;
-    report();
+    final definingClass = luciaProtectedOwner(member);
+    if (definingClass == null || _inSubtypeOf(node, definingClass)) {
+      return false;
+    }
+    report(definingClass.displayName);
     return true;
   }
 

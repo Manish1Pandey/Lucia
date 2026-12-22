@@ -173,10 +173,12 @@ saves data between app starts, or needs undo. Those are covered later in
 this guide.
 
 A store can keep cells and other helpers in its fields (variables that
-belong to the class). Wrap each one in `own(...)` and put it in a
-`late final` field. `late final` means: set once, a little later. Do this
-for every cell, `Mutation`, `Derived` or other helper a store keeps. Every
-store in this guide does it.
+belong to the class). Put each one in a `late final` field. `late final`
+means: set once, a little later. Make a cell field with `cell(...)`;
+`mutation()`, `persistedCell(...)` and (in Flutter) `textCell()` make the
+other common fields the same way. Wrap any other helper (`Derived`,
+`AsyncCell`, ...) in `own(...)`; `own(Cell(...))` is the same as
+`cell(...)`. Every store in this guide does one or the other.
 
 Lucia cleans up each one (called *disposing*) when the store is removed.
 That stops timers and pending work when the screen goes away:
@@ -187,8 +189,9 @@ import 'package:flutter_lucia/flutter_lucia.dart';
 class SearchStore extends Store<List<String>> {
   SearchStore() : super(const []);
 
-  late final query = own(''.cell);
-  late final saving = own(Mutation<void>());
+  late final query = cell('');
+  late final saving = mutation<void>();
+  late final count = own(Derived(() => state.length));
 }
 ```
 
@@ -2391,8 +2394,8 @@ enum Filter { all, active, done }
 class TodoStore extends Store<List<Todo>> {
   TodoStore() : super(const []);
 
-  late final filter = own(Cell(Filter.all));
-  late final input = own(TextCell());
+  late final filter = cell(Filter.all);
+  late final input = textCell();
   int _nextId = 0;
 
   void add(String title) {

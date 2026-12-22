@@ -1,0 +1,230 @@
+{
+ "meta": {
+  "started": "2026-12-21T15:44:35+05:30",
+  "finished": "2026-12-21T15:48:19+05:30",
+  "lucia_src_sha1_start": "1a8983e0e715",
+  "lucia_src_sha1_end": "8480014ef858",
+  "lucia_changed_during_run": true,
+  "rounds": 9,
+  "order": "rotated by one library per round",
+  "load_avg_1min_min_max": [
+   3.294921875,
+   4.78759765625
+  ],
+  "units": "ns; [min, median, max] over rounds; each round is one fresh process per measurement, itself the median of 5 runs"
+ },
+ "summary": {
+  "Lucia": {
+   "derived": [
+    20,
+    20,
+    22
+   ],
+   "append": [
+    11,
+    11,
+    13
+   ],
+   "derived_listener_calls": 200000,
+   "append_listener_calls": 10000
+  },
+  "Provider": {
+   "derived": [
+    24,
+    25,
+    42
+   ],
+   "append": [
+    13,
+    14,
+    15
+   ],
+   "derived_listener_calls": 200000,
+   "append_listener_calls": 10000
+  },
+  "GetX": {
+   "derived": [
+    46,
+    47,
+    50
+   ],
+   "append": [
+    24,
+    27,
+    32
+   ],
+   "derived_listener_calls": 200000,
+   "append_listener_calls": 10000
+  }
+ },
+ "runs": {
+  "Lucia": [
+   {
+    "derived": 21,
+    "derived_listener_calls": 200000,
+    "append": 11,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 22,
+    "derived_listener_calls": 200000,
+    "append": 13,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 20,
+    "derived_listener_calls": 200000,
+    "append": 11,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 20,
+    "derived_listener_calls": 200000,
+    "append": 12,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 20,
+    "derived_listener_calls": 200000,
+    "append": 11,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 20,
+    "derived_listener_calls": 200000,
+    "append": 11,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 20,
+    "derived_listener_calls": 200000,
+    "append": 11,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 20,
+    "derived_listener_calls": 200000,
+    "append": 11,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 21,
+    "derived_listener_calls": 200000,
+    "append": 11,
+    "append_listener_calls": 10000
+   }
+  ],
+  "Provider": [
+   {
+    "derived": 42,
+    "derived_listener_calls": 200000,
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 25,
+    "derived_listener_calls": 200000,
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 24,
+    "derived_listener_calls": 200000,
+    "append": 15,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 24,
+    "derived_listener_calls": 200000,
+    "append": 13,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 25,
+    "derived_listener_calls": 200000,
+    "append": 13,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 25,
+    "derived_listener_calls": 200000,
+    "append": 13,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 24,
+    "derived_listener_calls": 200000,
+    "append": 13,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 24,
+    "derived_listener_calls": 200000,
+    "append": 14,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 25,
+    "derived_listener_calls": 200000,
+    "append": 14,
+    "append_listener_calls": 10000
+   }
+  ],
+  "GetX": [
+   {
+    "derived": 50,
+    "derived_listener_calls": 200000,
+    "append": 32,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 49,
+    "derived_listener_calls": 200000,
+    "append": 29,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 46,
+    "derived_listener_calls": 200000,
+    "append": 30,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 47,
+    "derived_listener_calls": 200000,
+    "append": 24,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 47,
+    "derived_listener_calls": 200000,
+    "append": 25,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 49,
+    "derived_listener_calls": 200000,
+    "append": 25,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 47,
+    "derived_listener_calls": 200000,
+    "append": 27,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 46,
+    "derived_listener_calls": 200000,
+    "append": 26,
+    "append_listener_calls": 10000
+   },
+   {
+    "derived": 49,
+    "derived_listener_calls": 200000,
+    "append": 30,
+    "append_listener_calls": 10000
+   }
+  ]
+ }
+}
