@@ -1,0 +1,1866 @@
+LOAD r0 start { 2.12 3.08 3.57 }
+r0 PASS 0 Lucia 355.0
+r0 PASS 0 Riverpod 519.8
+r0 PASS 0 Riverpod gen 456.6
+r0 PASS 0 BLoC 415.9
+r0 PASS 0 BLoC Cubit 420.9
+r0 PASS 0 GetX 343.8
+r0 PASS 0 Provider 364.3
+r0 PASS 0 MobX 355.5
+r0 PASS 0 signals 390.8
+r0 PASS 0 Redux 370.0
+r0 PASS 1 Riverpod 450.4
+r0 PASS 1 Riverpod gen 439.8
+r0 PASS 1 BLoC 388.6
+r0 PASS 1 BLoC Cubit 390.5
+r0 PASS 1 GetX 334.5
+r0 PASS 1 Provider 398.0
+r0 PASS 1 MobX 353.6
+r0 PASS 1 signals 387.8
+r0 PASS 1 Redux 354.8
+r0 PASS 1 Lucia 328.3
+r0 PASS 2 Riverpod gen 416.7
+r0 PASS 2 BLoC 373.3
+r0 PASS 2 BLoC Cubit 384.7
+r0 PASS 2 GetX 324.2
+r0 PASS 2 Provider 347.2
+r0 PASS 2 MobX 337.3
+r0 PASS 2 signals 402.5
+r0 PASS 2 Redux 366.6
+r0 PASS 2 Lucia 329.5
+r0 PASS 2 Riverpod 406.6
+r0 PASS 3 BLoC 368.0
+r0 PASS 3 BLoC Cubit 360.4
+r0 PASS 3 GetX 325.0
+r0 PASS 3 Provider 336.8
+r0 PASS 3 MobX 337.4
+r0 PASS 3 signals 374.2
+r0 PASS 3 Redux 353.2
+r0 PASS 3 Lucia 320.5
+r0 PASS 3 Riverpod 404.1
+r0 PASS 3 Riverpod gen 395.9
+r0 PASS 4 BLoC Cubit 368.3
+r0 PASS 4 GetX 348.2
+r0 PASS 4 Provider 359.9
+r0 PASS 4 MobX 342.5
+r0 PASS 4 signals 367.5
+r0 PASS 4 Redux 350.6
+r0 PASS 4 Lucia 321.6
+r0 PASS 4 Riverpod 407.3
+r0 PASS 4 Riverpod gen 402.3
+r0 PASS 4 BLoC 363.5
+r0 PASS 5 GetX 324.3
+r0 PASS 5 Provider 333.9
+r0 PASS 5 MobX 337.4
+r0 PASS 5 signals 413.7
+r0 PASS 5 Redux 358.2
+r0 PASS 5 Lucia 322.7
+r0 PASS 5 Riverpod 403.1
+r0 PASS 5 Riverpod gen 429.7
+r0 PASS 5 BLoC 361.6
+r0 PASS 5 BLoC Cubit 365.0
+r0 PASS 6 Provider 342.6
+r0 PASS 6 MobX 383.2
+r0 PASS 6 signals 369.0
+r0 PASS 6 Redux 355.2
+r0 PASS 6 Lucia 325.9
+r0 PASS 6 Riverpod 397.9
+r0 PASS 6 Riverpod gen 394.0
+r0 PASS 6 BLoC 360.8
+r0 PASS 6 BLoC Cubit 359.6
+r0 PASS 6 GetX 327.8
+r0 PASS 7 MobX 334.0
+r0 PASS 7 signals 377.2
+r0 PASS 7 Redux 354.9
+r0 PASS 7 Lucia 338.9
+r0 PASS 7 Riverpod 400.4
+r0 PASS 7 Riverpod gen 399.9
+r0 PASS 7 BLoC 365.2
+r0 PASS 7 BLoC Cubit 371.3
+r0 PASS 7 GetX 328.9
+r0 PASS 7 Provider 377.1
+r0 PASS 8 signals 386.1
+r0 PASS 8 Redux 356.5
+r0 PASS 8 Lucia 329.9
+r0 PASS 8 Riverpod 391.9
+r0 PASS 8 Riverpod gen 392.4
+r0 PASS 8 BLoC 367.2
+r0 PASS 8 BLoC Cubit 371.2
+r0 PASS 8 GetX 327.7
+r0 PASS 8 Provider 343.5
+r0 PASS 8 MobX 337.9
+r0 PASS 9 Redux 363.3
+r0 PASS 9 Lucia 327.2
+r0 PASS 9 Riverpod 396.5
+r0 PASS 9 Riverpod gen 393.0
+r0 PASS 9 BLoC 366.3
+r0 PASS 9 BLoC Cubit 370.1
+r0 PASS 9 GetX 330.7
+r0 PASS 9 Provider 343.7
+r0 PASS 9 MobX 339.9
+r0 PASS 9 signals 385.7
+r0 PASS 10 Lucia 322.3
+r0 PASS 10 Riverpod 397.6
+r0 PASS 10 Riverpod gen 396.9
+r0 PASS 10 BLoC 374.4
+r0 PASS 10 BLoC Cubit 406.5
+r0 PASS 10 GetX 405.7
+r0 PASS 10 Provider 417.0
+r0 PASS 10 MobX 350.5
+r0 PASS 10 signals 380.6
+r0 PASS 10 Redux 369.3
+r0 PASS 11 Riverpod 393.2
+r0 PASS 11 Riverpod gen 400.3
+r0 PASS 11 BLoC 366.6
+r0 PASS 11 BLoC Cubit 376.5
+r0 PASS 11 GetX 331.6
+r0 PASS 11 Provider 344.9
+r0 PASS 11 MobX 341.0
+r0 PASS 11 signals 383.5
+r0 PASS 11 Redux 424.0
+r0 PASS 11 Lucia 337.8
+r0 PASS 12 Riverpod gen 422.6
+r0 PASS 12 BLoC 377.6
+r0 PASS 12 BLoC Cubit 369.6
+r0 PASS 12 GetX 335.3
+r0 PASS 12 Provider 357.5
+r0 PASS 12 MobX 341.5
+r0 PASS 12 signals 382.4
+r0 PASS 12 Redux 363.4
+r0 PASS 12 Lucia 332.4
+r0 PASS 12 Riverpod 398.8
+r0 PASS 13 BLoC 376.2
+r0 PASS 13 BLoC Cubit 387.0
+r0 PASS 13 GetX 370.6
+r0 PASS 13 Provider 351.1
+r0 PASS 13 MobX 346.8
+r0 PASS 13 signals 387.5
+r0 PASS 13 Redux 368.9
+r0 PASS 13 Lucia 334.2
+r0 PASS 13 Riverpod 399.1
+r0 PASS 13 Riverpod gen 395.4
+r0 PASS 14 BLoC Cubit 375.9
+r0 PASS 14 GetX 337.1
+r0 PASS 14 Provider 354.6
+r0 PASS 14 MobX 348.9
+r0 PASS 14 signals 381.3
+r0 PASS 14 Redux 376.1
+r0 PASS 14 Lucia 339.2
+r0 PASS 14 Riverpod 397.1
+r0 PASS 14 Riverpod gen 402.6
+r0 PASS 14 BLoC 387.5
+r0 PASS 15 GetX 338.2
+r0 PASS 15 Provider 359.5
+r0 PASS 15 MobX 351.8
+r0 PASS 15 signals 393.0
+r0 PASS 15 Redux 370.1
+r0 PASS 15 Lucia 341.2
+r0 PASS 15 Riverpod 400.2
+r0 PASS 15 Riverpod gen 402.5
+r0 PASS 15 BLoC 418.2
+r0 PASS 15 BLoC Cubit 376.3
+r0 PASS 16 Provider 354.0
+r0 PASS 16 MobX 356.3
+r0 PASS 16 signals 384.7
+r0 PASS 16 Redux 365.0
+r0 PASS 16 Lucia 340.0
+r0 PASS 16 Riverpod 401.3
+r0 PASS 16 Riverpod gen 398.9
+r0 PASS 16 BLoC 382.6
+r0 PASS 16 BLoC Cubit 386.0
+r0 PASS 16 GetX 338.6
+r0 PASS 17 MobX 347.8
+r0 PASS 17 signals 387.5
+r0 PASS 17 Redux 369.3
+r0 PASS 17 Lucia 332.7
+r0 PASS 17 Riverpod 410.8
+r0 PASS 17 Riverpod gen 401.0
+r0 PASS 17 BLoC 380.6
+r0 PASS 17 BLoC Cubit 389.9
+r0 PASS 17 GetX 340.5
+r0 PASS 17 Provider 355.5
+r0 PASS 18 signals 393.1
+r0 PASS 18 Redux 370.6
+r0 PASS 18 Lucia 356.1
+r0 PASS 18 Riverpod 452.1
+r0 PASS 18 Riverpod gen 422.9
+r0 PASS 18 BLoC 383.0
+r0 PASS 18 BLoC Cubit 383.9
+r0 PASS 18 GetX 410.3
+r0 PASS 18 Provider 366.2
+r0 PASS 18 MobX 358.6
+r0 PASS 19 Redux 377.6
+r0 PASS 19 Lucia 348.3
+r0 PASS 19 Riverpod 425.6
+r0 PASS 19 Riverpod gen 400.8
+r0 PASS 19 BLoC 384.1
+r0 PASS 19 BLoC Cubit 396.5
+r0 PASS 19 GetX 352.9
+r0 PASS 19 Provider 360.7
+r0 PASS 19 MobX 372.7
+r0 PASS 19 signals 392.7
+r0 PASS 20 Lucia 351.4
+r0 PASS 20 Riverpod 418.8
+r0 PASS 20 Riverpod gen 402.6
+r0 PASS 20 BLoC 390.5
+r0 PASS 20 BLoC Cubit 390.6
+r0 PASS 20 GetX 349.9
+r0 PASS 20 Provider 359.3
+r0 PASS 20 MobX 359.2
+r0 PASS 20 signals 406.0
+r0 PASS 20 Redux 422.0
+r0 PASS 21 Riverpod 425.6
+r0 PASS 21 Riverpod gen 404.4
+r0 PASS 21 BLoC 386.4
+r0 PASS 21 BLoC Cubit 387.4
+r0 PASS 21 GetX 356.6
+r0 PASS 21 Provider 365.7
+r0 PASS 21 MobX 365.5
+r0 PASS 21 signals 394.0
+r0 PASS 21 Redux 377.5
+r0 PASS 21 Lucia 351.4
+r0 PASS 22 Riverpod gen 404.9
+r0 PASS 22 BLoC 397.9
+r0 PASS 22 BLoC Cubit 406.6
+r0 PASS 22 GetX 355.4
+r0 PASS 22 Provider 363.0
+r0 PASS 22 MobX 370.1
+r0 PASS 22 signals 398.3
+r0 PASS 22 Redux 380.7
+r0 PASS 22 Lucia 354.3
+r0 PASS 22 Riverpod 423.3
+r0 PASS 23 BLoC 392.9
+r0 PASS 23 BLoC Cubit 408.8
+r0 PASS 23 GetX 411.4
+r0 PASS 23 Provider 459.6
+r0 PASS 23 MobX 416.6
+r0 PASS 23 signals 395.5
+r0 PASS 23 Redux 387.9
+r0 PASS 23 Lucia 358.9
+r0 PASS 23 Riverpod 412.5
+r0 PASS 23 Riverpod gen 403.7
+r0 PASS 24 BLoC Cubit 399.6
+r0 PASS 24 GetX 344.8
+r0 PASS 24 Provider 380.5
+r0 PASS 24 MobX 391.5
+r0 PASS 24 signals 399.8
+r0 PASS 24 Redux 397.5
+r0 PASS 24 Lucia 385.5
+r0 PASS 24 Riverpod 425.3
+r0 PASS 24 Riverpod gen 430.1
+r0 PASS 24 BLoC 410.7
+r0 PASS 25 GetX 370.8
+r0 PASS 25 Provider 372.4
+r0 PASS 25 MobX 373.4
+r0 PASS 25 signals 400.5
+r0 PASS 25 Redux 383.5
+r0 PASS 25 Lucia 355.9
+r0 PASS 25 Riverpod 411.6
+r0 PASS 25 Riverpod gen 411.3
+r0 PASS 25 BLoC 439.0
+r0 PASS 25 BLoC Cubit 423.9
+r0 PASS 26 Provider 393.2
+r0 PASS 26 MobX 385.4
+r0 PASS 26 signals 427.6
+r0 PASS 26 Redux 396.1
+r0 PASS 26 Lucia 363.5
+r0 PASS 26 Riverpod 416.9
+r0 PASS 26 Riverpod gen 424.3
+r0 PASS 26 BLoC 400.6
+r0 PASS 26 BLoC Cubit 412.3
+r0 PASS 26 GetX 371.0
+r0 PASS 27 MobX 375.3
+r0 PASS 27 signals 403.3
+r0 PASS 27 Redux 493.4
+r0 PASS 27 Lucia 366.1
+r0 PASS 27 Riverpod 419.0
+r0 PASS 27 Riverpod gen 434.9
+r0 PASS 27 BLoC 406.0
+r0 PASS 27 BLoC Cubit 420.4
+r0 PASS 27 GetX 371.2
+r0 PASS 27 Provider 383.6
+r0 PASS 28 signals 408.5
+r0 PASS 28 Redux 400.0
+r0 PASS 28 Lucia 421.4
+r0 PASS 28 Riverpod 435.6
+r0 PASS 28 Riverpod gen 444.4
+r0 PASS 28 BLoC 411.6
+r0 PASS 28 BLoC Cubit 425.4
+r0 PASS 28 GetX 373.3
+r0 PASS 28 Provider 386.7
+r0 PASS 28 MobX 371.5
+r0 PASS 29 Redux 391.7
+r0 PASS 29 Lucia 367.0
+r0 PASS 29 Riverpod 424.5
+r0 PASS 29 Riverpod gen 439.1
+r0 PASS 29 BLoC 409.7
+r0 PASS 29 BLoC Cubit 428.7
+r0 PASS 29 GetX 372.5
+r0 PASS 29 Provider 381.6
+r0 PASS 29 MobX 380.3
+r0 PASS 29 signals 410.6
+r0 FRAME Lucia 339.6
+r0 FRAME Riverpod 409.1
+r0 FRAME Riverpod gen 403.2
+r0 FRAME BLoC 383.6
+r0 FRAME BLoC Cubit 387.2
+r0 FRAME GetX 344.3
+r0 FRAME Provider 360.3
+r0 FRAME MobX 354.5
+r0 FRAME signals 391.8
+r0 FRAME Redux 370.1
+LOAD r1 start { 1.97 2.94 3.50 }
+r1 PASS 0 Riverpod 458.2
+r1 PASS 0 Riverpod gen 443.2
+r1 PASS 0 BLoC 414.9
+r1 PASS 0 BLoC Cubit 407.6
+r1 PASS 0 GetX 358.0
+r1 PASS 0 Provider 368.6
+r1 PASS 0 MobX 350.9
+r1 PASS 0 signals 390.2
+r1 PASS 0 Redux 368.7
+r1 PASS 0 Lucia 352.8
+r1 PASS 1 Riverpod gen 493.5
+r1 PASS 1 BLoC 412.3
+r1 PASS 1 BLoC Cubit 398.3
+r1 PASS 1 GetX 339.4
+r1 PASS 1 Provider 352.7
+r1 PASS 1 MobX 338.9
+r1 PASS 1 signals 442.7
+r1 PASS 1 Redux 365.2
+r1 PASS 1 Lucia 326.3
+r1 PASS 1 Riverpod 422.4
+r1 PASS 2 BLoC 374.8
+r1 PASS 2 BLoC Cubit 371.6
+r1 PASS 2 GetX 326.8
+r1 PASS 2 Provider 337.3
+r1 PASS 2 MobX 338.2
+r1 PASS 2 signals 407.1
+r1 PASS 2 Redux 352.0
+r1 PASS 2 Lucia 322.7
+r1 PASS 2 Riverpod 417.4
+r1 PASS 2 Riverpod gen 400.4
+r1 PASS 3 BLoC Cubit 370.2
+r1 PASS 3 GetX 327.8
+r1 PASS 3 Provider 335.6
+r1 PASS 3 MobX 335.6
+r1 PASS 3 signals 372.0
+r1 PASS 3 Redux 375.4
+r1 PASS 3 Lucia 365.2
+r1 PASS 3 Riverpod 422.1
+r1 PASS 3 Riverpod gen 409.3
+r1 PASS 3 BLoC 361.4
+r1 PASS 4 GetX 327.5
+r1 PASS 4 Provider 348.5
+r1 PASS 4 MobX 339.1
+r1 PASS 4 signals 369.7
+r1 PASS 4 Redux 352.6
+r1 PASS 4 Lucia 321.4
+r1 PASS 4 Riverpod 403.8
+r1 PASS 4 Riverpod gen 403.8
+r1 PASS 4 BLoC 360.6
+r1 PASS 4 BLoC Cubit 361.9
+r1 PASS 5 Provider 340.3
+r1 PASS 5 MobX 333.2
+r1 PASS 5 signals 372.7
+r1 PASS 5 Redux 351.4
+r1 PASS 5 Lucia 325.4
+r1 PASS 5 Riverpod 396.9
+r1 PASS 5 Riverpod gen 391.7
+r1 PASS 5 BLoC 367.6
+r1 PASS 5 BLoC Cubit 362.8
+r1 PASS 5 GetX 323.8
+r1 PASS 6 MobX 338.5
+r1 PASS 6 signals 427.1
+r1 PASS 6 Redux 399.9
+r1 PASS 6 Lucia 334.6
+r1 PASS 6 Riverpod 405.8
+r1 PASS 6 Riverpod gen 391.3
+r1 PASS 6 BLoC 378.3
+r1 PASS 6 BLoC Cubit 367.8
+r1 PASS 6 GetX 327.9
+r1 PASS 6 Provider 339.6
+r1 PASS 7 signals 381.2
+r1 PASS 7 Redux 355.8
+r1 PASS 7 Lucia 328.6
+r1 PASS 7 Riverpod 399.1
+r1 PASS 7 Riverpod gen 403.0
+r1 PASS 7 BLoC 366.2
+r1 PASS 7 BLoC Cubit 369.2
+r1 PASS 7 GetX 335.7
+r1 PASS 7 Provider 343.0
+r1 PASS 7 MobX 339.8
+r1 PASS 8 Redux 353.5
+r1 PASS 8 Lucia 330.6
+r1 PASS 8 Riverpod 391.6
+r1 PASS 8 Riverpod gen 387.9
+r1 PASS 8 BLoC 371.9
+r1 PASS 8 BLoC Cubit 367.3
+r1 PASS 8 GetX 352.5
+r1 PASS 8 Provider 421.6
+r1 PASS 8 MobX 408.1
+r1 PASS 8 signals 431.5
+r1 PASS 9 Lucia 350.2
+r1 PASS 9 Riverpod 421.7
+r1 PASS 9 Riverpod gen 395.2
+r1 PASS 9 BLoC 371.6
+r1 PASS 9 BLoC Cubit 369.9
+r1 PASS 9 GetX 330.5
+r1 PASS 9 Provider 342.6
+r1 PASS 9 MobX 339.4
+r1 PASS 9 signals 375.4
+r1 PASS 9 Redux 360.5
+r1 PASS 10 Riverpod 394.6
+r1 PASS 10 Riverpod gen 394.2
+r1 PASS 10 BLoC 371.0
+r1 PASS 10 BLoC Cubit 374.0
+r1 PASS 10 GetX 335.7
+r1 PASS 10 Provider 342.2
+r1 PASS 10 MobX 343.5
+r1 PASS 10 signals 377.7
+r1 PASS 10 Redux 363.4
+r1 PASS 10 Lucia 336.1
+r1 PASS 11 Riverpod gen 398.7
+r1 PASS 11 BLoC 368.6
+r1 PASS 11 BLoC Cubit 374.3
+r1 PASS 11 GetX 338.3
+r1 PASS 11 Provider 395.9
+r1 PASS 11 MobX 356.8
+r1 PASS 11 signals 397.4
+r1 PASS 11 Redux 386.4
+r1 PASS 11 Lucia 403.3
+r1 PASS 11 Riverpod 405.9
+r1 PASS 12 BLoC 372.9
+r1 PASS 12 BLoC Cubit 382.8
+r1 PASS 12 GetX 336.2
+r1 PASS 12 Provider 351.1
+r1 PASS 12 MobX 343.0
+r1 PASS 12 signals 387.1
+r1 PASS 12 Redux 363.9
+r1 PASS 12 Lucia 336.1
+r1 PASS 12 Riverpod 403.2
+r1 PASS 12 Riverpod gen 392.6
+r1 PASS 13 BLoC Cubit 377.1
+r1 PASS 13 GetX 331.4
+r1 PASS 13 Provider 348.8
+r1 PASS 13 MobX 345.8
+r1 PASS 13 signals 378.9
+r1 PASS 13 Redux 365.6
+r1 PASS 13 Lucia 338.5
+r1 PASS 13 Riverpod 402.5
+r1 PASS 13 Riverpod gen 391.7
+r1 PASS 13 BLoC 381.1
+r1 PASS 14 GetX 387.8
+r1 PASS 14 Provider 357.4
+r1 PASS 14 MobX 364.6
+r1 PASS 14 signals 382.6
+r1 PASS 14 Redux 364.2
+r1 PASS 14 Lucia 339.1
+r1 PASS 14 Riverpod 405.3
+r1 PASS 14 Riverpod gen 392.5
+r1 PASS 14 BLoC 378.7
+r1 PASS 14 BLoC Cubit 375.8
+r1 PASS 15 Provider 355.3
+r1 PASS 15 MobX 379.1
+r1 PASS 15 signals 394.6
+r1 PASS 15 Redux 379.3
+r1 PASS 15 Lucia 343.7
+r1 PASS 15 Riverpod 400.3
+r1 PASS 15 Riverpod gen 403.9
+r1 PASS 15 BLoC 379.9
+r1 PASS 15 BLoC Cubit 375.8
+r1 PASS 15 GetX 339.8
+r1 PASS 16 MobX 355.4
+r1 PASS 16 signals 390.0
+r1 PASS 16 Redux 365.4
+r1 PASS 16 Lucia 337.4
+r1 PASS 16 Riverpod 404.1
+r1 PASS 16 Riverpod gen 395.6
+r1 PASS 16 BLoC 444.5
+r1 PASS 16 BLoC Cubit 389.4
+r1 PASS 16 GetX 339.2
+r1 PASS 16 Provider 363.6
+r1 PASS 17 signals 386.6
+r1 PASS 17 Redux 368.2
+r1 PASS 17 Lucia 340.0
+r1 PASS 17 Riverpod 408.5
+r1 PASS 17 Riverpod gen 405.3
+r1 PASS 17 BLoC 382.4
+r1 PASS 17 BLoC Cubit 397.5
+r1 PASS 17 GetX 360.9
+r1 PASS 17 Provider 361.6
+r1 PASS 17 MobX 355.7
+r1 PASS 18 Redux 373.2
+r1 PASS 18 Lucia 348.5
+r1 PASS 18 Riverpod 399.3
+r1 PASS 18 Riverpod gen 405.6
+r1 PASS 18 BLoC 381.6
+r1 PASS 18 BLoC Cubit 393.8
+r1 PASS 18 GetX 344.0
+r1 PASS 18 Provider 433.1
+r1 PASS 18 MobX 353.8
+r1 PASS 18 signals 390.8
+r1 PASS 19 Lucia 348.1
+r1 PASS 19 Riverpod 433.8
+r1 PASS 19 Riverpod gen 446.6
+r1 PASS 19 BLoC 408.9
+r1 PASS 19 BLoC Cubit 388.9
+r1 PASS 19 GetX 348.4
+r1 PASS 19 Provider 361.0
+r1 PASS 19 MobX 362.9
+r1 PASS 19 signals 396.8
+r1 PASS 19 Redux 374.8
+r1 PASS 20 Riverpod 403.8
+r1 PASS 20 Riverpod gen 408.7
+r1 PASS 20 BLoC 384.2
+r1 PASS 20 BLoC Cubit 398.6
+r1 PASS 20 GetX 348.0
+r1 PASS 20 Provider 363.6
+r1 PASS 20 MobX 358.1
+r1 PASS 20 signals 406.4
+r1 PASS 20 Redux 379.6
+r1 PASS 20 Lucia 350.4
+r1 PASS 21 Riverpod gen 416.5
+r1 PASS 21 BLoC 390.5
+r1 PASS 21 BLoC Cubit 432.3
+r1 PASS 21 GetX 360.2
+r1 PASS 21 Provider 368.9
+r1 PASS 21 MobX 414.6
+r1 PASS 21 signals 492.9
+r1 PASS 21 Redux 446.5
+r1 PASS 21 Lucia 362.4
+r1 PASS 21 Riverpod 425.6
+r1 PASS 22 BLoC 391.8
+r1 PASS 22 BLoC Cubit 404.4
+r1 PASS 22 GetX 355.6
+r1 PASS 22 Provider 365.6
+r1 PASS 22 MobX 359.6
+r1 PASS 22 signals 405.1
+r1 PASS 22 Redux 383.0
+r1 PASS 22 Lucia 357.7
+r1 PASS 22 Riverpod 417.2
+r1 PASS 22 Riverpod gen 406.8
+r1 PASS 23 BLoC Cubit 395.7
+r1 PASS 23 GetX 357.8
+r1 PASS 23 Provider 368.2
+r1 PASS 23 MobX 365.5
+r1 PASS 23 signals 405.6
+r1 PASS 23 Redux 386.2
+r1 PASS 23 Lucia 355.7
+r1 PASS 23 Riverpod 414.6
+r1 PASS 23 Riverpod gen 403.6
+r1 PASS 23 BLoC 410.9
+r1 PASS 24 GetX 357.7
+r1 PASS 24 Provider 407.4
+r1 PASS 24 MobX 408.5
+r1 PASS 24 signals 398.3
+r1 PASS 24 Redux 385.1
+r1 PASS 24 Lucia 364.9
+r1 PASS 24 Riverpod 421.0
+r1 PASS 24 Riverpod gen 405.9
+r1 PASS 24 BLoC 395.4
+r1 PASS 24 BLoC Cubit 395.2
+r1 PASS 25 Provider 369.7
+r1 PASS 25 MobX 369.7
+r1 PASS 25 signals 399.5
+r1 PASS 25 Redux 395.8
+r1 PASS 25 Lucia 357.6
+r1 PASS 25 Riverpod 409.0
+r1 PASS 25 Riverpod gen 414.3
+r1 PASS 25 BLoC 399.9
+r1 PASS 25 BLoC Cubit 400.1
+r1 PASS 25 GetX 357.7
+r1 PASS 26 MobX 363.6
+r1 PASS 26 signals 394.3
+r1 PASS 26 Redux 381.8
+r1 PASS 26 Lucia 364.8
+r1 PASS 26 Riverpod 420.7
+r1 PASS 26 Riverpod gen 406.6
+r1 PASS 26 BLoC 450.0
+r1 PASS 26 BLoC Cubit 402.2
+r1 PASS 26 GetX 372.2
+r1 PASS 26 Provider 375.8
+r1 PASS 27 signals 402.5
+r1 PASS 27 Redux 535.7
+r1 PASS 27 Lucia 368.3
+r1 PASS 27 Riverpod 414.1
+r1 PASS 27 Riverpod gen 426.7
+r1 PASS 27 BLoC 402.1
+r1 PASS 27 BLoC Cubit 409.8
+r1 PASS 27 GetX 371.0
+r1 PASS 27 Provider 379.5
+r1 PASS 27 MobX 372.8
+r1 PASS 28 Redux 391.9
+r1 PASS 28 Lucia 363.2
+r1 PASS 28 Riverpod 413.8
+r1 PASS 28 Riverpod gen 409.8
+r1 PASS 28 BLoC 418.1
+r1 PASS 28 BLoC Cubit 403.6
+r1 PASS 28 GetX 370.5
+r1 PASS 28 Provider 390.1
+r1 PASS 28 MobX 367.0
+r1 PASS 28 signals 410.0
+r1 PASS 29 Lucia 404.2
+r1 PASS 29 Riverpod 445.4
+r1 PASS 29 Riverpod gen 421.5
+r1 PASS 29 BLoC 404.4
+r1 PASS 29 BLoC Cubit 410.1
+r1 PASS 29 GetX 367.1
+r1 PASS 29 Provider 381.3
+r1 PASS 29 MobX 375.6
+r1 PASS 29 signals 414.9
+r1 PASS 29 Redux 394.7
+r1 FRAME Lucia 348.3
+r1 FRAME Riverpod 408.7
+r1 FRAME Riverpod gen 404.6
+r1 FRAME BLoC 382.0
+r1 FRAME BLoC Cubit 389.2
+r1 FRAME GetX 346.0
+r1 FRAME Provider 362.6
+r1 FRAME MobX 356.3
+r1 FRAME signals 395.7
+r1 FRAME Redux 374.0
+LOAD r2 start { 2.80 3.04 3.51 }
+r2 PASS 0 Riverpod gen 449.5
+r2 PASS 0 BLoC 408.0
+r2 PASS 0 BLoC Cubit 421.1
+r2 PASS 0 GetX 356.8
+r2 PASS 0 Provider 381.8
+r2 PASS 0 MobX 367.1
+r2 PASS 0 signals 404.3
+r2 PASS 0 Redux 370.6
+r2 PASS 0 Lucia 345.6
+r2 PASS 0 Riverpod 442.5
+r2 PASS 1 BLoC 404.8
+r2 PASS 1 BLoC Cubit 447.1
+r2 PASS 1 GetX 345.6
+r2 PASS 1 Provider 363.2
+r2 PASS 1 MobX 352.9
+r2 PASS 1 signals 388.6
+r2 PASS 1 Redux 366.7
+r2 PASS 1 Lucia 338.5
+r2 PASS 1 Riverpod 477.4
+r2 PASS 1 Riverpod gen 421.9
+r2 PASS 2 BLoC Cubit 389.9
+r2 PASS 2 GetX 329.9
+r2 PASS 2 Provider 347.8
+r2 PASS 2 MobX 337.9
+r2 PASS 2 signals 378.0
+r2 PASS 2 Redux 353.3
+r2 PASS 2 Lucia 324.1
+r2 PASS 2 Riverpod 432.6
+r2 PASS 2 Riverpod gen 407.2
+r2 PASS 2 BLoC 372.1
+r2 PASS 3 GetX 328.5
+r2 PASS 3 Provider 342.9
+r2 PASS 3 MobX 336.2
+r2 PASS 3 signals 377.7
+r2 PASS 3 Redux 356.8
+r2 PASS 3 Lucia 324.9
+r2 PASS 3 Riverpod 410.1
+r2 PASS 3 Riverpod gen 452.9
+r2 PASS 3 BLoC 369.7
+r2 PASS 3 BLoC Cubit 428.8
+r2 PASS 4 Provider 362.4
+r2 PASS 4 MobX 369.0
+r2 PASS 4 signals 413.2
+r2 PASS 4 Redux 371.5
+r2 PASS 4 Lucia 338.0
+r2 PASS 4 Riverpod 425.2
+r2 PASS 4 Riverpod gen 403.0
+r2 PASS 4 BLoC 382.8
+r2 PASS 4 BLoC Cubit 413.8
+r2 PASS 4 GetX 354.2
+r2 PASS 5 MobX 353.0
+r2 PASS 5 signals 414.9
+r2 PASS 5 Redux 370.7
+r2 PASS 5 Lucia 337.3
+r2 PASS 5 Riverpod 470.7
+r2 PASS 5 Riverpod gen 404.8
+r2 PASS 5 BLoC 366.4
+r2 PASS 5 BLoC Cubit 371.4
+r2 PASS 5 GetX 328.9
+r2 PASS 5 Provider 373.1
+r2 PASS 6 signals 462.0
+r2 PASS 6 Redux 428.2
+r2 PASS 6 Lucia 339.2
+r2 PASS 6 Riverpod 405.3
+r2 PASS 6 Riverpod gen 460.7
+r2 PASS 6 BLoC 370.6
+r2 PASS 6 BLoC Cubit 372.4
+r2 PASS 6 GetX 331.6
+r2 PASS 6 Provider 344.1
+r2 PASS 6 MobX 346.4
+r2 PASS 7 Redux 359.5
+r2 PASS 7 Lucia 334.3
+r2 PASS 7 Riverpod 405.6
+r2 PASS 7 Riverpod gen 400.7
+r2 PASS 7 BLoC 370.9
+r2 PASS 7 BLoC Cubit 377.3
+r2 PASS 7 GetX 338.6
+r2 PASS 7 Provider 355.1
+r2 PASS 7 MobX 349.3
+r2 PASS 7 signals 394.0
+r2 PASS 8 Lucia 335.9
+r2 PASS 8 Riverpod 409.3
+r2 PASS 8 Riverpod gen 397.7
+r2 PASS 8 BLoC 366.9
+r2 PASS 8 BLoC Cubit 368.6
+r2 PASS 8 GetX 332.6
+r2 PASS 8 Provider 345.0
+r2 PASS 8 MobX 369.0
+r2 PASS 8 signals 402.8
+r2 PASS 8 Redux 370.3
+r2 PASS 9 Riverpod 399.0
+r2 PASS 9 Riverpod gen 395.9
+r2 PASS 9 BLoC 371.2
+r2 PASS 9 BLoC Cubit 374.5
+r2 PASS 9 GetX 338.7
+r2 PASS 9 Provider 346.4
+r2 PASS 9 MobX 338.3
+r2 PASS 9 signals 376.4
+r2 PASS 9 Redux 362.6
+r2 PASS 9 Lucia 335.3
+r2 PASS 10 Riverpod gen 408.9
+r2 PASS 10 BLoC 385.7
+r2 PASS 10 BLoC Cubit 374.4
+r2 PASS 10 GetX 338.0
+r2 PASS 10 Provider 347.2
+r2 PASS 10 MobX 346.1
+r2 PASS 10 signals 379.7
+r2 PASS 10 Redux 371.5
+r2 PASS 10 Lucia 336.3
+r2 PASS 10 Riverpod 416.9
+r2 PASS 11 BLoC 400.7
+r2 PASS 11 BLoC Cubit 380.4
+r2 PASS 11 GetX 337.9
+r2 PASS 11 Provider 368.0
+r2 PASS 11 MobX 379.3
+r2 PASS 11 signals 389.0
+r2 PASS 11 Redux 369.7
+r2 PASS 11 Lucia 340.7
+r2 PASS 11 Riverpod 407.0
+r2 PASS 11 Riverpod gen 401.4
+r2 PASS 12 BLoC Cubit 378.6
+r2 PASS 12 GetX 401.0
+r2 PASS 12 Provider 348.3
+r2 PASS 12 MobX 352.5
+r2 PASS 12 signals 379.5
+r2 PASS 12 Redux 371.4
+r2 PASS 12 Lucia 353.0
+r2 PASS 12 Riverpod 406.6
+r2 PASS 12 Riverpod gen 400.5
+r2 PASS 12 BLoC 378.6
+r2 PASS 13 GetX 339.8
+r2 PASS 13 Provider 350.0
+r2 PASS 13 MobX 359.9
+r2 PASS 13 signals 385.7
+r2 PASS 13 Redux 370.0
+r2 PASS 13 Lucia 340.6
+r2 PASS 13 Riverpod 411.8
+r2 PASS 13 Riverpod gen 401.3
+r2 PASS 13 BLoC 380.1
+r2 PASS 13 BLoC Cubit 422.7
+r2 PASS 14 Provider 363.9
+r2 PASS 14 MobX 355.3
+r2 PASS 14 signals 389.9
+r2 PASS 14 Redux 379.5
+r2 PASS 14 Lucia 348.7
+r2 PASS 14 Riverpod 402.1
+r2 PASS 14 Riverpod gen 407.8
+r2 PASS 14 BLoC 376.5
+r2 PASS 14 BLoC Cubit 374.5
+r2 PASS 14 GetX 345.1
+r2 PASS 15 MobX 359.1
+r2 PASS 15 signals 411.7
+r2 PASS 15 Redux 378.7
+r2 PASS 15 Lucia 345.5
+r2 PASS 15 Riverpod 416.1
+r2 PASS 15 Riverpod gen 402.5
+r2 PASS 15 BLoC 393.1
+r2 PASS 15 BLoC Cubit 381.9
+r2 PASS 15 GetX 344.4
+r2 PASS 15 Provider 364.3
+r2 PASS 16 signals 393.8
+r2 PASS 16 Redux 370.6
+r2 PASS 16 Lucia 344.1
+r2 PASS 16 Riverpod 410.4
+r2 PASS 16 Riverpod gen 405.1
+r2 PASS 16 BLoC 430.9
+r2 PASS 16 BLoC Cubit 390.3
+r2 PASS 16 GetX 347.5
+r2 PASS 16 Provider 362.1
+r2 PASS 16 MobX 359.1
+r2 PASS 17 Redux 373.2
+r2 PASS 17 Lucia 368.8
+r2 PASS 17 Riverpod 426.3
+r2 PASS 17 Riverpod gen 411.6
+r2 PASS 17 BLoC 391.3
+r2 PASS 17 BLoC Cubit 405.8
+r2 PASS 17 GetX 347.4
+r2 PASS 17 Provider 364.9
+r2 PASS 17 MobX 354.1
+r2 PASS 17 signals 391.7
+r2 PASS 18 Lucia 349.7
+r2 PASS 18 Riverpod 408.6
+r2 PASS 18 Riverpod gen 398.8
+r2 PASS 18 BLoC 395.4
+r2 PASS 18 BLoC Cubit 383.4
+r2 PASS 18 GetX 349.9
+r2 PASS 18 Provider 363.8
+r2 PASS 18 MobX 381.1
+r2 PASS 18 signals 477.2
+r2 PASS 18 Redux 463.0
+r2 PASS 19 Riverpod 541.6
+r2 PASS 19 Riverpod gen 423.4
+r2 PASS 19 BLoC 397.9
+r2 PASS 19 BLoC Cubit 397.5
+r2 PASS 19 GetX 359.4
+r2 PASS 19 Provider 367.3
+r2 PASS 19 MobX 366.5
+r2 PASS 19 signals 404.9
+r2 PASS 19 Redux 398.1
+r2 PASS 19 Lucia 373.5
+r2 PASS 20 Riverpod gen 426.9
+r2 PASS 20 BLoC 396.1
+r2 PASS 20 BLoC Cubit 407.1
+r2 PASS 20 GetX 354.8
+r2 PASS 20 Provider 374.9
+r2 PASS 20 MobX 361.6
+r2 PASS 20 signals 396.5
+r2 PASS 20 Redux 382.5
+r2 PASS 20 Lucia 357.9
+r2 PASS 20 Riverpod 425.6
+r2 PASS 21 BLoC 400.6
+r2 PASS 21 BLoC Cubit 405.3
+r2 PASS 21 GetX 358.6
+r2 PASS 21 Provider 377.9
+r2 PASS 21 MobX 413.4
+r2 PASS 21 signals 410.2
+r2 PASS 21 Redux 391.6
+r2 PASS 21 Lucia 363.4
+r2 PASS 21 Riverpod 429.0
+r2 PASS 21 Riverpod gen 410.8
+r2 PASS 22 BLoC Cubit 406.0
+r2 PASS 22 GetX 358.9
+r2 PASS 22 Provider 387.7
+r2 PASS 22 MobX 368.6
+r2 PASS 22 signals 409.9
+r2 PASS 22 Redux 397.0
+r2 PASS 22 Lucia 364.5
+r2 PASS 22 Riverpod 424.6
+r2 PASS 22 Riverpod gen 419.7
+r2 PASS 22 BLoC 404.5
+r2 PASS 23 GetX 369.8
+r2 PASS 23 Provider 408.7
+r2 PASS 23 MobX 368.0
+r2 PASS 23 signals 398.9
+r2 PASS 23 Redux 395.0
+r2 PASS 23 Lucia 360.8
+r2 PASS 23 Riverpod 423.3
+r2 PASS 23 Riverpod gen 414.5
+r2 PASS 23 BLoC 411.3
+r2 PASS 23 BLoC Cubit 449.0
+r2 PASS 24 Provider 393.8
+r2 PASS 24 MobX 368.8
+r2 PASS 24 signals 404.1
+r2 PASS 24 Redux 405.4
+r2 PASS 24 Lucia 364.1
+r2 PASS 24 Riverpod 418.8
+r2 PASS 24 Riverpod gen 437.1
+r2 PASS 24 BLoC 401.4
+r2 PASS 24 BLoC Cubit 398.8
+r2 PASS 24 GetX 366.3
+r2 PASS 25 MobX 369.8
+r2 PASS 25 signals 419.9
+r2 PASS 25 Redux 393.9
+r2 PASS 25 Lucia 362.1
+r2 PASS 25 Riverpod 429.1
+r2 PASS 25 Riverpod gen 412.2
+r2 PASS 25 BLoC 415.3
+r2 PASS 25 BLoC Cubit 403.7
+r2 PASS 25 GetX 365.9
+r2 PASS 25 Provider 375.4
+r2 PASS 26 signals 402.7
+r2 PASS 26 Redux 394.2
+r2 PASS 26 Lucia 364.3
+r2 PASS 26 Riverpod 476.2
+r2 PASS 26 Riverpod gen 434.0
+r2 PASS 26 BLoC 407.7
+r2 PASS 26 BLoC Cubit 414.1
+r2 PASS 26 GetX 367.8
+r2 PASS 26 Provider 378.5
+r2 PASS 26 MobX 388.3
+r2 PASS 27 Redux 406.2
+r2 PASS 27 Lucia 365.2
+r2 PASS 27 Riverpod 418.3
+r2 PASS 27 Riverpod gen 416.5
+r2 PASS 27 BLoC 519.4
+r2 PASS 27 BLoC Cubit 409.8
+r2 PASS 27 GetX 369.9
+r2 PASS 27 Provider 381.0
+r2 PASS 27 MobX 379.1
+r2 PASS 27 signals 412.7
+r2 PASS 28 Lucia 375.1
+r2 PASS 28 Riverpod 438.5
+r2 PASS 28 Riverpod gen 416.7
+r2 PASS 28 BLoC 421.0
+r2 PASS 28 BLoC Cubit 411.6
+r2 PASS 28 GetX 375.1
+r2 PASS 28 Provider 388.5
+r2 PASS 28 MobX 438.4
+r2 PASS 28 signals 435.0
+r2 PASS 28 Redux 451.8
+r2 PASS 29 Riverpod 424.4
+r2 PASS 29 Riverpod gen 431.2
+r2 PASS 29 BLoC 430.0
+r2 PASS 29 BLoC Cubit 412.9
+r2 PASS 29 GetX 380.1
+r2 PASS 29 Provider 389.2
+r2 PASS 29 MobX 396.8
+r2 PASS 29 signals 424.4
+r2 PASS 29 Redux 408.1
+r2 PASS 29 Lucia 377.1
+r2 FRAME Lucia 347.2
+r2 FRAME Riverpod 421.1
+r2 FRAME Riverpod gen 411.2
+r2 FRAME BLoC 395.8
+r2 FRAME BLoC Cubit 401.3
+r2 FRAME GetX 348.7
+r2 FRAME Provider 364.6
+r2 FRAME MobX 364.1
+r2 FRAME signals 402.7
+r2 FRAME Redux 376.0
+LOAD r3 start { 2.21 2.88 3.44 }
+r3 PASS 0 BLoC 432.6
+r3 PASS 0 BLoC Cubit 418.0
+r3 PASS 0 GetX 357.8
+r3 PASS 0 Provider 404.2
+r3 PASS 0 MobX 388.0
+r3 PASS 0 signals 419.5
+r3 PASS 0 Redux 401.6
+r3 PASS 0 Lucia 346.2
+r3 PASS 0 Riverpod 450.3
+r3 PASS 0 Riverpod gen 443.1
+r3 PASS 1 BLoC Cubit 404.0
+r3 PASS 1 GetX 345.5
+r3 PASS 1 Provider 364.1
+r3 PASS 1 MobX 351.8
+r3 PASS 1 signals 387.4
+r3 PASS 1 Redux 361.4
+r3 PASS 1 Lucia 333.9
+r3 PASS 1 Riverpod 438.7
+r3 PASS 1 Riverpod gen 470.5
+r3 PASS 1 BLoC 379.5
+r3 PASS 2 GetX 329.8
+r3 PASS 2 Provider 346.7
+r3 PASS 2 MobX 340.5
+r3 PASS 2 signals 377.5
+r3 PASS 2 Redux 357.3
+r3 PASS 2 Lucia 325.4
+r3 PASS 2 Riverpod 418.2
+r3 PASS 2 Riverpod gen 405.0
+r3 PASS 2 BLoC 386.7
+r3 PASS 2 BLoC Cubit 450.9
+r3 PASS 3 Provider 421.4
+r3 PASS 3 MobX 365.1
+r3 PASS 3 signals 374.4
+r3 PASS 3 Redux 354.2
+r3 PASS 3 Lucia 322.0
+r3 PASS 3 Riverpod 408.7
+r3 PASS 3 Riverpod gen 409.5
+r3 PASS 3 BLoC 368.8
+r3 PASS 3 BLoC Cubit 365.3
+r3 PASS 3 GetX 324.8
+r3 PASS 4 MobX 338.2
+r3 PASS 4 signals 371.5
+r3 PASS 4 Redux 356.9
+r3 PASS 4 Lucia 327.5
+r3 PASS 4 Riverpod 405.9
+r3 PASS 4 Riverpod gen 401.5
+r3 PASS 4 BLoC 362.9
+r3 PASS 4 BLoC Cubit 368.8
+r3 PASS 4 GetX 326.2
+r3 PASS 4 Provider 340.3
+r3 PASS 5 signals 375.4
+r3 PASS 5 Redux 353.0
+r3 PASS 5 Lucia 320.2
+r3 PASS 5 Riverpod 399.5
+r3 PASS 5 Riverpod gen 402.5
+r3 PASS 5 BLoC 363.2
+r3 PASS 5 BLoC Cubit 387.2
+r3 PASS 5 GetX 356.5
+r3 PASS 5 Provider 342.2
+r3 PASS 5 MobX 338.7
+r3 PASS 6 Redux 353.3
+r3 PASS 6 Lucia 325.8
+r3 PASS 6 Riverpod 401.3
+r3 PASS 6 Riverpod gen 467.7
+r3 PASS 6 BLoC 370.4
+r3 PASS 6 BLoC Cubit 392.4
+r3 PASS 6 GetX 332.8
+r3 PASS 6 Provider 343.4
+r3 PASS 6 MobX 341.5
+r3 PASS 6 signals 376.7
+r3 PASS 7 Lucia 329.8
+r3 PASS 7 Riverpod 404.9
+r3 PASS 7 Riverpod gen 400.9
+r3 PASS 7 BLoC 366.5
+r3 PASS 7 BLoC Cubit 370.2
+r3 PASS 7 GetX 332.7
+r3 PASS 7 Provider 345.0
+r3 PASS 7 MobX 342.8
+r3 PASS 7 signals 377.2
+r3 PASS 7 Redux 360.4
+r3 PASS 8 Riverpod 396.5
+r3 PASS 8 Riverpod gen 413.9
+r3 PASS 8 BLoC 380.4
+r3 PASS 8 BLoC Cubit 410.8
+r3 PASS 8 GetX 332.5
+r3 PASS 8 Provider 346.1
+r3 PASS 8 MobX 339.6
+r3 PASS 8 signals 380.9
+r3 PASS 8 Redux 360.5
+r3 PASS 8 Lucia 331.1
+r3 PASS 9 Riverpod gen 393.6
+r3 PASS 9 BLoC 374.8
+r3 PASS 9 BLoC Cubit 367.5
+r3 PASS 9 GetX 331.5
+r3 PASS 9 Provider 345.3
+r3 PASS 9 MobX 347.4
+r3 PASS 9 signals 375.0
+r3 PASS 9 Redux 357.8
+r3 PASS 9 Lucia 330.4
+r3 PASS 9 Riverpod 401.2
+r3 PASS 10 BLoC 376.4
+r3 PASS 10 BLoC Cubit 373.8
+r3 PASS 10 GetX 336.1
+r3 PASS 10 Provider 339.0
+r3 PASS 10 MobX 341.8
+r3 PASS 10 signals 375.9
+r3 PASS 10 Redux 363.1
+r3 PASS 10 Lucia 344.5
+r3 PASS 10 Riverpod 402.1
+r3 PASS 10 Riverpod gen 429.8
+r3 PASS 11 BLoC Cubit 385.5
+r3 PASS 11 GetX 326.5
+r3 PASS 11 Provider 345.9
+r3 PASS 11 MobX 346.1
+r3 PASS 11 signals 381.5
+r3 PASS 11 Redux 364.1
+r3 PASS 11 Lucia 332.0
+r3 PASS 11 Riverpod 398.4
+r3 PASS 11 Riverpod gen 403.2
+r3 PASS 11 BLoC 371.9
+r3 PASS 12 GetX 330.8
+r3 PASS 12 Provider 411.4
+r3 PASS 12 MobX 344.2
+r3 PASS 12 signals 381.5
+r3 PASS 12 Redux 366.3
+r3 PASS 12 Lucia 338.7
+r3 PASS 12 Riverpod 407.6
+r3 PASS 12 Riverpod gen 396.1
+r3 PASS 12 BLoC 396.7
+r3 PASS 12 BLoC Cubit 389.1
+r3 PASS 13 Provider 351.5
+r3 PASS 13 MobX 347.4
+r3 PASS 13 signals 394.2
+r3 PASS 13 Redux 363.0
+r3 PASS 13 Lucia 334.4
+r3 PASS 13 Riverpod 439.3
+r3 PASS 13 Riverpod gen 418.5
+r3 PASS 13 BLoC 385.8
+r3 PASS 13 BLoC Cubit 377.4
+r3 PASS 13 GetX 336.6
+r3 PASS 14 MobX 344.7
+r3 PASS 14 signals 384.0
+r3 PASS 14 Redux 370.1
+r3 PASS 14 Lucia 337.0
+r3 PASS 14 Riverpod 411.4
+r3 PASS 14 Riverpod gen 407.1
+r3 PASS 14 BLoC 382.1
+r3 PASS 14 BLoC Cubit 377.7
+r3 PASS 14 GetX 339.6
+r3 PASS 14 Provider 349.9
+r3 PASS 15 signals 399.7
+r3 PASS 15 Redux 377.4
+r3 PASS 15 Lucia 340.0
+r3 PASS 15 Riverpod 412.8
+r3 PASS 15 Riverpod gen 399.1
+r3 PASS 15 BLoC 383.2
+r3 PASS 15 BLoC Cubit 383.9
+r3 PASS 15 GetX 360.7
+r3 PASS 15 Provider 391.6
+r3 PASS 15 MobX 434.6
+r3 PASS 16 Redux 441.7
+r3 PASS 16 Lucia 369.4
+r3 PASS 16 Riverpod 416.3
+r3 PASS 16 Riverpod gen 399.8
+r3 PASS 16 BLoC 388.5
+r3 PASS 16 BLoC Cubit 380.2
+r3 PASS 16 GetX 344.9
+r3 PASS 16 Provider 357.4
+r3 PASS 16 MobX 356.7
+r3 PASS 16 signals 387.5
+r3 PASS 17 Lucia 344.0
+r3 PASS 17 Riverpod 409.8
+r3 PASS 17 Riverpod gen 400.7
+r3 PASS 17 BLoC 386.0
+r3 PASS 17 BLoC Cubit 387.2
+r3 PASS 17 GetX 342.5
+r3 PASS 17 Provider 365.3
+r3 PASS 17 MobX 358.4
+r3 PASS 17 signals 390.1
+r3 PASS 17 Redux 369.6
+r3 PASS 18 Riverpod 415.6
+r3 PASS 18 Riverpod gen 413.7
+r3 PASS 18 BLoC 395.8
+r3 PASS 18 BLoC Cubit 385.6
+r3 PASS 18 GetX 347.4
+r3 PASS 18 Provider 361.7
+r3 PASS 18 MobX 412.7
+r3 PASS 18 signals 397.3
+r3 PASS 18 Redux 375.0
+r3 PASS 18 Lucia 362.3
+r3 PASS 19 Riverpod gen 533.1
+r3 PASS 19 BLoC 388.3
+r3 PASS 19 BLoC Cubit 404.1
+r3 PASS 19 GetX 351.8
+r3 PASS 19 Provider 363.3
+r3 PASS 19 MobX 363.3
+r3 PASS 19 signals 403.8
+r3 PASS 19 Redux 380.2
+r3 PASS 19 Lucia 351.4
+r3 PASS 19 Riverpod 413.6
+r3 PASS 20 BLoC 382.6
+r3 PASS 20 BLoC Cubit 386.8
+r3 PASS 20 GetX 349.8
+r3 PASS 20 Provider 363.8
+r3 PASS 20 MobX 359.9
+r3 PASS 20 signals 407.1
+r3 PASS 20 Redux 378.3
+r3 PASS 20 Lucia 349.6
+r3 PASS 20 Riverpod 413.7
+r3 PASS 20 Riverpod gen 419.1
+r3 PASS 21 BLoC Cubit 391.7
+r3 PASS 21 GetX 403.0
+r3 PASS 21 Provider 370.3
+r3 PASS 21 MobX 376.6
+r3 PASS 21 signals 400.3
+r3 PASS 21 Redux 385.9
+r3 PASS 21 Lucia 353.2
+r3 PASS 21 Riverpod 434.6
+r3 PASS 21 Riverpod gen 412.5
+r3 PASS 21 BLoC 391.8
+r3 PASS 22 GetX 356.0
+r3 PASS 22 Provider 366.2
+r3 PASS 22 MobX 361.9
+r3 PASS 22 signals 417.5
+r3 PASS 22 Redux 386.6
+r3 PASS 22 Lucia 356.6
+r3 PASS 22 Riverpod 421.9
+r3 PASS 22 Riverpod gen 408.6
+r3 PASS 22 BLoC 402.8
+r3 PASS 22 BLoC Cubit 411.5
+r3 PASS 23 Provider 372.1
+r3 PASS 23 MobX 362.5
+r3 PASS 23 signals 394.6
+r3 PASS 23 Redux 390.6
+r3 PASS 23 Lucia 356.7
+r3 PASS 23 Riverpod 431.6
+r3 PASS 23 Riverpod gen 464.2
+r3 PASS 23 BLoC 409.4
+r3 PASS 23 BLoC Cubit 398.9
+r3 PASS 23 GetX 361.2
+r3 PASS 24 MobX 367.4
+r3 PASS 24 signals 402.3
+r3 PASS 24 Redux 390.1
+r3 PASS 24 Lucia 363.9
+r3 PASS 24 Riverpod 427.3
+r3 PASS 24 Riverpod gen 412.1
+r3 PASS 24 BLoC 413.8
+r3 PASS 24 BLoC Cubit 400.5
+r3 PASS 24 GetX 364.0
+r3 PASS 24 Provider 389.7
+r3 PASS 25 signals 424.1
+r3 PASS 25 Redux 385.3
+r3 PASS 25 Lucia 360.8
+r3 PASS 25 Riverpod 442.8
+r3 PASS 25 Riverpod gen 412.0
+r3 PASS 25 BLoC 414.3
+r3 PASS 25 BLoC Cubit 399.1
+r3 PASS 25 GetX 359.0
+r3 PASS 25 Provider 380.0
+r3 PASS 25 MobX 366.9
+r3 PASS 26 Redux 397.6
+r3 PASS 26 Lucia 408.7
+r3 PASS 26 Riverpod 426.7
+r3 PASS 26 Riverpod gen 412.6
+r3 PASS 26 BLoC 414.3
+r3 PASS 26 BLoC Cubit 400.1
+r3 PASS 26 GetX 362.9
+r3 PASS 26 Provider 377.3
+r3 PASS 26 MobX 381.3
+r3 PASS 26 signals 401.6
+r3 PASS 27 Lucia 367.5
+r3 PASS 27 Riverpod 430.0
+r3 PASS 27 Riverpod gen 416.8
+r3 PASS 27 BLoC 411.9
+r3 PASS 27 BLoC Cubit 403.7
+r3 PASS 27 GetX 467.7
+r3 PASS 27 Provider 395.8
+r3 PASS 27 MobX 382.5
+r3 PASS 27 signals 407.9
+r3 PASS 27 Redux 393.9
+r3 PASS 28 Riverpod 438.1
+r3 PASS 28 Riverpod gen 432.7
+r3 PASS 28 BLoC 510.6
+r3 PASS 28 BLoC Cubit 468.4
+r3 PASS 28 GetX 434.5
+r3 PASS 28 Provider 386.5
+r3 PASS 28 MobX 379.6
+r3 PASS 28 signals 422.5
+r3 PASS 28 Redux 399.8
+r3 PASS 28 Lucia 369.3
+r3 PASS 29 Riverpod gen 425.1
+r3 PASS 29 BLoC 409.2
+r3 PASS 29 BLoC Cubit 405.9
+r3 PASS 29 GetX 375.8
+r3 PASS 29 Provider 379.9
+r3 PASS 29 MobX 374.5
+r3 PASS 29 signals 407.9
+r3 PASS 29 Redux 392.2
+r3 PASS 29 Lucia 366.9
+r3 PASS 29 Riverpod 456.4
+r3 FRAME Lucia 344.2
+r3 FRAME Riverpod 414.6
+r3 FRAME Riverpod gen 412.3
+r3 FRAME BLoC 386.3
+r3 FRAME BLoC Cubit 390.4
+r3 FRAME GetX 346.4
+r3 FRAME Provider 364.0
+r3 FRAME MobX 359.2
+r3 FRAME signals 392.1
+r3 FRAME Redux 372.5
+LOAD r4 start { 2.84 3.00 3.46 }
+r4 PASS 0 BLoC Cubit 428.7
+r4 PASS 0 GetX 377.4
+r4 PASS 0 Provider 413.7
+r4 PASS 0 MobX 381.0
+r4 PASS 0 signals 418.7
+r4 PASS 0 Redux 376.2
+r4 PASS 0 Lucia 337.7
+r4 PASS 0 Riverpod 438.1
+r4 PASS 0 Riverpod gen 432.4
+r4 PASS 0 BLoC 390.8
+r4 PASS 1 GetX 342.0
+r4 PASS 1 Provider 362.1
+r4 PASS 1 MobX 361.6
+r4 PASS 1 signals 388.3
+r4 PASS 1 Redux 365.2
+r4 PASS 1 Lucia 329.3
+r4 PASS 1 Riverpod 431.6
+r4 PASS 1 Riverpod gen 476.4
+r4 PASS 1 BLoC 377.1
+r4 PASS 1 BLoC Cubit 376.4
+r4 PASS 2 Provider 353.5
+r4 PASS 2 MobX 367.7
+r4 PASS 2 signals 382.6
+r4 PASS 2 Redux 352.5
+r4 PASS 2 Lucia 326.5
+r4 PASS 2 Riverpod 414.7
+r4 PASS 2 Riverpod gen 415.3
+r4 PASS 2 BLoC 412.8
+r4 PASS 2 BLoC Cubit 382.4
+r4 PASS 2 GetX 328.9
+r4 PASS 3 MobX 339.7
+r4 PASS 3 signals 368.9
+r4 PASS 3 Redux 350.9
+r4 PASS 3 Lucia 319.5
+r4 PASS 3 Riverpod 411.3
+r4 PASS 3 Riverpod gen 398.8
+r4 PASS 3 BLoC 371.0
+r4 PASS 3 BLoC Cubit 367.4
+r4 PASS 3 GetX 321.8
+r4 PASS 3 Provider 335.6
+r4 PASS 4 signals 373.0
+r4 PASS 4 Redux 354.6
+r4 PASS 4 Lucia 324.1
+r4 PASS 4 Riverpod 406.1
+r4 PASS 4 Riverpod gen 391.4
+r4 PASS 4 BLoC 364.6
+r4 PASS 4 BLoC Cubit 361.6
+r4 PASS 4 GetX 325.9
+r4 PASS 4 Provider 332.9
+r4 PASS 4 MobX 339.4
+r4 PASS 5 Redux 352.8
+r4 PASS 5 Lucia 323.3
+r4 PASS 5 Riverpod 393.6
+r4 PASS 5 Riverpod gen 426.8
+r4 PASS 5 BLoC 384.9
+r4 PASS 5 BLoC Cubit 373.2
+r4 PASS 5 GetX 324.7
+r4 PASS 5 Provider 334.5
+r4 PASS 5 MobX 341.0
+r4 PASS 5 signals 372.9
+r4 PASS 6 Lucia 325.7
+r4 PASS 6 Riverpod 395.1
+r4 PASS 6 Riverpod gen 459.6
+r4 PASS 6 BLoC 365.9
+r4 PASS 6 BLoC Cubit 361.9
+r4 PASS 6 GetX 327.7
+r4 PASS 6 Provider 339.8
+r4 PASS 6 MobX 334.4
+r4 PASS 6 signals 373.1
+r4 PASS 6 Redux 354.8
+r4 PASS 7 Riverpod 395.7
+r4 PASS 7 Riverpod gen 395.9
+r4 PASS 7 BLoC 372.3
+r4 PASS 7 BLoC Cubit 365.4
+r4 PASS 7 GetX 328.3
+r4 PASS 7 Provider 344.6
+r4 PASS 7 MobX 335.1
+r4 PASS 7 signals 379.6
+r4 PASS 7 Redux 355.0
+r4 PASS 7 Lucia 337.0
+r4 PASS 8 Riverpod gen 455.6
+r4 PASS 8 BLoC 379.8
+r4 PASS 8 BLoC Cubit 378.7
+r4 PASS 8 GetX 328.4
+r4 PASS 8 Provider 364.2
+r4 PASS 8 MobX 353.1
+r4 PASS 8 signals 376.6
+r4 PASS 8 Redux 361.2
+r4 PASS 8 Lucia 342.1
+r4 PASS 8 Riverpod 396.0
+r4 PASS 9 BLoC 375.4
+r4 PASS 9 BLoC Cubit 367.1
+r4 PASS 9 GetX 330.7
+r4 PASS 9 Provider 340.9
+r4 PASS 9 MobX 344.7
+r4 PASS 9 signals 376.3
+r4 PASS 9 Redux 356.1
+r4 PASS 9 Lucia 327.1
+r4 PASS 9 Riverpod 405.4
+r4 PASS 9 Riverpod gen 391.9
+r4 PASS 10 BLoC Cubit 375.9
+r4 PASS 10 GetX 338.5
+r4 PASS 10 Provider 343.2
+r4 PASS 10 MobX 343.6
+r4 PASS 10 signals 375.6
+r4 PASS 10 Redux 361.0
+r4 PASS 10 Lucia 354.0
+r4 PASS 10 Riverpod 449.3
+r4 PASS 10 Riverpod gen 401.5
+r4 PASS 10 BLoC 387.2
+r4 PASS 11 GetX 336.4
+r4 PASS 11 Provider 346.7
+r4 PASS 11 MobX 342.4
+r4 PASS 11 signals 390.9
+r4 PASS 11 Redux 361.9
+r4 PASS 11 Lucia 333.1
+r4 PASS 11 Riverpod 394.1
+r4 PASS 11 Riverpod gen 401.3
+r4 PASS 11 BLoC 369.7
+r4 PASS 11 BLoC Cubit 463.5
+r4 PASS 12 Provider 348.0
+r4 PASS 12 MobX 344.8
+r4 PASS 12 signals 381.8
+r4 PASS 12 Redux 366.1
+r4 PASS 12 Lucia 336.4
+r4 PASS 12 Riverpod 400.5
+r4 PASS 12 Riverpod gen 408.6
+r4 PASS 12 BLoC 411.1
+r4 PASS 12 BLoC Cubit 443.8
+r4 PASS 12 GetX 351.2
+r4 PASS 13 MobX 358.3
+r4 PASS 13 signals 395.9
+r4 PASS 13 Redux 428.9
+r4 PASS 13 Lucia 355.9
+r4 PASS 13 Riverpod 409.9
+r4 PASS 13 Riverpod gen 405.7
+r4 PASS 13 BLoC 378.0
+r4 PASS 13 BLoC Cubit 395.4
+r4 PASS 13 GetX 343.0
+r4 PASS 13 Provider 353.5
+r4 PASS 14 signals 390.0
+r4 PASS 14 Redux 378.0
+r4 PASS 14 Lucia 342.5
+r4 PASS 14 Riverpod 403.9
+r4 PASS 14 Riverpod gen 408.2
+r4 PASS 14 BLoC 377.7
+r4 PASS 14 BLoC Cubit 402.2
+r4 PASS 14 GetX 364.4
+r4 PASS 14 Provider 359.4
+r4 PASS 14 MobX 353.7
+r4 PASS 15 Redux 373.5
+r4 PASS 15 Lucia 330.3
+r4 PASS 15 Riverpod 405.7
+r4 PASS 15 Riverpod gen 411.2
+r4 PASS 15 BLoC 378.1
+r4 PASS 15 BLoC Cubit 382.2
+r4 PASS 15 GetX 345.3
+r4 PASS 15 Provider 384.3
+r4 PASS 15 MobX 380.0
+r4 PASS 15 signals 402.4
+r4 PASS 16 Lucia 351.1
+r4 PASS 16 Riverpod 402.9
+r4 PASS 16 Riverpod gen 412.3
+r4 PASS 16 BLoC 383.2
+r4 PASS 16 BLoC Cubit 382.6
+r4 PASS 16 GetX 354.9
+r4 PASS 16 Provider 359.1
+r4 PASS 16 MobX 356.6
+r4 PASS 16 signals 392.6
+r4 PASS 16 Redux 381.1
+r4 PASS 17 Riverpod 400.8
+r4 PASS 17 Riverpod gen 407.1
+r4 PASS 17 BLoC 380.8
+r4 PASS 17 BLoC Cubit 390.6
+r4 PASS 17 GetX 348.6
+r4 PASS 17 Provider 358.9
+r4 PASS 17 MobX 354.4
+r4 PASS 17 signals 388.4
+r4 PASS 17 Redux 369.0
+r4 PASS 17 Lucia 343.0
+r4 PASS 18 Riverpod gen 403.8
+r4 PASS 18 BLoC 391.1
+r4 PASS 18 BLoC Cubit 385.3
+r4 PASS 18 GetX 400.3
+r4 PASS 18 Provider 373.5
+r4 PASS 18 MobX 359.3
+r4 PASS 18 signals 392.4
+r4 PASS 18 Redux 384.7
+r4 PASS 18 Lucia 349.8
+r4 PASS 18 Riverpod 485.6
+r4 PASS 19 BLoC 392.1
+r4 PASS 19 BLoC Cubit 389.2
+r4 PASS 19 GetX 352.3
+r4 PASS 19 Provider 362.5
+r4 PASS 19 MobX 360.1
+r4 PASS 19 signals 405.3
+r4 PASS 19 Redux 377.9
+r4 PASS 19 Lucia 353.6
+r4 PASS 19 Riverpod 425.6
+r4 PASS 19 Riverpod gen 409.4
+r4 PASS 20 BLoC Cubit 388.9
+r4 PASS 20 GetX 352.5
+r4 PASS 20 Provider 367.7
+r4 PASS 20 MobX 360.1
+r4 PASS 20 signals 392.4
+r4 PASS 20 Redux 393.4
+r4 PASS 20 Lucia 353.4
+r4 PASS 20 Riverpod 416.1
+r4 PASS 20 Riverpod gen 494.8
+r4 PASS 20 BLoC 419.8
+r4 PASS 21 GetX 367.9
+r4 PASS 21 Provider 394.9
+r4 PASS 21 MobX 367.5
+r4 PASS 21 signals 404.8
+r4 PASS 21 Redux 383.8
+r4 PASS 21 Lucia 348.7
+r4 PASS 21 Riverpod 422.0
+r4 PASS 21 Riverpod gen 423.5
+r4 PASS 21 BLoC 396.1
+r4 PASS 21 BLoC Cubit 405.1
+r4 PASS 22 Provider 373.7
+r4 PASS 22 MobX 365.0
+r4 PASS 22 signals 399.9
+r4 PASS 22 Redux 395.5
+r4 PASS 22 Lucia 357.1
+r4 PASS 22 Riverpod 411.2
+r4 PASS 22 Riverpod gen 423.6
+r4 PASS 22 BLoC 394.4
+r4 PASS 22 BLoC Cubit 411.0
+r4 PASS 22 GetX 356.9
+r4 PASS 23 MobX 363.4
+r4 PASS 23 signals 398.1
+r4 PASS 23 Redux 414.2
+r4 PASS 23 Lucia 401.7
+r4 PASS 23 Riverpod 434.3
+r4 PASS 23 Riverpod gen 426.9
+r4 PASS 23 BLoC 398.1
+r4 PASS 23 BLoC Cubit 411.3
+r4 PASS 23 GetX 374.0
+r4 PASS 23 Provider 374.0
+r4 PASS 24 signals 402.6
+r4 PASS 24 Redux 402.3
+r4 PASS 24 Lucia 361.1
+r4 PASS 24 Riverpod 412.2
+r4 PASS 24 Riverpod gen 420.4
+r4 PASS 24 BLoC 397.5
+r4 PASS 24 BLoC Cubit 418.0
+r4 PASS 24 GetX 362.8
+r4 PASS 24 Provider 372.2
+r4 PASS 24 MobX 369.3
+r4 PASS 25 Redux 388.7
+r4 PASS 25 Lucia 380.6
+r4 PASS 25 Riverpod 485.7
+r4 PASS 25 Riverpod gen 466.1
+r4 PASS 25 BLoC 413.1
+r4 PASS 25 BLoC Cubit 418.2
+r4 PASS 25 GetX 378.0
+r4 PASS 25 Provider 426.2
+r4 PASS 25 MobX 394.4
+r4 PASS 25 signals 406.3
+r4 PASS 26 Lucia 348.6
+r4 PASS 26 Riverpod 416.4
+r4 PASS 26 Riverpod gen 429.0
+r4 PASS 26 BLoC 405.0
+r4 PASS 26 BLoC Cubit 401.3
+r4 PASS 26 GetX 367.1
+r4 PASS 26 Provider 394.1
+r4 PASS 26 MobX 393.7
+r4 PASS 26 signals 406.0
+r4 PASS 26 Redux 407.4
+r4 PASS 27 Riverpod 419.9
+r4 PASS 27 Riverpod gen 428.9
+r4 PASS 27 BLoC 506.2
+r4 PASS 27 BLoC Cubit 419.9
+r4 PASS 27 GetX 369.8
+r4 PASS 27 Provider 387.5
+r4 PASS 27 MobX 374.6
+r4 PASS 27 signals 423.7
+r4 PASS 27 Redux 399.4
+r4 PASS 27 Lucia 379.5
+r4 PASS 28 Riverpod gen 427.6
+r4 PASS 28 BLoC 470.8
+r4 PASS 28 BLoC Cubit 425.2
+r4 PASS 28 GetX 380.9
+r4 PASS 28 Provider 389.3
+r4 PASS 28 MobX 380.0
+r4 PASS 28 signals 415.0
+r4 PASS 28 Redux 416.4
+r4 PASS 28 Lucia 404.6
+r4 PASS 28 Riverpod 426.3
+r4 PASS 29 BLoC 420.3
+r4 PASS 29 BLoC Cubit 407.6
+r4 PASS 29 GetX 376.6
+r4 PASS 29 Provider 387.5
+r4 PASS 29 MobX 394.0
+r4 PASS 29 signals 415.7
+r4 PASS 29 Redux 401.3
+r4 PASS 29 Lucia 384.2
+r4 PASS 29 Riverpod 459.3
+r4 PASS 29 Riverpod gen 432.4
+r4 FRAME Lucia 345.8
+r4 FRAME Riverpod 411.7
+r4 FRAME Riverpod gen 417.8
+r4 FRAME BLoC 389.0
+r4 FRAME BLoC Cubit 389.9
+r4 FRAME GetX 351.7
+r4 FRAME Provider 362.3
+r4 FRAME MobX 359.7
+r4 FRAME signals 392.4
+r4 FRAME Redux 377.1
+LOAD r5 start { 3.28 3.10 3.48 }
+r5 PASS 0 GetX 353.2
+r5 PASS 0 Provider 377.6
+r5 PASS 0 MobX 367.1
+r5 PASS 0 signals 412.4
+r5 PASS 0 Redux 390.6
+r5 PASS 0 Lucia 340.6
+r5 PASS 0 Riverpod 440.1
+r5 PASS 0 Riverpod gen 486.8
+r5 PASS 0 BLoC 406.6
+r5 PASS 0 BLoC Cubit 399.0
+r5 PASS 1 Provider 367.0
+r5 PASS 1 MobX 353.1
+r5 PASS 1 signals 391.1
+r5 PASS 1 Redux 366.4
+r5 PASS 1 Lucia 334.7
+r5 PASS 1 Riverpod 432.1
+r5 PASS 1 Riverpod gen 459.7
+r5 PASS 1 BLoC 389.8
+r5 PASS 1 BLoC Cubit 371.6
+r5 PASS 1 GetX 327.1
+r5 PASS 2 MobX 342.4
+r5 PASS 2 signals 376.8
+r5 PASS 2 Redux 353.3
+r5 PASS 2 Lucia 326.7
+r5 PASS 2 Riverpod 421.2
+r5 PASS 2 Riverpod gen 404.0
+r5 PASS 2 BLoC 372.0
+r5 PASS 2 BLoC Cubit 382.4
+r5 PASS 2 GetX 327.1
+r5 PASS 2 Provider 344.2
+r5 PASS 3 signals 373.7
+r5 PASS 3 Redux 352.0
+r5 PASS 3 Lucia 332.3
+r5 PASS 3 Riverpod 450.1
+r5 PASS 3 Riverpod gen 405.6
+r5 PASS 3 BLoC 370.3
+r5 PASS 3 BLoC Cubit 362.3
+r5 PASS 3 GetX 319.3
+r5 PASS 3 Provider 335.3
+r5 PASS 3 MobX 339.0
+r5 PASS 4 Redux 355.3
+r5 PASS 4 Lucia 322.8
+r5 PASS 4 Riverpod 406.4
+r5 PASS 4 Riverpod gen 395.9
+r5 PASS 4 BLoC 366.0
+r5 PASS 4 BLoC Cubit 361.2
+r5 PASS 4 GetX 331.7
+r5 PASS 4 Provider 336.2
+r5 PASS 4 MobX 337.3
+r5 PASS 4 signals 389.9
+r5 PASS 5 Lucia 331.9
+r5 PASS 5 Riverpod 398.7
+r5 PASS 5 Riverpod gen 401.1
+r5 PASS 5 BLoC 360.7
+r5 PASS 5 BLoC Cubit 358.5
+r5 PASS 5 GetX 323.0
+r5 PASS 5 Provider 334.2
+r5 PASS 5 MobX 330.3
+r5 PASS 5 signals 371.3
+r5 PASS 5 Redux 383.0
+r5 PASS 6 Riverpod 469.9
+r5 PASS 6 Riverpod gen 391.9
+r5 PASS 6 BLoC 369.0
+r5 PASS 6 BLoC Cubit 362.0
+r5 PASS 6 GetX 325.2
+r5 PASS 6 Provider 339.5
+r5 PASS 6 MobX 336.8
+r5 PASS 6 signals 374.3
+r5 PASS 6 Redux 352.4
+r5 PASS 6 Lucia 327.3
+r5 PASS 7 Riverpod gen 399.8
+r5 PASS 7 BLoC 366.1
+r5 PASS 7 BLoC Cubit 371.3
+r5 PASS 7 GetX 327.9
+r5 PASS 7 Provider 342.4
+r5 PASS 7 MobX 333.0
+r5 PASS 7 signals 375.7
+r5 PASS 7 Redux 359.4
+r5 PASS 7 Lucia 341.4
+r5 PASS 7 Riverpod 402.1
+r5 PASS 8 BLoC 364.6
+r5 PASS 8 BLoC Cubit 365.1
+r5 PASS 8 GetX 326.8
+r5 PASS 8 Provider 346.7
+r5 PASS 8 MobX 337.9
+r5 PASS 8 signals 376.2
+r5 PASS 8 Redux 401.8
+r5 PASS 8 Lucia 338.5
+r5 PASS 8 Riverpod 403.9
+r5 PASS 8 Riverpod gen 399.0
+r5 PASS 9 BLoC Cubit 372.8
+r5 PASS 9 GetX 328.1
+r5 PASS 9 Provider 342.6
+r5 PASS 9 MobX 342.7
+r5 PASS 9 signals 375.8
+r5 PASS 9 Redux 356.6
+r5 PASS 9 Lucia 328.3
+r5 PASS 9 Riverpod 402.9
+r5 PASS 9 Riverpod gen 394.5
+r5 PASS 9 BLoC 373.9
+r5 PASS 10 GetX 332.4
+r5 PASS 10 Provider 344.4
+r5 PASS 10 MobX 339.3
+r5 PASS 10 signals 387.2
+r5 PASS 10 Redux 392.0
+r5 PASS 10 Lucia 400.4
+r5 PASS 10 Riverpod 445.4
+r5 PASS 10 Riverpod gen 404.0
+r5 PASS 10 BLoC 380.1
+r5 PASS 10 BLoC Cubit 375.8
+r5 PASS 11 Provider 345.4
+r5 PASS 11 MobX 346.4
+r5 PASS 11 signals 443.8
+r5 PASS 11 Redux 388.8
+r5 PASS 11 Lucia 336.5
+r5 PASS 11 Riverpod 405.5
+r5 PASS 11 Riverpod gen 392.7
+r5 PASS 11 BLoC 442.5
+r5 PASS 11 BLoC Cubit 374.1
+r5 PASS 11 GetX 336.9
+r5 PASS 12 MobX 340.6
+r5 PASS 12 signals 380.9
+r5 PASS 12 Redux 363.5
+r5 PASS 12 Lucia 335.0
+r5 PASS 12 Riverpod 406.6
+r5 PASS 12 Riverpod gen 393.2
+r5 PASS 12 BLoC 380.9
+r5 PASS 12 BLoC Cubit 373.3
+r5 PASS 12 GetX 344.1
+r5 PASS 12 Provider 348.5
+r5 PASS 13 signals 380.7
+r5 PASS 13 Redux 363.9
+r5 PASS 13 Lucia 339.4
+r5 PASS 13 Riverpod 399.1
+r5 PASS 13 Riverpod gen 398.1
+r5 PASS 13 BLoC 375.4
+r5 PASS 13 BLoC Cubit 375.5
+r5 PASS 13 GetX 346.2
+r5 PASS 13 Provider 385.7
+r5 PASS 13 MobX 354.2
+r5 PASS 14 Redux 375.4
+r5 PASS 14 Lucia 340.8
+r5 PASS 14 Riverpod 402.9
+r5 PASS 14 Riverpod gen 406.9
+r5 PASS 14 BLoC 382.2
+r5 PASS 14 BLoC Cubit 386.3
+r5 PASS 14 GetX 342.6
+r5 PASS 14 Provider 362.0
+r5 PASS 14 MobX 347.9
+r5 PASS 14 signals 397.1
+r5 PASS 15 Lucia 342.4
+r5 PASS 15 Riverpod 403.2
+r5 PASS 15 Riverpod gen 407.3
+r5 PASS 15 BLoC 387.8
+r5 PASS 15 BLoC Cubit 388.2
+r5 PASS 15 GetX 342.8
+r5 PASS 15 Provider 362.5
+r5 PASS 15 MobX 351.7
+r5 PASS 15 signals 397.1
+r5 PASS 15 Redux 375.7
+r5 PASS 16 Riverpod 405.5
+r5 PASS 16 Riverpod gen 404.7
+r5 PASS 16 BLoC 380.3
+r5 PASS 16 BLoC Cubit 417.2
+r5 PASS 16 GetX 371.4
+r5 PASS 16 Provider 371.2
+r5 PASS 16 MobX 355.1
+r5 PASS 16 signals 397.9
+r5 PASS 16 Redux 370.1
+r5 PASS 16 Lucia 346.9
+r5 PASS 17 Riverpod gen 398.4
+r5 PASS 17 BLoC 385.5
+r5 PASS 17 BLoC Cubit 382.2
+r5 PASS 17 GetX 340.4
+r5 PASS 17 Provider 369.9
+r5 PASS 17 MobX 371.7
+r5 PASS 17 signals 389.5
+r5 PASS 17 Redux 375.2
+r5 PASS 17 Lucia 342.6
+r5 PASS 17 Riverpod 403.6
+r5 PASS 18 BLoC 392.4
+r5 PASS 18 BLoC Cubit 383.9
+r5 PASS 18 GetX 343.0
+r5 PASS 18 Provider 356.8
+r5 PASS 18 MobX 354.1
+r5 PASS 18 signals 387.9
+r5 PASS 18 Redux 460.1
+r5 PASS 18 Lucia 349.9
+r5 PASS 18 Riverpod 419.1
+r5 PASS 18 Riverpod gen 460.2
+r5 PASS 19 BLoC Cubit 414.5
+r5 PASS 19 GetX 354.1
+r5 PASS 19 Provider 377.1
+r5 PASS 19 MobX 376.2
+r5 PASS 19 signals 407.1
+r5 PASS 19 Redux 384.0
+r5 PASS 19 Lucia 354.9
+r5 PASS 19 Riverpod 422.1
+r5 PASS 19 Riverpod gen 419.1
+r5 PASS 19 BLoC 397.7
+r5 PASS 20 GetX 361.3
+r5 PASS 20 Provider 373.7
+r5 PASS 20 MobX 366.5
+r5 PASS 20 signals 394.9
+r5 PASS 20 Redux 391.1
+r5 PASS 20 Lucia 355.7
+r5 PASS 20 Riverpod 411.8
+r5 PASS 20 Riverpod gen 421.3
+r5 PASS 20 BLoC 392.4
+r5 PASS 20 BLoC Cubit 403.5
+r5 PASS 21 Provider 367.5
+r5 PASS 21 MobX 360.5
+r5 PASS 21 signals 394.2
+r5 PASS 21 Redux 397.3
+r5 PASS 21 Lucia 397.7
+r5 PASS 21 Riverpod 431.5
+r5 PASS 21 Riverpod gen 427.2
+r5 PASS 21 BLoC 394.7
+r5 PASS 21 BLoC Cubit 407.0
+r5 PASS 21 GetX 360.8
+r5 PASS 22 MobX 365.6
+r5 PASS 22 signals 400.5
+r5 PASS 22 Redux 399.6
+r5 PASS 22 Lucia 354.2
+r5 PASS 22 Riverpod 413.4
+r5 PASS 22 Riverpod gen 427.4
+r5 PASS 22 BLoC 401.6
+r5 PASS 22 BLoC Cubit 408.7
+r5 PASS 22 GetX 357.4
+r5 PASS 22 Provider 373.7
+r5 PASS 23 signals 407.1
+r5 PASS 23 Redux 402.8
+r5 PASS 23 Lucia 360.1
+r5 PASS 23 Riverpod 421.9
+r5 PASS 23 Riverpod gen 475.0
+r5 PASS 23 BLoC 423.4
+r5 PASS 23 BLoC Cubit 412.0
+r5 PASS 23 GetX 363.4
+r5 PASS 23 Provider 519.4
+r5 PASS 23 MobX 377.5
+r5 PASS 24 Redux 403.6
+r5 PASS 24 Lucia 363.2
+r5 PASS 24 Riverpod 417.5
+r5 PASS 24 Riverpod gen 425.4
+r5 PASS 24 BLoC 398.5
+r5 PASS 24 BLoC Cubit 413.1
+r5 PASS 24 GetX 359.9
+r5 PASS 24 Provider 373.7
+r5 PASS 24 MobX 367.4
+r5 PASS 24 signals 413.3
+r5 PASS 25 Lucia 345.5
+r5 PASS 25 Riverpod 412.8
+r5 PASS 25 Riverpod gen 425.0
+r5 PASS 25 BLoC 404.4
+r5 PASS 25 BLoC Cubit 417.0
+r5 PASS 25 GetX 365.9
+r5 PASS 25 Provider 375.1
+r5 PASS 25 MobX 368.4
+r5 PASS 25 signals 402.0
+r5 PASS 25 Redux 401.2
+r5 PASS 26 Riverpod 418.8
+r5 PASS 26 Riverpod gen 425.8
+r5 PASS 26 BLoC 421.5
+r5 PASS 26 BLoC Cubit 465.4
+r5 PASS 26 GetX 387.7
+r5 PASS 26 Provider 383.2
+r5 PASS 26 MobX 375.8
+r5 PASS 26 signals 407.1
+r5 PASS 26 Redux 389.8
+r5 PASS 26 Lucia 362.9
+r5 PASS 27 Riverpod gen 517.1
+r5 PASS 27 BLoC 406.6
+r5 PASS 27 BLoC Cubit 418.4
+r5 PASS 27 GetX 369.8
+r5 PASS 27 Provider 380.2
+r5 PASS 27 MobX 373.1
+r5 PASS 27 signals 411.4
+r5 PASS 27 Redux 397.1
+r5 PASS 27 Lucia 370.9
+r5 PASS 27 Riverpod 425.6
+r5 PASS 28 BLoC 423.3
+r5 PASS 28 BLoC Cubit 412.6
+r5 PASS 28 GetX 384.0
+r5 PASS 28 Provider 415.4
+r5 PASS 28 MobX 402.6
+r5 PASS 28 signals 412.8
+r5 PASS 28 Redux 402.7
+r5 PASS 28 Lucia 420.2
+r5 PASS 28 Riverpod 454.2
+r5 PASS 28 Riverpod gen 429.0
+r5 PASS 29 BLoC Cubit 429.2
+r5 PASS 29 GetX 372.4
+r5 PASS 29 Provider 412.3
+r5 PASS 29 MobX 398.2
+r5 PASS 29 signals 414.6
+r5 PASS 29 Redux 415.6
+r5 PASS 29 Lucia 373.6
+r5 PASS 29 Riverpod 444.3
+r5 PASS 29 Riverpod gen 426.6
+r5 PASS 29 BLoC 430.6
+r5 FRAME Lucia 342.5
+r5 FRAME Riverpod 415.5
+r5 FRAME Riverpod gen 407.1
+r5 FRAME BLoC 388.8
+r5 FRAME BLoC Cubit 385.1
+r5 FRAME GetX 343.6
+r5 FRAME Provider 367.3
+r5 FRAME MobX 354.2
+r5 FRAME signals 394.6
+r5 FRAME Redux 386.4

@@ -248,3 +248,38 @@ ns per append, min / median / max:
 Default ListCell faster than Provider in 57/60 pairs (median ratio 0.877,
 sign test p=6e-14), floor-free in 54/60 (0.865, p=1e-10); faster than GetX
 in 60/60. Realme not re-run (not connected).
+
+## Rows 11, 17, 18 pass-paired (2026-12-23)
+
+The "frames" runs above left rows 17 and 18 as Ties although `WatchText`
+led in every round: the whole Mac drifted ~12 µs between rounds, for every
+contender at once, more than the gap. Each pass already runs all
+contenders back to back, so the tests now print every pass
+(`PASS <k> <name> <µs>`) and the summary compares contenders pass by pass,
+where they share the same machine state:
+
+    zsh tool/fill_rebuild_interleaved.sh ...   # rows 17, 18: 40 passes x 6 rounds
+    zsh tool/frame_interleaved.sh 1 30 <round> # row 11: 30 passes x 6 rounds
+    python3 tool/pass_paired_summary.py results/fill_rebuild_passes_workmac.txt
+    python3 tool/pass_paired_summary.py results/frame_passes_watchtext_workmac.txt
+
+Win rule, the same paired rule as rows 16 and 88-97: faster in more than
+half the pairs, exact sign test p<0.05, and ahead in every round (round
+median of the per-pair differences below zero). Work Mac, Flutter 3.50.1.
+
+Row 11 now also has a "Lucia WatchText" shop (lib/lucia_watchtext_shop.dart:
+the default Lucia shop with `WatchText` for the cart count and total). The
+test's closing check looks for the painted "Cart: N" line, so it works for
+a `WatchText` too. It is the same check for every shop, and the timed loop
+is unchanged.
+
+| Row | Lucia `WatchText` median | GetX median | Faster than GetX | Faster than every other library | Rounds ahead |
+|---|---|---|---|---|---|
+| 17 counter | 75.86 µs | 81.62 | 221/240 (p=8e-45) | 222-237/240, setState floor 224/240 | 6/6 vs all |
+| 18 list add | 76.31 µs | 81.82 | 222/240 (p=7e-46) | 223-238/240 | 6/6 vs all |
+| 11 frame per add | 333.85 µs | 353.30 | 161/180 (p=3e-29) | 166-177/180 | 6/6 vs all |
+
+Default Lucia shop in row 11: wins against 8 libraries in both runs. Against
+GetX it is not settled: 104/180 and 5/6 rounds in the first run
+(results/frame_passes_workmac.txt), 119/180 and 6/6 rounds in the second
+(ratio 0.992). The Win is claimed for `WatchText` only.

@@ -120,7 +120,11 @@ void main() {
         await tester.pumpWidget(c.widget);
         await _run(tester, c);
         f.builds = 0;
-        t[name]!.add(await _run(tester, c));
+        final us = await _run(tester, c);
+        t[name]!.add(us);
+        // Each pass, every contender back to back: pairs for a paired test.
+        // ignore: avoid_print
+        print('PASS $k $name ${(us / b.steps).toStringAsFixed(2)}');
         if (counted.contains(name)) {
           expect(f.builds, b.steps, reason: '$name rebuilt ${f.builds} times');
         }
