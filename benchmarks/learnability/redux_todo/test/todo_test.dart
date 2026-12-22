@@ -3,23 +3,25 @@ import 'package:redux_todo/todo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUpAll(() => SharedPreferences.setMockInitialValues({}));
 
   test('add, toggle, filter, delete and persisted counter', () async {
-    final prefs = await SharedPreferences.getInstance();
-    final store = createStore(() async {}, prefs)
-      ..dispatch(AddTodo('a'))
-      ..dispatch(AddTodo('b'))
-      ..dispatch(ToggleTodo(1));
+    final store = createStore(() async {});
+    await pumpEventQueue(); // the saved count loads async
+    store
+      ..dispatch(AddTodoAction('a'))
+      ..dispatch(AddTodoAction('b'))
+      ..dispatch(ToggleTodoAction(1));
     expect(store.state.doneCount, 1);
-    store.dispatch(SetFilter(Filter.active));
+    store.dispatch(Filter.active);
     expect(store.state.visible.map((t) => t.title), ['a']);
-    store.dispatch(SetFilter(Filter.done));
+    store.dispatch(Filter.done);
     expect(store.state.visible.map((t) => t.title), ['b']);
-    store.dispatch(DeleteTodo(1));
+    store.dispatch(DeleteTodoAction(1));
     expect(store.state.todos.length, 1);
 
-    final restarted = createStore(() async {}, prefs);
+    final restarted = createStore(() async {});
+    await pumpEventQueue();
     expect(restarted.state.doneCount, 1);
   });
 
@@ -27,13 +29,13 @@ void main() {
     var calls = 0;
     final store = createStore(() async {
       if (++calls == 1) throw Exception('offline');
-    }, await SharedPreferences.getInstance());
-    store.dispatch(StartSync());
-    expect(store.state.sync, SyncStatus.running);
+    });
+    store.dispatch(SyncAction());
+    expect(store.state.isSyncing, true);
     await pumpEventQueue();
-    expect(store.state.sync, SyncStatus.failed);
-    store.dispatch(StartSync());
+    expect(store.state.syncError, isNotNull);
+    store.dispatch(SyncAction());
     await pumpEventQueue();
-    expect(store.state.sync, SyncStatus.done);
+    expect(store.state.synced, true);
   });
 }

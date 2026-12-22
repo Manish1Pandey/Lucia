@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:redux_todo/main.dart';
-import 'package:redux_todo/todo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -13,8 +12,7 @@ void main() {
     }
 
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    await tester.pumpWidget(TodoApp(store: createStore(syncer, prefs)));
+    await tester.pumpWidget(TodoApp(syncer: syncer));
     await tester.enterText(find.byKey(const Key('input')), 'milk');
     await tester.tap(find.byKey(const Key('add')));
     await tester.enterText(find.byKey(const Key('input')), 'eggs');
@@ -24,8 +22,13 @@ void main() {
 
     await tester.tap(find.byType(Checkbox).first);
     await tester.pump();
-    expect(find.descendant(of: find.byKey(const Key('doneBadge')), matching: find.text('1')),
-        findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('doneBadge')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('active'));
     await tester.pump();

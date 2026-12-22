@@ -1,29 +1,39 @@
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:signals_flutter/signals_flutter.dart';
+import 'package:signals/signals_flutter.dart';
 
 enum Filter { all, active, done }
 
 typedef Todo = ({int id, String title, bool done});
 
-/// signals' persisted signals save through a key-value store; this one is
-/// shared_preferences (signals ships only an in-memory store).
-class PrefsStore implements SignalsKeyValueStore {
-  final _prefs = SharedPreferencesAsync();
+/// "Custom Shared Preferences Store (Flutter)" from the signals
+/// PersistedSignal docs.
+class SharedPreferencesStore implements SignalsKeyValueStore {
+  final SharedPreferences prefs;
+  SharedPreferencesStore(this.prefs);
+
   @override
-  Future<String?> getItem(String key) => _prefs.getString(key);
+  Future<String?> getItem(String key) async {
+    return prefs.getString(key);
+  }
+
   @override
-  Future<void> setItem(String key, String value) =>
-      _prefs.setString(key, value);
+  Future<void> setItem(String key, String value) async {
+    await prefs.setString(key, value);
+  }
+
   @override
-  Future<void> removeItem(String key) => _prefs.remove(key);
+  Future<void> removeItem(String key) async {
+    await prefs.remove(key);
+  }
 }
 
 class TodoStore {
-  TodoStore({required this.syncer, SignalsKeyValueStore? storage})
-    : doneCount = PersistedIntSignal(0, 'doneCount', store: storage);
+  TodoStore({required this.syncer});
 
   final Future<void> Function() syncer;
-  final PersistedIntSignal doneCount;
+
+  /// Lifetime count of items marked done, saved across restarts.
+  final doneCount = PersistedIntSignal(0, 'doneCount');
   final todos = listSignal<Todo>([]);
   final filter = signal(Filter.all);
   final synced = asyncSignal<bool>(AsyncState.data(false));
@@ -56,12 +66,12 @@ class TodoStore {
   void delete(int id) => todos.removeWhere((t) => t.id == id);
 
   Future<void> sync() async {
-    synced.setLoading();
     try {
+      synced.setLoading();
       await syncer();
       synced.setValue(true);
-    } catch (e) {
-      synced.setError(e);
+    } catch (err, stack) {
+      synced.setError(err, stack);
     }
   }
 }

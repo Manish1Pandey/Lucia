@@ -22,14 +22,20 @@ adb -s $DEV logcat -v time '*:E' > $OUT/logcat_errors.txt 2>&1 &
 LE=$!
 adb -s $DEV logcat -v time -s flutter:I > $OUT/logcat_flutter.txt 2>&1 &
 LF=$!
-( print "time\tsecs\ttotal_pss_kb\ttotal_rss_kb\tnative_heap_pss_kb\tgraphics_kb"; T0=$(date +%s)
+# meminfo.tsv every 30 s: TOTAL and the App Summary rows, plus the category rows that move
+# (Native Heap Pss and its mallinfo Alloc, Unknown = unnamed anon mmap, Other mmap, GL/EGL mtrack).
+( print "time\tsecs\ttotal_pss_kb\ttotal_rss_kb\tnative_heap_pss_kb\tgraphics_kb\tnative_alloc_kb\tjava_heap_kb\tcode_kb\tstack_kb\tprivate_other_kb\tsystem_kb\tunknown_pss_kb\tother_mmap_kb\tgl_mtrack_kb\tegl_mtrack_kb\tdalvik_other_kb"; T0=$(date +%s)
   while true; do
     m=$(adb -s $DEV shell dumpsys meminfo $PKG 2>/dev/null)
-    pss=$(print -r -- "$m" | awk '/TOTAL PSS:/{print $3; exit}')
-    rss=$(print -r -- "$m" | awk '/TOTAL RSS:/{print $6; exit}')
-    nat=$(print -r -- "$m" | awk '$1=="Native" && $2=="Heap"{print $3; exit}')
-    gfx=$(print -r -- "$m" | awk '$1=="Graphics:"{print $2; exit}')
-    [[ -n $pss ]] && print "$(date +%H:%M:%S)\t$(( $(date +%s) - T0 ))\t$pss\t$rss\t$nat\t$gfx"
+    row=$(print -r -- "$m" | awk '
+      /TOTAL PSS:/ {pss=$3; rss=$6}
+      $1=="Native" && $2=="Heap" && !nh {nh=$3; na=$9; next}
+      $1=="Java" && $2=="Heap:" {jh=$3}  $1=="Native" && $2=="Heap:" {}  $1=="Code:" {code=$2}
+      $1=="Stack:" {st=$2}  $1=="Graphics:" {gfx=$2}  $1=="Private" && $2=="Other:" {po=$3}  $1=="System:" {sys=$2}
+      $1=="Unknown" && NF>2 && !un {un=$2}  $1=="Other" && $2=="mmap" {om=$3}
+      $1=="GL" && $2=="mtrack" {gl=$3}  $1=="EGL" && $2=="mtrack" {egl=$3}  $1=="Dalvik" && $2=="Other" {dot=$3}
+      END {if (pss) printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s", pss,rss,nh,gfx+0,na,jh,code,st,po,sys,un+0,om+0,gl+0,egl+0,dot+0}')
+    [[ -n $row ]] && print "$(date +%H:%M:%S)\t$(( $(date +%s) - T0 ))\t$row"
     # Full meminfo every 5 min (category breakdown: Dart heap shows under the mmap rows).
     (( ($(date +%s) - T0) % 300 < 30 )) && { print "=== $(date +%H:%M:%S) secs=$(( $(date +%s) - T0 ))"; print -r -- "$m"; } >> $OUT/meminfo_full.txt
     sleep 30
@@ -42,6 +48,13 @@ flutter drive --profile -d $DEV --driver=test_driver/soak_driver.dart --target=i
 RC=$?
 echo "drive exit $RC"
 grep -E "SOAK_START|SOAK_END|SOAK min|SOAK_HEAP|SOAK_VM|All tests passed|Some tests failed|EXCEPTION|Error:" $OUT/drive.log | tail -80
+# per-mapping (smaps, from the app) and VM process breakdowns over time: first and last value per label
+grep -oE "SOAK_(MAPS|IMG|PROC|RASTER) .*" $OUT/drive.log > $OUT/breakdown.txt
+for kind in MAPS PROC; do
+  awk -v k="SOAK_$kind" '$1==k { split($2,a,"="); lab=$3; v=$4; sub(/^[a-z_]+=/,"",v)
+      if (!(lab in first)) {first[lab]=v; fm[lab]=a[2]; order[++n]=lab} last[lab]=v; lm[lab]=a[2] }
+    END { for (i=1;i<=n;i++) { l=order[i]; printf "%s %-40s min %s -> %s: %s -> %s KB (%+d)\n", k, l, fm[l], lm[l], first[l], last[l], last[l]-first[l] } }' $OUT/breakdown.txt
+done
 echo "meminfo samples: $(($(wc -l < $OUT/meminfo.tsv) - 1)); first/last:"; sed -n 2p $OUT/meminfo.tsv; tail -1 $OUT/meminfo.tsv
 echo "logcat errors (app pid lines / all): $(grep -c "$PKG\|flutter" $OUT/logcat_errors.txt) / $(wc -l < $OUT/logcat_errors.txt)"
 exit $RC

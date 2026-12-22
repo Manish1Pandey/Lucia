@@ -2,16 +2,10 @@ import 'dart:math';
 
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobx/mobx.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'todo.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final prefs = await SharedPreferences.getInstance();
-  runApp(TodoApp(store: TodoStore(syncer: fakeSync, prefs: prefs)));
-}
+void main() => runApp(const TodoApp());
 
 final _random = Random();
 
@@ -21,24 +15,28 @@ Future<void> fakeSync() async {
 }
 
 class TodoApp extends StatelessWidget {
-  const TodoApp({super.key, required this.store});
+  const TodoApp({super.key, this.syncer = fakeSync});
 
-  final TodoStore store;
+  final Future<void> Function() syncer;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(home: TodoPage(store: store));
+  Widget build(BuildContext context) =>
+      MaterialApp(home: TodoPage(syncer: syncer));
 }
 
+/// The store lives in the page's State, as the MobX "Organizing Stores"
+/// guide shows.
 class TodoPage extends StatefulWidget {
-  const TodoPage({super.key, required this.store});
+  const TodoPage({super.key, required this.syncer});
 
-  final TodoStore store;
+  final Future<void> Function() syncer;
 
   @override
   State<TodoPage> createState() => _TodoPageState();
 }
 
 class _TodoPageState extends State<TodoPage> {
+  late final store = TodoStore(syncer: widget.syncer);
   final _input = TextEditingController();
 
   @override
@@ -48,81 +46,90 @@ class _TodoPageState extends State<TodoPage> {
   }
 
   void _submit() {
-    widget.store.add(_input.text);
+    store.add(_input.text);
     _input.clear();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final store = widget.store;
-    return Scaffold(
+  Widget build(BuildContext context) => Observer(
+    builder: (_) => Scaffold(
       appBar: AppBar(
         title: const Text('Todos'),
         actions: [
-          Observer(
-            builder: (_) => Padding(
-              padding: const EdgeInsets.all(16),
-              child: Badge(
-                key: const Key('doneBadge'),
-                label: Text('${store.doneCount}'),
-                child: const Icon(Icons.check_circle),
-              ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Badge(
+              key: const Key('doneBadge'),
+              label: Text('${store.doneCount}'),
+              child: const Icon(Icons.check_circle),
             ),
           ),
         ],
       ),
-      body: Column(children: [
-        Row(children: [
-          Expanded(
-            child: TextField(
-              key: const Key('input'),
-              controller: _input,
-              onSubmitted: (_) => _submit(),
-            ),
+      body: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('input'),
+                  controller: _input,
+                  onSubmitted: (_) => _submit(),
+                ),
+              ),
+              IconButton(
+                key: const Key('add'),
+                icon: const Icon(Icons.add),
+                onPressed: _submit,
+              ),
+            ],
           ),
-          IconButton(key: const Key('add'), icon: const Icon(Icons.add), onPressed: _submit),
-        ]),
-        Observer(
-          builder: (_) => SegmentedButton<Filter>(
+          SegmentedButton<Filter>(
             segments: [
-              for (final f in Filter.values) ButtonSegment(value: f, label: Text(f.name)),
+              for (final f in Filter.values)
+                ButtonSegment(value: f, label: Text(f.name)),
             ],
             selected: {store.filter},
-            onSelectionChanged: (s) => store.filter = s.first,
+            onSelectionChanged: (s) => store.setFilter(s.first),
           ),
-        ),
-        Observer(
-          builder: (_) => switch (store.syncFuture?.status) {
-            null || FutureStatus.fulfilled => TextButton(
-                key: const Key('sync'),
-                onPressed: store.sync,
-                child: Text(store.syncFuture == null ? 'Sync' : 'Synced - sync again'),
+          switch (store.syncStatus) {
+            SyncStatus.idle || SyncStatus.done => TextButton(
+              key: const Key('sync'),
+              onPressed: store.sync,
+              child: Text(
+                store.syncStatus == SyncStatus.idle
+                    ? 'Sync'
+                    : 'Synced - sync again',
               ),
-            FutureStatus.pending => const CircularProgressIndicator(),
-            FutureStatus.rejected => TextButton(
-                key: const Key('retry'),
-                onPressed: store.sync,
-                child: Text('Failed: ${store.syncFuture!.error} - Retry'),
-              ),
+            ),
+            SyncStatus.running => const CircularProgressIndicator(),
+            SyncStatus.failed => TextButton(
+              key: const Key('retry'),
+              onPressed: store.sync,
+              child: Text('Failed: ${store.syncError} - Retry'),
+            ),
           },
-        ),
-        Expanded(
-          child: Observer(
-            builder: (_) => ListView(children: [
-              for (final t in store.visible)
-                ListTile(
-                  key: Key('todo-${t.id}'),
-                  leading: Checkbox(value: t.done, onChanged: (_) => store.toggle(t.id)),
-                  title: Text(t.title),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete),
-                    onPressed: () => store.delete(t.id),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final t in store.visible)
+                  ListTile(
+                    key: Key('todo-${t.id}'),
+                    leading: Checkbox(
+                      value: t.done,
+                      onChanged: (_) => store.toggle(t.id),
+                    ),
+                    title: Text(t.title),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete),
+                      onPressed: () => store.delete(t.id),
+                    ),
                   ),
-                ),
-            ]),
+              ],
+            ),
           ),
-        ),
-      ]),
-    );
-  }
+        ],
+      ),
+    ),
+  );
 }

@@ -52,7 +52,12 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('micro rows 15/16 ($device)', (tester) async {
-    final names = core.plainRow.keys.toList();
+    // Libraries that have both methods. 'signals-noobs' (signals with its
+    // debug observer off) has no floor-free twin; in profile builds the
+    // observer is off anyway, so it equals 'signals' here.
+    final names = core.plainRow.keys
+        .where((n) => ff.plainRow2.containsKey(n) && ff.collectionRow2.containsKey(n))
+        .toList();
     final samples = <String, Map<String, List<num>>>{
       for (final n in names) n: {},
     };

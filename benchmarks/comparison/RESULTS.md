@@ -155,3 +155,66 @@ paired rounds, but the ranges overlap: a tie by the scorecard's rule. Build phas
 (`test/rebuild_only_bench_test.dart`): `WatchText` 0.13 µs per change (list 0.14) against
 3.3 µs for a rebuilt Text (GetX, Lucia `Watch`, setState alike). The frame left is Flutter's
 text layout and paint plus the frame pipeline, the same for every library.
+
+## Rows 11, 17, 18 with a lower-noise method (2026-12-22, "frames")
+
+Goal: shrink the per-round noise so the rule "Lucia's slowest round beats every rival's fastest round"
+can tell WatchText (rows 17/18) and Lucia (row 11) apart from GetX, the same way for every
+contender. All contenders kept, widgets and timed loops unchanged (imported from the existing tests).
+
+Method (`test/fill_rebuild_interleaved_bench_test.dart` + `tool/fill_rebuild_interleaved.sh` for
+rows 17/18; `test/frame_interleaved_bench_test.dart` + `tool/frame_interleaved.sh` for row 11;
+summary with paired wins: `tool/interleaved_summary.py`):
+
+- Interleaved: one round (one process) makes 40 passes (row 11: 30) over all contenders, timing
+  one run per contender per pass, start position rotated every pass and by ROT between rounds.
+  A slow moment of the machine hits every contender alike.
+- Rows 17/18: fresh instance per timed run (mount, 200 untimed changes, 200 timed, dispose), so
+  every contender works on the same small state (list length 200-400). List rivals that copy or
+  compare the whole list are no longer slowed by a list grown during warm-up (signals list: 116 µs
+  here vs 416 before).
+- Row 11: all 10 shops warmed in one process first (50 adds + 3 x 200), so no one pays the
+  framework's JIT warm-up for the others. That is why frames are ~345 µs here vs ~800 µs in the
+  old one-process-per-library runs. Does not touch results/scenario.json.
+- Round value = median of 40 (row 11: 30) runs, was the median of 5.
+
+Run: work Mac only (3.50.1). The bench Mac was unreachable (office network). Every round started
+at 1-min load < 4. Load during rounds: 3.5-7.9 for rows 17/18 (6 rounds, then stopped) and
+2.5-4.4 for row 11 (6 rounds). Results: `results/fill_rebuild_interleaved_workmac.txt` and
+`results/frame_interleaved_workmac.txt` (LOAD lines per round). min / median / max µs:
+
+| Row 17 counter | | Row 18 list add | | Row 11 frame per add | |
+|---|---|---|---|---|---|
+| Lucia WatchText | 72.85 / 81.69 / 85.19 | Lucia WatchText | 73.01 / 84.87 / 86.12 | **Lucia** | 324.1 / 343.9 / 382.1 |
+| Lucia direct Watch | 79.83 / 88.10 / 91.58 | Lucia Scope | 78.57 / 90.40 / 92.06 | GetX | 325.3 / 349.3 / 376.2 |
+| Lucia Scope | 78.88 / 88.72 / 91.31 | GetX | 79.56 / 90.19 / 91.94 | MobX | 336.2 / 358.0 / 394.1 |
+| setState floor | 77.42 / 88.62 / 91.72 | MobX | 78.14 / 91.03 / 93.02 | Provider | 337.3 / 365.5 / 388.2 |
+| Provider watch | 80.00 / 90.56 / 93.68 | Provider | 80.40 / 92.06 / 97.30 | Redux | 353.9 / 379.3 / 413.7 |
+| GetX | 78.78 / 90.90 / 94.22 | Provider Selector | 81.72 / 93.12 / 98.56 | BLoC | 375.7 / 394.3 / 416.2 |
+| MobX | 79.53 / 91.44 / 94.64 | Redux | 83.26 / 95.87 / 105.00 | BLoC Cubit | 378.0 / 395.8 / 416.7 |
+| signals | 79.17 / 91.70 / 95.77 | Riverpod | 91.21 / 103.88 / 117.83 | signals | 369.8 / 398.1 / 434.6 |
+| signals builder | 80.20 / 91.88 / 94.06 | BLoC | 95.01 / 107.90 / 112.14 | Riverpod | 392.8 / 414.7 / 444.0 |
+| Provider consumer | 80.03 / 92.75 / 94.00 | signals | 108.64 / 116.18 / 127.24 | Riverpod gen | 388.5 / 418.2 / 456.6 |
+| Redux | 84.15 / 95.87 / 98.07 | signals builder | 103.54 / 117.42 / 123.31 | | |
+| Riverpod | 89.44 / 102.71 / 107.29 | | | | |
+| BLoC | 90.45 / 103.35 / 108.44 | | | | |
+
+Paired (same round): WatchText faster than every rival in 6/6 rounds on both rows. Gap inside a
+round vs GetX: counter 4.6-12.2 µs (median 6.9), list 4.0-6.6 (median 5.8). Row 11: Lucia faster
+than GetX 5/6, every other library 6/6.
+
+Ranges apart (the rule): row 17 vs BLoC (+5.3) and Riverpod (+4.3) only; row 18 vs BLoC, Riverpod
+and both signals; row 11 vs Riverpod and Riverpod gen only. Everything else overlaps.
+
+Measured floor: the noise inside a round went down a lot (rounds 0-3 GetX counter 90.3-94.2). But
+between rounds 3 and 4 the whole machine got ~12 µs faster for every contender at once (WatchText
+82-85 down to 73-74, GetX 90-94 down to 79). That drift is common to all contenders, it is bigger
+than the 5-7 µs gap, and no in-process method can remove it from a rule that compares Lucia's slowest round with a
+rival's fastest round across different rounds. More rounds can only widen the ranges, so the work
+Mac verdict cannot become a Win. Row 11 is a real tie with GetX (median 1.6% lower), not a noise
+problem. Verdict: rows 11, 17 and 18 stay Ties vs GetX (and the others listed), with a consistent
+paired lead. Bench Mac confirmation is still to do, with the same scripts:
+
+    cd ~/Desktop/Lucia/tools/remote
+    ./run.sh --bench Lucia/benchmarks/comparison tool/fill_rebuild_interleaved.sh 14 40 0   # then 14 40 14, 14 40 28 (45-min cap per bench run)
+    ./run.sh --bench Lucia/benchmarks/comparison tool/frame_interleaved.sh 10 30 0

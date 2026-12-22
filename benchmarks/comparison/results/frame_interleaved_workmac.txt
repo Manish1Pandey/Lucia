@@ -1,0 +1,72 @@
+LOAD r0 start { 3.28 5.46 5.68 }
+r0 FRAME Lucia 324.1
+r0 FRAME Riverpod 392.8
+r0 FRAME Riverpod gen 388.5
+r0 FRAME BLoC 376.5
+r0 FRAME BLoC Cubit 379.6
+r0 FRAME GetX 325.3
+r0 FRAME Provider 337.3
+r0 FRAME MobX 338.0
+r0 FRAME signals 369.8
+r0 FRAME Redux 353.9
+LOAD r0 end { 3.04 5.14 5.56 }
+LOAD r1 start { 3.04 5.14 5.56 }
+r1 FRAME Lucia 334.4
+r1 FRAME Riverpod 398.8
+r1 FRAME Riverpod gen 394.0
+r1 FRAME BLoC 375.7
+r1 FRAME BLoC Cubit 378.0
+r1 FRAME GetX 335.4
+r1 FRAME Provider 343.9
+r1 FRAME MobX 336.2
+r1 FRAME signals 374.3
+r1 FRAME Redux 358.7
+LOAD r1 end { 3.32 5.00 5.49 }
+LOAD r2 start { 3.32 5.00 5.49 }
+r2 FRAME Lucia 352.0
+r2 FRAME Riverpod 424.3
+r2 FRAME Riverpod gen 422.6
+r2 FRAME BLoC 405.4
+r2 FRAME BLoC Cubit 405.1
+r2 FRAME GetX 358.4
+r2 FRAME Provider 377.0
+r2 FRAME MobX 366.3
+r2 FRAME signals 410.8
+r2 FRAME Redux 383.1
+LOAD r2 end { 3.40 4.82 5.40 }
+LOAD r3 start { 3.40 4.82 5.40 }
+r3 FRAME Lucia 344.2
+r3 FRAME Riverpod 410.6
+r3 FRAME Riverpod gen 414.1
+r3 FRAME BLoC 395.1
+r3 FRAME BLoC Cubit 398.4
+r3 FRAME GetX 349.7
+r3 FRAME Provider 363.4
+r3 FRAME MobX 360.1
+r3 FRAME signals 398.3
+r3 FRAME Redux 381.0
+LOAD r3 end { 2.49 4.41 5.22 }
+LOAD r4 start { 2.49 4.41 5.22 }
+r4 FRAME Lucia 382.1
+r4 FRAME Riverpod 444.0
+r4 FRAME Riverpod gen 456.6
+r4 FRAME BLoC 416.2
+r4 FRAME BLoC Cubit 416.7
+r4 FRAME GetX 376.2
+r4 FRAME Provider 388.2
+r4 FRAME MobX 394.1
+r4 FRAME signals 434.6
+r4 FRAME Redux 413.7
+LOAD r4 end { 4.42 4.70 5.29 }
+LOAD r5 start { 3.72 4.49 5.18 }
+r5 FRAME Lucia 343.5
+r5 FRAME Riverpod 418.8
+r5 FRAME Riverpod gen 422.2
+r5 FRAME BLoC 393.5
+r5 FRAME BLoC Cubit 393.2
+r5 FRAME GetX 348.8
+r5 FRAME Provider 367.6
+r5 FRAME MobX 355.9
+r5 FRAME signals 397.9
+r5 FRAME Redux 377.6
+LOAD r5 end { 3.33 4.30 5.07 }

@@ -1,40 +1,40 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mobx/mobx.dart';
 import 'package:mobx_todo/todo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUpAll(() => SharedPreferences.setMockInitialValues({}));
 
   test('add, toggle, filter, delete and persisted counter', () async {
-    final prefs = await SharedPreferences.getInstance();
-    final s = TodoStore(syncer: () async {}, prefs: prefs)
+    final s = TodoStore(syncer: () async {});
+    await Future<void>.delayed(Duration.zero); // the saved count loads async
+    s
       ..add('a')
       ..add('b')
       ..toggle(1);
     expect(s.doneCount, 1);
-    s.filter = Filter.active;
+    s.setFilter(Filter.active);
     expect(s.visible.map((t) => t.title), ['a']);
-    s.filter = Filter.done;
+    s.setFilter(Filter.done);
     expect(s.visible.map((t) => t.title), ['b']);
     s.delete(1);
     expect(s.todos.length, 1);
 
-    final restarted = TodoStore(syncer: () async {}, prefs: prefs);
+    final restarted = TodoStore(syncer: () async {});
+    await Future<void>.delayed(Duration.zero);
     expect(restarted.doneCount, 1);
   });
 
-  test('sync goes pending -> rejected -> fulfilled on retry', () async {
+  test('sync goes running -> failed -> done on retry', () async {
     var calls = 0;
     final s = TodoStore(
       syncer: () async {
         if (++calls == 1) throw Exception('offline');
       },
-      prefs: await SharedPreferences.getInstance(),
     );
     await s.sync();
-    expect(s.syncFuture!.status, FutureStatus.rejected);
+    expect(s.syncStatus, SyncStatus.failed);
     await s.sync();
-    expect(s.syncFuture!.status, FutureStatus.fulfilled);
+    expect(s.syncStatus, SyncStatus.done);
   });
 }

@@ -5,10 +5,14 @@ part 'todo.g.dart';
 
 enum Filter { all, active, done }
 
+enum SyncStatus { idle, running, failed, done }
+
+/// As the MobX docs' Todos example: each todo is a small store.
 class Todo = _Todo with _$Todo;
 
 abstract class _Todo with Store {
   _Todo(this.id, this.title);
+
   final int id;
   final String title;
 
@@ -19,32 +23,45 @@ abstract class _Todo with Store {
 class TodoStore = _TodoStore with _$TodoStore;
 
 abstract class _TodoStore with Store {
-  _TodoStore({required this.syncer, required this.prefs}) {
-    doneCount = prefs.getInt('doneCount') ?? 0;
-    reaction((_) => doneCount, (int v) => prefs.setInt('doneCount', v));
+  _TodoStore({required this.syncer}) {
+    loadDoneCount();
   }
 
   final Future<void> Function() syncer;
-  final SharedPreferences prefs;
   var _nextId = 0;
 
-  final todos = ObservableList<Todo>();
+  @observable
+  ObservableList<Todo> todos = ObservableList<Todo>();
 
   @observable
   Filter filter = Filter.all;
 
+  /// Lifetime count of items marked done, saved across restarts.
   @observable
   int doneCount = 0;
 
   @observable
-  ObservableFuture<void>? syncFuture;
+  SyncStatus syncStatus = SyncStatus.idle;
+
+  @observable
+  Object? syncError;
 
   @computed
   List<Todo> get visible => switch (filter) {
-        Filter.all => todos.toList(),
-        Filter.active => todos.where((t) => !t.done).toList(),
-        Filter.done => todos.where((t) => t.done).toList(),
-      };
+    Filter.all => todos,
+    Filter.active => todos.where((t) => !t.done).toList(),
+    Filter.done => todos.where((t) => t.done).toList(),
+  };
+
+  /// Cookbook "Store key-value data on disk": read, default to 0.
+  @action
+  Future<void> loadDoneCount() async {
+    final prefs = await SharedPreferences.getInstance();
+    doneCount = prefs.getInt('doneCount') ?? 0;
+  }
+
+  @action
+  void setFilter(Filter value) => filter = value;
 
   @action
   void add(String title) {
@@ -61,6 +78,9 @@ abstract class _TodoStore with Store {
     } else if (doneCount > 0) {
       doneCount--;
     }
+    SharedPreferences.getInstance().then(
+      (p) => p.setInt('doneCount', doneCount),
+    );
   }
 
   @action
@@ -68,7 +88,13 @@ abstract class _TodoStore with Store {
 
   @action
   Future<void> sync() async {
-    final future = syncFuture = ObservableFuture(syncer());
-    await future.catchError((_) {});
+    syncStatus = SyncStatus.running;
+    try {
+      await syncer();
+      syncStatus = SyncStatus.done;
+    } catch (e) {
+      syncError = e;
+      syncStatus = SyncStatus.failed;
+    }
   }
 }

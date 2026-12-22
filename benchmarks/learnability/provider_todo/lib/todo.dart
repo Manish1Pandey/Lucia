@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,70 +8,91 @@ enum Filter { all, active, done }
 enum SyncStatus { idle, running, failed, done }
 
 class Todo {
-  Todo(this.id, this.title, {this.done = false});
+  Todo(this.id, this.title);
   final int id;
   final String title;
-  bool done;
+  bool done = false;
 }
 
+/// Follows docs.flutter.dev "Simple app state management" (CartModel) and
+/// the provider README FAQ: async start-up work goes in the constructor.
 class TodoModel extends ChangeNotifier {
-  TodoModel({required this.syncer, required this.prefs})
-      : doneCount = prefs.getInt('doneCount') ?? 0;
+  TodoModel({required this.syncer}) {
+    _loadDoneCount();
+  }
 
   final Future<void> Function() syncer;
-  final SharedPreferences prefs;
 
-  final List<Todo> todos = [];
+  /// Internal, private state of the list.
+  final List<Todo> _todos = [];
   Filter _filter = Filter.all;
-  int doneCount;
-  SyncStatus syncStatus = SyncStatus.idle;
-  Object? syncError;
+  int _doneCount = 0;
+  SyncStatus _syncStatus = SyncStatus.idle;
+  Object? _syncError;
   var _nextId = 0;
 
+  /// An unmodifiable view of the todos.
+  UnmodifiableListView<Todo> get todos => UnmodifiableListView(_todos);
   Filter get filter => _filter;
-  set filter(Filter value) {
+  int get doneCount => _doneCount;
+  SyncStatus get syncStatus => _syncStatus;
+  Object? get syncError => _syncError;
+
+  List<Todo> get visible => switch (_filter) {
+    Filter.all => todos,
+    Filter.active => _todos.where((t) => !t.done).toList(),
+    Filter.done => _todos.where((t) => t.done).toList(),
+  };
+
+  /// Cookbook "Store key-value data on disk": read, default to 0.
+  Future<void> _loadDoneCount() async {
+    final prefs = await SharedPreferences.getInstance();
+    _doneCount = prefs.getInt('doneCount') ?? 0;
+    notifyListeners();
+  }
+
+  Future<void> _saveDoneCount() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('doneCount', _doneCount);
+  }
+
+  void setFilter(Filter value) {
     _filter = value;
     notifyListeners();
   }
 
-  List<Todo> get visible => switch (_filter) {
-        Filter.all => todos,
-        Filter.active => todos.where((t) => !t.done).toList(),
-        Filter.done => todos.where((t) => t.done).toList(),
-      };
-
   void add(String title) {
     if (title.trim().isEmpty) return;
-    todos.add(Todo(_nextId++, title.trim()));
+    _todos.add(Todo(_nextId++, title.trim()));
     notifyListeners();
   }
 
   void toggle(int id) {
-    final todo = todos.firstWhere((t) => t.id == id);
+    final todo = _todos.firstWhere((t) => t.id == id);
     todo.done = !todo.done;
     if (todo.done) {
-      doneCount++;
-    } else if (doneCount > 0) {
-      doneCount--;
+      _doneCount++;
+    } else if (_doneCount > 0) {
+      _doneCount--;
     }
-    prefs.setInt('doneCount', doneCount);
+    _saveDoneCount();
     notifyListeners();
   }
 
   void delete(int id) {
-    todos.removeWhere((t) => t.id == id);
+    _todos.removeWhere((t) => t.id == id);
     notifyListeners();
   }
 
   Future<void> sync() async {
-    syncStatus = SyncStatus.running;
+    _syncStatus = SyncStatus.running;
     notifyListeners();
     try {
       await syncer();
-      syncStatus = SyncStatus.done;
+      _syncStatus = SyncStatus.done;
     } catch (e) {
-      syncError = e;
-      syncStatus = SyncStatus.failed;
+      _syncError = e;
+      _syncStatus = SyncStatus.failed;
     }
     notifyListeners();
   }

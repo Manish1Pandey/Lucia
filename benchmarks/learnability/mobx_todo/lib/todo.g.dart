@@ -41,6 +41,21 @@ mixin _$TodoStore on _TodoStore, Store {
     name: '_TodoStore.visible',
   )).value;
 
+  late final _$todosAtom = Atom(name: '_TodoStore.todos', context: context);
+
+  @override
+  ObservableList<Todo> get todos {
+    _$todosAtom.reportRead();
+    return super.todos;
+  }
+
+  @override
+  set todos(ObservableList<Todo> value) {
+    _$todosAtom.reportWrite(value, super.todos, () {
+      super.todos = value;
+    });
+  }
+
   late final _$filterAtom = Atom(name: '_TodoStore.filter', context: context);
 
   @override
@@ -74,22 +89,50 @@ mixin _$TodoStore on _TodoStore, Store {
     });
   }
 
-  late final _$syncFutureAtom = Atom(
-    name: '_TodoStore.syncFuture',
+  late final _$syncStatusAtom = Atom(
+    name: '_TodoStore.syncStatus',
     context: context,
   );
 
   @override
-  ObservableFuture<void>? get syncFuture {
-    _$syncFutureAtom.reportRead();
-    return super.syncFuture;
+  SyncStatus get syncStatus {
+    _$syncStatusAtom.reportRead();
+    return super.syncStatus;
   }
 
   @override
-  set syncFuture(ObservableFuture<void>? value) {
-    _$syncFutureAtom.reportWrite(value, super.syncFuture, () {
-      super.syncFuture = value;
+  set syncStatus(SyncStatus value) {
+    _$syncStatusAtom.reportWrite(value, super.syncStatus, () {
+      super.syncStatus = value;
     });
+  }
+
+  late final _$syncErrorAtom = Atom(
+    name: '_TodoStore.syncError',
+    context: context,
+  );
+
+  @override
+  Object? get syncError {
+    _$syncErrorAtom.reportRead();
+    return super.syncError;
+  }
+
+  @override
+  set syncError(Object? value) {
+    _$syncErrorAtom.reportWrite(value, super.syncError, () {
+      super.syncError = value;
+    });
+  }
+
+  late final _$loadDoneCountAsyncAction = AsyncAction(
+    '_TodoStore.loadDoneCount',
+    context: context,
+  );
+
+  @override
+  Future<void> loadDoneCount() {
+    return _$loadDoneCountAsyncAction.run(() => super.loadDoneCount());
   }
 
   late final _$syncAsyncAction = AsyncAction(
@@ -106,6 +149,18 @@ mixin _$TodoStore on _TodoStore, Store {
     name: '_TodoStore',
     context: context,
   );
+
+  @override
+  void setFilter(Filter value) {
+    final _$actionInfo = _$_TodoStoreActionController.startAction(
+      name: '_TodoStore.setFilter',
+    );
+    try {
+      return super.setFilter(value);
+    } finally {
+      _$_TodoStoreActionController.endAction(_$actionInfo);
+    }
+  }
 
   @override
   void add(String title) {
@@ -146,9 +201,11 @@ mixin _$TodoStore on _TodoStore, Store {
   @override
   String toString() {
     return '''
+todos: ${todos},
 filter: ${filter},
 doneCount: ${doneCount},
-syncFuture: ${syncFuture},
+syncStatus: ${syncStatus},
+syncError: ${syncError},
 visible: ${visible}
     ''';
   }

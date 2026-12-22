@@ -6,6 +6,9 @@
 //     --dart-define=SOAK_MINUTES=60
 // Each loop: create a task, open it, add and tick a step, back, search it, open it from the result,
 // delete it (data stays bounded), focus start/pause/reset, insights refresh, profile rename, board.
+// Every SOAK_MAPS_EVERY minutes (default 2; 0 = off) it prints `SOAK_MAPS` lines: this process's
+// memory from /proc/self/smaps summed per mapping name (scudo = native malloc heap, dart-* = Dart
+// heap pages, goldfish/gralloc = emulator GPU buffers, libflutter.so ...) and `SOAK_IMG` (image cache).
 // ignore_for_file: avoid_print
 import 'dart:io';
 
@@ -19,6 +22,7 @@ const _minutes = int.fromEnvironment('SOAK_MINUTES', defaultValue: 60);
 // TestTextInput keeps every platform message it sees in `log` and never clears it: the soak
 // clears it each loop so the harness does not grow (set false to measure that growth).
 const _clearLog = bool.fromEnvironment('SOAK_CLEAR_LOG', defaultValue: true);
+const _mapsEvery = int.fromEnvironment('SOAK_MAPS_EVERY', defaultValue: 2);
 
 Finder k(String key) => find.byKey(Key(key));
 
@@ -73,6 +77,61 @@ int rssKb() {
   } on Object {
     return ProcessInfo.currentRss ~/ 1024;
   }
+}
+
+/// /proc/self/smaps summed per mapping label: label -> (Pss KB, Private_Dirty KB, mappings).
+/// Labels: the mapping name with digits folded (`[anon:scudo:primary]`, `/dev/goldfish_pipe`,
+/// `[anon:dart-...]`), shared libraries by file name, other files by extension, unnamed `[anon]`.
+Map<String, (int, int, int)> smapsByLabel() {
+  final out = <String, (int, int, int)>{};
+  try {
+    var label = '';
+    for (final l in File('/proc/self/smaps').readAsLinesSync()) {
+      final c = l.indexOf(':');
+      final isField = c > 0 && !l.substring(0, c).contains(' ') && !l.substring(0, c).contains('-');
+      if (!isField) {
+        final parts = l.split(RegExp(r'\s+'));
+        final name = parts.length >= 6 ? parts.sublist(5).join(' ') : '';
+        if (name.isEmpty) {
+          label = '[anon]';
+        } else if (name.startsWith('[')) {
+          label = name.replaceAll(RegExp(r'\d+'), '#');
+        } else if (name.endsWith('.so')) {
+          final f = name.split('/').last;
+          label = f == 'libflutter.so' || f == 'libapp.so' ? f : '*.so';
+        } else if (name.startsWith('/dev/')) {
+          label = name.replaceAll(RegExp(r'\d+'), '#');
+        } else {
+          final dot = name.lastIndexOf('.');
+          label = dot > name.lastIndexOf('/') ? '*${name.substring(dot)}' : name.split('/').last;
+          if (label.contains(' (deleted)')) label = '(deleted)';
+        }
+        final o = out[label] ?? (0, 0, 0);
+        out[label] = (o.$1, o.$2, o.$3 + 1);
+      } else if (l.startsWith('Pss:') || l.startsWith('Private_Dirty:')) {
+        final kb = int.parse(l.split(RegExp(r'\s+'))[1]);
+        final o = out[label] ?? (0, 0, 0);
+        out[label] = l.startsWith('Pss:') ? (o.$1 + kb, o.$2, o.$3) : (o.$1, o.$2 + kb, o.$3);
+      }
+    }
+  } on Object catch (e) {
+    print('SOAK_MAPS unreadable: $e');
+  }
+  return out;
+}
+
+void printMaps(int minute) {
+  final m = smapsByLabel();
+  if (m.isEmpty) return;
+  final total = m.values.fold(0, (a, v) => a + v.$1);
+  print('SOAK_MAPS min=$minute label=TOTAL pss_kb=$total');
+  final rows = m.entries.where((e) => e.value.$1 >= 256).toList()..sort((a, b) => b.value.$1.compareTo(a.value.$1));
+  for (final e in rows) {
+    print('SOAK_MAPS min=$minute label=${e.key} pss_kb=${e.value.$1} dirty_kb=${e.value.$2} maps=${e.value.$3}');
+  }
+  final ic = PaintingBinding.instance.imageCache;
+  print('SOAK_IMG min=$minute cached=${ic.currentSize} cached_kb=${ic.currentSizeBytes ~/ 1024} '
+      'live=${ic.liveImageCount} pending=${ic.pendingImageCount}');
 }
 
 class FrameStats {
@@ -133,7 +192,8 @@ void main() {
     var nextReport = start.add(const Duration(minutes: 1));
     var loops = 0, minuteNo = 0, rssMax = rss0;
     // VM heap (Dart heap used, per-class growth) is logged by the driver (test_driver/soak_driver.dart).
-    print('SOAK_START rss_kb=$rss0 minutes=$_minutes clear_log=$_clearLog');
+    print('SOAK_START rss_kb=$rss0 minutes=$_minutes clear_log=$_clearLog maps_every=$_mapsEvery');
+    if (_mapsEvery > 0) printMaps(0);
     while (DateTime.now().difference(start).inMinutes < _minutes) {
       final title = 'Soak $loops';
       // Create.
@@ -189,6 +249,7 @@ void main() {
             'slow33=${minute.verySlow} worst_ms=${(minute.worstUs / 1000).toStringAsFixed(1)} errors=$errors '
             'text_log=$textLog');
         minute.reset();
+        if (_mapsEvery > 0 && (minuteNo % _mapsEvery == 0 || minuteNo == 1)) printMaps(minuteNo);
         nextReport = nextReport.add(const Duration(minutes: 1));
       }
     }

@@ -31,6 +31,13 @@
   has read skips the version bump and the change clock (only trackers
   compare versions, and a tracker flags a source before it records one).
   wasm change all about 7.9 -> 7.7 ns per set, change one 5.4 -> 5.2.
+- dart2wasm: a `Cell` keeps its "int slot is newer than the boxed value"
+  mark as a flag bit in the existing flags/version field instead of a
+  field of its own, so every wasm `Cell` object is one field smaller and
+  an int `set` reads one field less (same API and behaviour). wasm change
+  all over 10,000 `Cell<int>`s about 7.5-7.8 -> 6.9-7.3 ns per set; VM
+  AOT code and APK byte-identical, web JS unchanged (+1 B gzip), wasm
+  +38 B.
 - dart2js: a store no tracker has read skips its version bump on a change,
   as it already skipped the change clock (one field store less per set;
   about 0.1 ns, +4 B gzip).

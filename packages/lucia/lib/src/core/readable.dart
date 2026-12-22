@@ -89,7 +89,12 @@ const int _hookFlag = 8;
 /// read, so a change to any other store cannot make a verified Derived
 /// stale. (Other VM fast paths still bump on every change.)
 const int _readFlag = 16;
-const int _flagBits = 5;
+
+/// Set on a wasm `Cell` while its int value is in `_IntCell._iv` and its
+/// `_value` is stale (see `_IntCell._sync`). Kept here rather than in a
+/// field of its own: the cell object stays one field smaller.
+const int _dirtyFlag = 32;
+const int _flagBits = 6;
 const int _flagMask = (1 << _flagBits) - 1;
 
 /// The flags that send a store change to its slow path.

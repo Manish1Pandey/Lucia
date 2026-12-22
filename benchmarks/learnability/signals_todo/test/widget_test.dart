@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart';
 import 'package:signals_todo/main.dart';
-import 'package:signals_todo/todo.dart';
 
 void main() {
   testWidgets('add, toggle, filter, badge and sync retry', (tester) async {
@@ -12,11 +10,7 @@ void main() {
       if (++calls == 1) throw Exception('offline');
     }
 
-    final store = TodoStore(
-      syncer: syncer,
-      storage: SignalsInMemoryKeyValueStore(),
-    );
-    await tester.pumpWidget(TodoApp(store: store));
+    await tester.pumpWidget(TodoApp(syncer: syncer));
     await tester.enterText(find.byKey(const Key('input')), 'milk');
     await tester.tap(find.byKey(const Key('add')));
     await tester.enterText(find.byKey(const Key('input')), 'eggs');

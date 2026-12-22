@@ -110,6 +110,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_hooks:
+    dependency: transitive
+    description:
+      name: flutter_hooks
+      sha256: b4f6eb8f13fc92523023a47d4a2e541b17827535334941f9a974f10da0797a7e
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.21.4"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -389,6 +397,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.1"
+  signals:
+    dependency: "direct main"
+    description:
+      name: signals
+      sha256: "3b6be91d04808b542612a525eaeb1875e50be153671e618a42f74e0607088ecd"
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.1.0"
   signals_core:
     dependency: transitive
     description:
@@ -398,10 +414,18 @@ packages:
     source: hosted
     version: "7.0.0"
   signals_flutter:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: signals_flutter
       sha256: f0285fd2f98d720724df879c258dc41725f260f8e5b1184655ef64ba679197ad
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.1.0"
+  signals_hooks:
+    dependency: transitive
+    description:
+      name: signals_hooks
+      sha256: af6c2c4be47f06214292fedab6f6e943433c02086c956eeaffe45c4a23a57413
       url: "https://pub.dev"
     source: hosted
     version: "7.1.0"

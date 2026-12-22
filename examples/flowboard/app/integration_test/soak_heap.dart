@@ -115,6 +115,37 @@ class SoakHeap {
     }
   }
 
+  /// Calls a VM-wide service method (no isolateId), e.g. getProcessMemoryUsage or _flutter.listViews.
+  Future<Map<String, Object?>> rpc(String method, [Map<String, Object?> params = const {}]) => _call(method, params);
+
+  /// `SOAK_PROC` lines: the VM's own breakdown of the process (getProcessMemoryUsage: RSS, Dart VM
+  /// heap/timeline/zones/page caches, malloc used when the VM can read it), to [depth] levels.
+  Future<void> printProcessMemory(String tag, {int depth = 3}) async {
+    final r = await rpc('getProcessMemoryUsage');
+    void walk(Map<String, Object?> item, String path, int level) {
+      final name = '${item['name']}'.replaceAll(' ', '_');
+      final here = path.isEmpty ? name : '$path/$name';
+      print('SOAK_PROC $tag $here kb=${((item['size'] as int?) ?? -1) ~/ 1024}');
+      if (level >= depth) return;
+      for (final c in ((item['children'] as List?) ?? const []).cast<Map<String, Object?>>()) {
+        walk(c, here, level + 1);
+      }
+    }
+
+    walk(r['root']! as Map<String, Object?>, '', 1);
+  }
+
+  /// `SOAK_RASTER` line: the engine's raster cache estimate for every Flutter view (0 under Impeller,
+  /// which has no raster cache).
+  Future<void> printRasterCache(String tag) async {
+    final views = ((await rpc('_flutter.listViews'))['views'] as List? ?? const []).cast<Map<String, Object?>>();
+    for (final v in views) {
+      final r = await rpc('_flutter.estimateRasterCacheMemory', {'viewId': v['id']});
+      print('SOAK_RASTER $tag view=${v['id']} layer_kb=${((r['layerBytes'] as int?) ?? 0) ~/ 1024} '
+          'picture_kb=${((r['pictureBytes'] as int?) ?? 0) ~/ 1024}');
+    }
+  }
+
   /// Calls a VM service method on the isolate (e.g. ext.dart.io.clearHttpProfile).
   Future<Map<String, Object?>> call(String method, [Map<String, Object?> params = const {}]) =>
       _call(method, {'isolateId': _isolateId, ...params});

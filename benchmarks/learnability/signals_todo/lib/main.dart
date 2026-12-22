@@ -1,13 +1,16 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:signals_flutter/signals_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:signals/signals_flutter.dart';
 
 import 'todo.dart';
 
-void main() {
-  SignalsKeyValueStore.defaultStore = PrefsStore();
-  runApp(TodoApp(store: TodoStore(syncer: fakeSync)));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  SignalsKeyValueStore.defaultStore = SharedPreferencesStore(prefs);
+  runApp(const TodoApp());
 }
 
 final _random = Random();
@@ -18,25 +21,27 @@ Future<void> fakeSync() async {
 }
 
 class TodoApp extends StatelessWidget {
-  const TodoApp({super.key, required this.store});
+  const TodoApp({super.key, this.syncer = fakeSync});
 
-  final TodoStore store;
+  final Future<void> Function() syncer;
 
   @override
   Widget build(BuildContext context) =>
-      MaterialApp(home: TodoPage(store: store));
+      MaterialApp(home: TodoPage(syncer: syncer));
 }
 
-class TodoPage extends StatefulWidget {
-  const TodoPage({super.key, required this.store});
+/// Signals read in build are tracked (SignalStatefulWidget).
+class TodoPage extends SignalStatefulWidget {
+  const TodoPage({super.key, required this.syncer});
 
-  final TodoStore store;
+  final Future<void> Function() syncer;
 
   @override
   State<TodoPage> createState() => _TodoPageState();
 }
 
 class _TodoPageState extends State<TodoPage> {
+  late final store = TodoStore(syncer: widget.syncer);
   final _input = TextEditingController();
 
   @override
@@ -46,25 +51,22 @@ class _TodoPageState extends State<TodoPage> {
   }
 
   void _submit() {
-    widget.store.add(_input.text);
+    store.add(_input.text);
     _input.clear();
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = widget.store;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Todos'),
         actions: [
-          SignalBuilder(
-            builder: (_) => Padding(
-              padding: const EdgeInsets.all(16),
-              child: Badge(
-                key: const Key('doneBadge'),
-                label: Text('${store.doneCount.value}'),
-                child: const Icon(Icons.check_circle),
-              ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Badge(
+              key: const Key('doneBadge'),
+              label: Text('${store.doneCount.value}'),
+              child: const Icon(Icons.check_circle),
             ),
           ),
         ],
@@ -87,50 +89,44 @@ class _TodoPageState extends State<TodoPage> {
               ),
             ],
           ),
-          SignalBuilder(
-            builder: (_) => SegmentedButton<Filter>(
-              segments: [
-                for (final f in Filter.values)
-                  ButtonSegment(value: f, label: Text(f.name)),
-              ],
-              selected: {store.filter.value},
-              onSelectionChanged: (s) => store.filter.value = s.first,
-            ),
+          SegmentedButton<Filter>(
+            segments: [
+              for (final f in Filter.values)
+                ButtonSegment(value: f, label: Text(f.name)),
+            ],
+            selected: {store.filter.value},
+            onSelectionChanged: (s) => store.filter.value = s.first,
           ),
-          SignalBuilder(
-            builder: (_) => switch (store.synced.value) {
-              AsyncData(:final value) => TextButton(
-                key: const Key('sync'),
-                onPressed: store.sync,
-                child: Text(value ? 'Synced - sync again' : 'Sync'),
-              ),
-              AsyncLoading() => const CircularProgressIndicator(),
-              AsyncError(:final error) => TextButton(
-                key: const Key('retry'),
-                onPressed: store.sync,
-                child: Text('Failed: $error - Retry'),
-              ),
-            },
+          store.synced.value.map(
+            data: (synced) => TextButton(
+              key: const Key('sync'),
+              onPressed: store.sync,
+              child: Text(synced ? 'Synced - sync again' : 'Sync'),
+            ),
+            error: (error, stackTrace) => TextButton(
+              key: const Key('retry'),
+              onPressed: store.sync,
+              child: Text('Failed: $error - Retry'),
+            ),
+            loading: () => const CircularProgressIndicator(),
           ),
           Expanded(
-            child: SignalBuilder(
-              builder: (_) => ListView(
-                children: [
-                  for (final t in store.visible.value)
-                    ListTile(
-                      key: Key('todo-${t.id}'),
-                      leading: Checkbox(
-                        value: t.done,
-                        onChanged: (_) => store.toggle(t.id),
-                      ),
-                      title: Text(t.title),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete),
-                        onPressed: () => store.delete(t.id),
-                      ),
+            child: ListView(
+              children: [
+                for (final t in store.visible.value)
+                  ListTile(
+                    key: Key('todo-${t.id}'),
+                    leading: Checkbox(
+                      value: t.done,
+                      onChanged: (_) => store.toggle(t.id),
                     ),
-                ],
-              ),
+                    title: Text(t.title),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete),
+                      onPressed: () => store.delete(t.id),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

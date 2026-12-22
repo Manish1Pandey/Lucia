@@ -78,3 +78,47 @@ checkout flow and tabs is in [example/](example/).
 A typical routing task is a sign-in guard, a typed screen with a result, and two tabs. Lucia takes 53 lines and 15 library names to learn, go_router 70 lines and 16 names, and GetX 68 lines and 17 names.
 
 Full guide: [doc/routing.md](https://github.com/Manish1Pandey/Lucia/blob/main/doc/routing.md). Example app: [example/](example/).
+
+## Heroes in tabs and shells
+
+`Hero` widgets fly between the screens of a tab or a shell by default: each
+navigator that `Tabs` and `Shell` make has its own hero controller. On every
+push and pop that controller checks the page being left for heroes. An app
+with no `Hero` in its tabs can turn this off:
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:lucia_router/lucia_router.dart';
+
+final feed = Screen('/feed', () => const Text('Feed'));
+final me = Screen('/me', () => const Text('Me'));
+final inbox = Screen('/inbox', () => const Text('Inbox'));
+
+final nav = Nav(
+  initial: '/feed',
+  screens: [
+    Tabs(
+      tabs: [feed, me],
+      builder: (context, tabs) => tabs.view,
+      heroes: false,
+    ),
+    Shell(
+      builder: (context, child) => child,
+      children: [inbox],
+      heroes: false,
+    ),
+  ],
+);
+```
+
+With `heroes: false` those navigators get no hero controller, like a plain
+nested `Navigator` (GetX's nested navigators have none either): no hero flies
+inside them, no push or pop looks for heroes, and a pushed page is on screen
+from its first frame (with a hero controller it is offstage for that frame,
+as in Flutter). Push, pop, results, deep links, tab switches and restoration
+are the same either way. Leaving it out changes nothing.
+
+The root navigator, which holds `Tabs`, `Shell` and `root: true` screens, is
+not affected: it uses the hero controller of the app widget, as Flutter
+does (`MaterialApp` and `CupertinoApp` give one, `WidgetsApp` none).
+

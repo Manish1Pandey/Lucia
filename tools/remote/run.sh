@@ -11,6 +11,9 @@
 #              Waiting in the queue gives up after 2 h (exit 75).
 # Exit code: the command's own, or non-zero (70/75/124/3/4) whenever it did not run or finish.
 #   --no-sync  skip the sync step.
+#   --emulator with --bench: the bench uses the Android emulator; lb_exec keeps/boots a headless
+#              emulator-5554 for it (other simulators/emulators are still paused). run-android.sh
+#              --bench passes it.
 # Syncs first, runs `flutter pub get` (workspace root for Lucia/packages/..., else the folder),
 # streams output, copies files the command created/changed back to
 # ~/Desktop/Lucia/tools/remote/results/<timestamp>_<name>/, returns the command's exit code.
@@ -18,11 +21,11 @@ HERE=${0:A:h}
 REMOTE=$LUCIA_BENCH_SSH
 SSHOPTS=(-o BatchMode=yes -o HostKeyAlias=$LUCIA_BENCH_ALIAS -o ServerAliveInterval=30 -o ControlMaster=auto -o ControlPath=/tmp/lb-cm-%C -o ControlPersist=15m)
 RB=/Users/${LUCIA_BENCH_SSH%@*}/lucia-bench   # the bench Mac home, not this one
-MODE=test; SYNC=1
+MODE=test; SYNC=1; NEED=
 while [[ $1 == --* ]]; do
-  case $1 in --bench) MODE=bench;; --no-sync) SYNC=0;; *) echo "unknown option $1"; exit 2;; esac; shift
+  case $1 in --bench) MODE=bench;; --no-sync) SYNC=0;; --emulator) NEED=emulator;; *) echo "unknown option $1"; exit 2;; esac; shift
 done
-[[ $# -lt 2 ]] && { echo "usage: run.sh [--bench] [--no-sync] <folder> <command...>"; exit 2; }
+[[ $# -lt 2 ]] && { echo "usage: run.sh [--bench] [--no-sync] [--emulator] <folder> <command...>"; exit 2; }
 FOLDER=${1%/}; shift
 CMD=${(j: :)${(q)@}}
 NAME=${FOLDER//\//_}
@@ -35,7 +38,7 @@ if (( SYNC )); then $HERE/sync.sh >/dev/null || { echo "sync failed"; exit 3; };
 if [[ $FOLDER == Lucia || $FOLDER == Lucia/packages/* ]]; then PUBDIR=$RB/Desktop/Lucia; else PUBDIR=$RB/Desktop/$FOLDER; fi
 MARK=$RB/tmp/.mark_${TS}_$$
 echo "$CMD" > $OUT/command.txt
-ssh $SSHOPTS $REMOTE "mkdir -p $RB/tmp; $RB/bin/lb_exec.sh $MODE $RB/Desktop/$FOLDER $PUBDIR $MARK $(printf %q "$CMD")" 2>&1 | tee $OUT/output.log
+ssh $SSHOPTS $REMOTE "mkdir -p $RB/tmp; $RB/bin/lb_exec.sh $MODE $RB/Desktop/$FOLDER $PUBDIR $MARK $(printf %q "$CMD") $NEED" 2>&1 | tee $OUT/output.log
 RC=${pipestatus[1]}
 STARTED=$(ssh $SSHOPTS $REMOTE "[ -f $MARK ] && echo yes")
 if [[ $STARTED != yes ]]; then

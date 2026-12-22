@@ -235,6 +235,7 @@ final class _ShellNode extends _Node {
         observe: shell.observers,
         appKey: shell.navigatorKey,
         restorationId: 'lucia_shell',
+        heroes: shell.heroes,
       );
   final Shell shell;
   final int id;
@@ -256,6 +257,7 @@ final class _TabsNode extends _Node {
       observe: observers == null ? null : () => observers(i),
       appKey: tabs.navigatorKeys?[i],
       restorationId: 'lucia_tab_$i',
+      heroes: tabs.heroes,
     );
   }
 }
@@ -273,7 +275,9 @@ final class _Stack {
     this.observe,
     this.appKey,
     this.restorationId = 'lucia_nav',
-  }) : key = key ?? GlobalKey<NavigatorState>();
+    bool heroes = true,
+  }) : key = key ?? GlobalKey<NavigatorState>(),
+       hero = heroes ? _QuietHeroController() : null;
 
   /// The navigator's restoration scope id: unique among the navigators
   /// that share a parent (the tabs of one container).
@@ -292,7 +296,9 @@ final class _Stack {
   /// The key the app gave this stack's navigator (`Shell.navigatorKey`,
   /// `Tabs.navigatorKeys`).
   final GlobalKey<NavigatorState>? appKey;
-  final hero = _QuietHeroController();
+
+  /// The navigator's hero controller; null with `heroes: false`.
+  final _QuietHeroController? hero;
 
   /// The app's observers for this stack's navigator.
   final List<NavigatorObserver> Function()? observe;
@@ -305,11 +311,17 @@ final class _Stack {
 
   /// The nested navigator's widget, made once: a frame that rebuilds (a
   /// tab switch, a shell) leaves the navigator alone. Its hero controller
-  /// sits above the part that rebuilds when the stack changes.
-  Widget view(Nav nav) => _view ??= HeroControllerScope(
-    controller: hero,
-    child: _StackView(nav: nav, stack: this),
-  );
+  /// sits above the part that rebuilds when the stack changes. Without
+  /// one, the navigator gets none (not one from further up).
+  Widget view(Nav nav) => _view ??= switch (hero) {
+    final hero? => HeroControllerScope(
+      controller: hero,
+      child: _StackView(nav: nav, stack: this),
+    ),
+    null => HeroControllerScope.none(
+      child: _StackView(nav: nav, stack: this),
+    ),
+  };
   Widget? _view;
 
   /// [view] kept alive in a scrolling tabs container.
@@ -488,7 +500,7 @@ extension _Tree on Nav {
   }
 
   void _retire(_Stack stack) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => stack.hero.dispose());
+    WidgetsBinding.instance.addPostFrameCallback((_) => stack.hero?.dispose());
   }
 
   /// Rebuilds the stack for [leaf] with its parents (go), keeping screens

@@ -27,12 +27,13 @@ final settings = Screen(
 );
 final about = Screen('about', () => const AboutPage());
 
-/// A fresh router.
-Widget createApp() {
+/// A fresh router. [heroes] is passed to the [Tabs] (`heroes: false`: no
+/// hero controller on the tabs' navigators, as GetX's nested navigators).
+Widget createApp({bool heroes = true}) {
   nav = Nav(
     screens: [
       login,
-      Tabs(tabs: [home, settings], builder: tabsFrame),
+      Tabs(tabs: [home, settings], builder: tabsFrame, heroes: heroes),
     ],
     // Signed out: to login, and back to the original URL after signing in.
     guard: (to) =>

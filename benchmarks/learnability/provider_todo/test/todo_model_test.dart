@@ -3,23 +3,25 @@ import 'package:provider_todo/todo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUpAll(() => SharedPreferences.setMockInitialValues({}));
 
   test('add, toggle, filter, delete and persisted counter', () async {
-    final prefs = await SharedPreferences.getInstance();
-    final m = TodoModel(syncer: () async {}, prefs: prefs)
+    final m = TodoModel(syncer: () async {});
+    await Future<void>.delayed(Duration.zero); // the saved count loads async
+    m
       ..add('a')
       ..add('b')
       ..toggle(1);
     expect(m.doneCount, 1);
-    m.filter = Filter.active;
+    m.setFilter(Filter.active);
     expect(m.visible.map((t) => t.title), ['a']);
-    m.filter = Filter.done;
+    m.setFilter(Filter.done);
     expect(m.visible.map((t) => t.title), ['b']);
     m.delete(1);
     expect(m.todos.length, 1);
 
-    final restarted = TodoModel(syncer: () async {}, prefs: prefs);
+    final restarted = TodoModel(syncer: () async {});
+    await Future<void>.delayed(Duration.zero);
     expect(restarted.doneCount, 1);
   });
 
@@ -29,7 +31,6 @@ void main() {
       syncer: () async {
         if (++calls == 1) throw Exception('offline');
       },
-      prefs: await SharedPreferences.getInstance(),
     );
     await m.sync();
     expect(m.syncStatus, SyncStatus.failed);

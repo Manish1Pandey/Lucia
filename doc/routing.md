@@ -663,6 +663,10 @@ By default the tabs' navigators sit in an `IndexedStack`. `container:` lays them
 
 `lazy: false` opens every tab's first screen with the tabs (when its guards allow it at once), so a `PageView` can swipe to a tab that was never selected.
 
+### Heroes in tabs and shells
+
+Each tab's navigator (and a `Shell`'s) gets its own hero controller, so `Hero` widgets fly inside tabs. That costs a walk over the page being left on every push and pop. An app that uses no `Hero` inside its tabs can turn it off with `Tabs(heroes: false)` or `Shell(heroes: false)`: those navigators then get no hero controller. The default is `true`, and the root navigator keeps the one your `MaterialApp` or `CupertinoApp` gives.
+
 ```dart
 import 'package:lucia_router/lucia_router.dart';
 import 'package:flutter/widgets.dart';

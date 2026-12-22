@@ -2,14 +2,10 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'todo.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(TodoApp(prefs: await SharedPreferences.getInstance()));
-}
+void main() => runApp(const TodoApp());
 
 final _random = Random();
 
@@ -19,15 +15,14 @@ Future<void> fakeSync() async {
 }
 
 class TodoApp extends StatelessWidget {
-  const TodoApp({super.key, required this.prefs, this.syncer = fakeSync});
+  const TodoApp({super.key, this.syncer = fakeSync});
 
-  final SharedPreferences prefs;
   final Future<void> Function() syncer;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => TodoModel(syncer: syncer, prefs: prefs),
+      create: (_) => TodoModel(syncer: syncer),
       child: const MaterialApp(home: TodoPage()),
     );
   }
@@ -71,52 +66,70 @@ class _TodoPageState extends State<TodoPage> {
           ),
         ],
       ),
-      body: Column(children: [
-        Row(children: [
-          Expanded(
-            child: TextField(
-              key: const Key('input'),
-              controller: _input,
-              onSubmitted: (_) => _submit(),
-            ),
+      body: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('input'),
+                  controller: _input,
+                  onSubmitted: (_) => _submit(),
+                ),
+              ),
+              IconButton(
+                key: const Key('add'),
+                icon: const Icon(Icons.add),
+                onPressed: _submit,
+              ),
+            ],
           ),
-          IconButton(key: const Key('add'), icon: const Icon(Icons.add), onPressed: _submit),
-        ]),
-        SegmentedButton<Filter>(
-          segments: [
-            for (final f in Filter.values) ButtonSegment(value: f, label: Text(f.name)),
-          ],
-          selected: {model.filter},
-          onSelectionChanged: (s) => model.filter = s.first,
-        ),
-        switch (model.syncStatus) {
-          SyncStatus.idle || SyncStatus.done => TextButton(
+          SegmentedButton<Filter>(
+            segments: [
+              for (final f in Filter.values)
+                ButtonSegment(value: f, label: Text(f.name)),
+            ],
+            selected: {model.filter},
+            onSelectionChanged: (s) => model.setFilter(s.first),
+          ),
+          switch (model.syncStatus) {
+            SyncStatus.idle || SyncStatus.done => TextButton(
               key: const Key('sync'),
               onPressed: model.sync,
-              child: Text(model.syncStatus == SyncStatus.idle ? 'Sync' : 'Synced - sync again'),
+              child: Text(
+                model.syncStatus == SyncStatus.idle
+                    ? 'Sync'
+                    : 'Synced - sync again',
+              ),
             ),
-          SyncStatus.running => const CircularProgressIndicator(),
-          SyncStatus.failed => TextButton(
+            SyncStatus.running => const CircularProgressIndicator(),
+            SyncStatus.failed => TextButton(
               key: const Key('retry'),
               onPressed: model.sync,
               child: Text('Failed: ${model.syncError} - Retry'),
             ),
-        },
-        Expanded(
-          child: ListView(children: [
-            for (final t in model.visible)
-              ListTile(
-                key: Key('todo-${t.id}'),
-                leading: Checkbox(value: t.done, onChanged: (_) => model.toggle(t.id)),
-                title: Text(t.title),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete),
-                  onPressed: () => model.delete(t.id),
-                ),
-              ),
-          ]),
-        ),
-      ]),
+          },
+          Expanded(
+            child: ListView(
+              children: [
+                for (final t in model.visible)
+                  ListTile(
+                    key: Key('todo-${t.id}'),
+                    leading: Checkbox(
+                      value: t.done,
+                      onChanged: (_) => model.toggle(t.id),
+                    ),
+                    title: Text(t.title),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete),
+                      onPressed: () => model.delete(t.id),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

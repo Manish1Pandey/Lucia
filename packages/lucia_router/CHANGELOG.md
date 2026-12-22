@@ -1,3 +1,11 @@
+## Unreleased
+
+- `Tabs(heroes: false)` and `Shell(heroes: false)`: the tabs' or shell's
+  navigators get no hero controller, so no `Hero` flies there and no push or
+  pop checks the page being left for heroes. For apps without heroes in
+  their tabs. The default (`true`) keeps today's behaviour; the root
+  navigator keeps the app widget's hero controller.
+
 ## 0.8.0
 
 First public release. Versions 0.6 and 0.7 were internal; their features are

@@ -8,6 +8,49 @@ Date: 2026-12-19 (lucia_router numbers re-measured 03:06–03:28 IST after lucia
 | go_router | 18.2.1 | pub.dev, latest (published 2026-12-14) |
 | get | 4.7.3 | pub.dev, latest (published 2025-11-24) |
 
+## Update, 2026-12-22: `heroes: false` reference line for row 58
+
+lucia_router got an optional `Tabs(heroes: false)` / `Shell(heroes: false)`
+(default `true`, unchanged): those navigators get no hero controller, like
+GetX's nested navigators, so no push or pop checks the page being left for
+heroes. The fm app's `createApp({heroes})` passes it to its `Tabs`.
+`profile_bench_fm_test.dart` keeps every line and adds, beside the default
+`lucia_router_fm` line, `lucia_router_fm_norestore` with
+`--dart-define=NORESTORE=true` and `lucia_router_fm_norestore_noheroes`
+(restoration off + heroes off, the like-for-like line against GetX) with
+`--dart-define=NOHEROES=true`. `profile_phases_fm_test.dart` shows the new
+line as a fifth column.
+
+Sanity run, work Mac (macOS app, profile, phases pass of
+`profile_phases_fm_test.dart`, 10 warm-up + 40 timed pairs, one run, load
+3.9 at start; the widget pass was cut by a 15-minute time limit), µs per
+push or pop:
+
+| phase | lucia | go_router | GetX | lucia, restoration off | lucia, restoration off + heroes off |
+|---|---|---|---|---|---|
+| push CALL | 123.8 | 227.6 | 281.3 | 114.0 | 105.0 |
+| push BUILD | 1,625.7 | 2,165.9 | 1,471.5 | 1,650.3 | 1,466.6 |
+| push POST_FRAME | 66.2 | 256.3 | 9.9 | 36.7 | 14.9 |
+| push engine buildDuration | 2,681.1 | 3,292.5 | 2,799.6 | 2,719.2 | 2,618.5 |
+| pop CALL | 58.3 | 413.5 | 175.2 | 59.0 | 61.7 |
+| pop BUILD | 453.0 | 1,229.6 | 494.1 | 462.8 | 505.9 |
+| pop POST_FRAME | 41.3 | 222.3 | 13.9 | 19.4 | 19.7 |
+
+With heroes off the push frame's BUILD drops to GetX's (1,467 vs 1,472)
+and the push's POST_FRAME to 15 µs; pop is within one run's noise. Not a
+row 58 result: row 58 is measured on the bench Mac's emulator.
+
+Bench Mac emulator command (lb_exec boots the headless `lucia_bench` AVD
+inside the queued run, `--bench`), from the work Mac:
+
+    cd ~/Desktop/Lucia/tools/remote && ./run-android.sh --bench Lucia/benchmarks/router \
+      flutter drive --profile -d DEVICE --driver=test_driver/integration_test.dart \
+      --target=integration_test/profile_bench_fm_test.dart \
+      --dart-define=ROUNDS=8 --dart-define=N=40 --dart-define=DEEP_N=24 \
+      --dart-define=NORESTORE=true --dart-define=NOHEROES=true
+
+Not run yet (bench Mac unreachable on 2026-12-22).
+
 ## Update, 2026-12-19 03:15 IST: lucia_router changed
 
 After the first measurement, lucia_router was changed to close every gap in sections 3 to 6, and the lucia numbers below were measured again (sections 2 and 3). Changes:

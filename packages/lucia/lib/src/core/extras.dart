@@ -110,8 +110,8 @@ Type luciaShownType(Object? o) =>
 ///   as a heap object, so every `set` of an int allocated a box (about
 ///   3 ns, plus GC). An int is kept in [_iv] and boxed only when someone
 ///   reads it (`state`, `peek`, a change callback, a report): `_value` is
-///   the truth while `_dirty` is false and [_iv] is the truth while it is
-///   true. Anything that reads `_value` calls [_sync] first.
+///   the truth while [_dirtyFlag] is clear and [_iv] is the truth while it is
+///   set. Anything that reads `_value` calls [_sync] first.
 ///
 /// Behaviour is the same as [Cell]: the int fast path is [_set]'s fast
 /// path, and every other case (other types, hooks, interceptors,
@@ -123,7 +123,6 @@ final class _IntCell<T> extends Cell<T> {
       super._();
 
   int _iv = 0;
-  bool _dirty = false;
 
   /// Whether `T` accepts an int, known because the initial value was one.
   /// Lets [set] skip the `value is T` check for ints.
@@ -135,14 +134,15 @@ final class _IntCell<T> extends Cell<T> {
 
   @pragma('wasm:prefer-inline')
   void _sync() {
-    if (_dirty) {
+    final bits = _bits;
+    if (bits & _dirtyFlag != 0) {
       final Object self = this;
       if (self is _IntCellInt) {
         self._syncInt();
       } else {
         _value = _iv as T;
       }
-      _dirty = false;
+      _bits = bits - _dirtyFlag;
     }
   }
 
@@ -188,7 +188,8 @@ final class _IntCell<T> extends Cell<T> {
       _setIntSlow(value);
       return;
     }
-    if (_dirty) {
+    var b = bits;
+    if (b & _dirtyFlag != 0) {
       if (_iv == value) return;
     } else {
       // A [_IntCellInt] is clean only just after a generic path: compared
@@ -205,14 +206,15 @@ final class _IntCell<T> extends Cell<T> {
           return;
         }
       }
-      _dirty = true;
+      b += _dirtyFlag;
+      _bits = b;
     }
     _iv = value;
     // Only trackers compare versions, and a tracker flags a source
     // ([_readFlag]) before it first records its version: a cell no
     // tracker has read needs no version bump and no [_tick].
-    if (bits & _readFlag != 0) {
-      _bits = bits + _versionStep;
+    if (b & _readFlag != 0) {
+      _bits = b + _versionStep;
       _wasmClockNow++;
     }
     _notifyUnbatched();
@@ -286,7 +288,7 @@ final class _IntCellInt extends _IntCell<int> {
   }
 
   @override
-  int get peek => _dirty ? _iv : _value;
+  int get peek => _bits & _dirtyFlag != 0 ? _iv : _value;
 
   @override
   @pragma('wasm:prefer-inline')
@@ -295,7 +297,7 @@ final class _IntCellInt extends _IntCell<int> {
     _current?._read(this);
     // An `int` local: the box is made only at the return, where an
     // inlined caller's unboxing removes it.
-    final int v = _dirty ? _iv : _value;
+    final int v = _bits & _dirtyFlag != 0 ? _iv : _value;
     return v;
   }
 }

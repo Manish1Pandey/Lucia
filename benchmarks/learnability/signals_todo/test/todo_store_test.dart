@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:signals_flutter/signals_flutter.dart';
+import 'package:signals/signals_flutter.dart';
 import 'package:signals_todo/todo.dart';
 
 void main() {
   test('add, toggle, filter, delete and persisted counter', () async {
-    final storage = SignalsInMemoryKeyValueStore();
-    final s = TodoStore(syncer: () async {}, storage: storage)
+    final s = TodoStore(syncer: () async {});
+    await s.doneCount.init(); // the saved count loads async
+    s
       ..add('a')
       ..add('b')
       ..toggle(1);
@@ -17,8 +18,8 @@ void main() {
     s.delete(1);
     expect(s.todos.length, 1);
 
-    final restarted = TodoStore(syncer: () async {}, storage: storage);
-    await Future<void>.delayed(Duration.zero); // the saved value loads async
+    final restarted = TodoStore(syncer: () async {});
+    await restarted.doneCount.init();
     expect(restarted.doneCount.value, 1);
   });
 
@@ -28,7 +29,6 @@ void main() {
       syncer: () async {
         if (++calls == 1) throw Exception('offline');
       },
-      storage: SignalsInMemoryKeyValueStore(),
     );
     await s.sync();
     expect(s.synced.value, isA<AsyncError<bool>>());

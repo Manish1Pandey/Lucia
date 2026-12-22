@@ -1,0 +1,20 @@
+name: doc_snippets
+publish_to: 'none'
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.6
+  mobx: ^2.8.1
+  flutter_mobx: ^2.5.1
+  signals: ^7.1.0
+  redux: ^5.0.0
+  flutter_redux: ^0.10.0
+  shared_preferences: ^2.5.3
+  material_ui: ^1.1.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.16.2+1
+  mobx_codegen: ^2.8.1

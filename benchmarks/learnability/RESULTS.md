@@ -622,3 +622,170 @@ clean; all 9 learnability apps analyze clean and pass their tests (the old
 `lucia_todo/` needed three now-unneeded imports removed: `flutter_lucia`
 exports `file_storage.dart` and `lucia_test` exports `flutter_test`).
 Library code is unchanged by this round (README text only).
+
+## docs: Provider, MobX, signals, Redux rebuilt from their docs (2026-12-22, work Mac, Flutter 3.50.1)
+
+The fill-round apps for these four were written from prior knowledge, so row 34 was never
+measured for them. This round read each library's official docs, compiled every code
+snippet on the pages read (as written; only imports and stub types such as `Item`/`User`
+added), then rebuilt each app from the same spec (same features, keys, widget-test steps)
+using the patterns those docs show. The onerule "simplest documented way" step applies:
+one listening scope per screen where the docs show one. Lucia's app is unchanged.
+Snippet files: `doc_snippets/lib/` (`flutter analyze lib/<file>`; the MobX files need
+`build_runner`, which stops on the deliberately broken `p2_microtask.dart`, so move that
+file aside first). Old app files: `*.pre_docs` (also in git at 8b64d2e).
+
+**Docs read.**
+- Provider: pub.dev README (provider 6.1.6, all of it except the 4.x->5.0 migration
+  notes); docs.flutter.dev "Simple app state management" (the README points to it).
+- MobX: mobx.vyuh.tech (= mobx.netlify.app) Getting Started, Examples/Todos, Guides/
+  Organizing Stores, API/Observables; mobx 2.8.1 and flutter_mobx 2.5.1 READMEs.
+- signals: dartsignals.dev Install, signals_flutter overview, SignalWidget, ListSignal,
+  AsyncSignal, AsyncState, PersistedSignal (utilities), the Persisted Signals guide.
+- Redux: redux 5.0.0 and flutter_redux 0.10.0 READMEs, redux.dart doc/basics.md and
+  doc/async.md, the flutter_redux counter example the README links.
+- Persistence for all four: none of these libraries has its own disk store, so the
+  docs.flutter.dev cookbook "Store key-value data on disk" (shared_preferences) and the
+  shared_preferences 2.5.6 README.
+
+**Counting method for row 34.** The same as GetX/BLoC/Riverpod above: one per doc location
+whose snippet does not compile, or does not behave as the prose says, plus one per
+missing or contradicting guidance that a newcomer to this app runs into (BLoC got 1 for
+"no widget-test examples", GetX 1 for "no get_storage testing guidance"). Deprecation
+infos are not counted (the fill round did not count signals' `Watch`), and neither is
+`package:flutter/material.dart`, which every library's docs use.
+
+**Snippet log** (C = compiles and works as written; X = counted).
+- Provider README: "Exposing a value" / "Reading a value" / MultiProvider / ProxyProvider
+  snippets C (fragments with `...` not compiled). X1 FAQ "exception when I update it":
+  the `Future.microtask(() => ...;)` snippet is a syntax error (`;` inside an arrow
+  body). X2 FAQ "Do I have to use ChangeNotifier": `Example({Key key, this.child})` and
+  `int _count;` are not null-safe (3 errors). X3 FAQ devtool `MyClass`
+  (debugFillProperties): `MyClass({this.a, this.b})` with non-nullable fields (2 errors).
+  X4 the same FAQ's "override toString" snippet: same 2 errors, and it overrides
+  `toString()` of `DiagnosticableTreeMixin`, which it says you cannot use there (invalid
+  override). X5 FAQ "exception inside initState": `Value value;` uninitialised, and
+  `build` does not return. flutter.dev page: `CartModel`, its unit test,
+  `ChangeNotifierProvider`, `MultiProvider`, `Consumer`, `Provider.of(listen: false)` C.
+  X6 no widget-test guidance (README has no testing section; flutter.dev shows only a
+  ChangeNotifier unit test). X7 persistence: the cookbook teaches `SharedPreferences`
+  + `setMockInitialValues`; the shared_preferences README says that API "will be
+  deprecated" and new users should use `SharedPreferencesAsync`/`WithCache`, and gives no
+  test setup for those (they need `shared_preferences_platform_interface`'s in-memory
+  store, shown only in the package's own tests). **Provider 7.**
+- MobX: README and flutter_mobx README snippets C; `ObservableFuture`/`FutureStatus`
+  (Observables page) C; counter store C; `flutter pub run build_runner build` works.
+  X1 Getting Started `main.dart`: `textTheme.headline4` does not exist. X2 Todos
+  `TodoExample`: `Provider<TodoList>(builder: (_) => TodoList())` is the old provider
+  API (needs `create:`; 3 errors) and needs the provider package, which Getting Started
+  does not add. X3 Todos `TodoListView`: `onChanged: (flag) => todo.done = flag` (bool?
+  to bool), and that write is outside an action, which mobx 2.8's default write policy
+  asserts on in debug. X4 Todos `ActionBar`: `list.filter = filter`
+  (`VisibilityFilter?`). X5 no testing guidance (the stores guide only says "mocks, e.g.
+  mockito"). X6 persistence: the same cookbook vs shared_preferences README conflict.
+  **MobX 6.**
+- signals: ListSignal, AsyncSignal (4 snippets), AsyncState (switch and `map`),
+  SignalWidget C (`.watch(context)` is deprecated: info only). X1 signals_flutter page:
+  installs with `flutter pub add signals_flutter` but its only snippet imports
+  `package:signals/signals_flutter.dart`, which then does not resolve (the Install page
+  says to add `signals`; that is what the app uses). X2 PersistedSignal page "Simple
+  Usage": `PersistedBoolSignal(false, key: ..., store: ...)` does not compile (key is
+  positional; 2 errors). X3 Persisted Signals guide: re-implements its own
+  `PersistedSignal`/`KeyValueStore` (with deprecated `debugLabel`/`autoDispose`), not the
+  built-in `PersistedSignal`/`SignalsKeyValueStore` the API page documents; it compiles,
+  but it is a second, contradicting API for the same job. X4 no testing page (only "an
+  in-memory store for testing"). X5 persistence: the docs' `SharedPreferencesStore` uses
+  the legacy `SharedPreferences` API (same conflict). **signals 5.**
+- Redux: basics.md snippets C. X1 redux README "Usage": `querySelector` is undefined (no
+  `dart:html` import, and with it `querySelector(...)` is nullable). X2 flutter_redux
+  README counter (the README says it "supports null-safety"): `FlutterReduxApp({Key key,
+  this.store, this.title})` not null-safe (3 errors) and `textTheme.display1` does not
+  exist. X3 the linked counter example: `textTheme.headline4`. X4 async.md state shape:
+  `Exception error;` with an optional `this.error` (not null-safe). X5 async.md
+  middleware: `.catchError((Exception error) {...})` is the wrong handler type
+  (analyzer warning; throws at run time for a non-Exception error). X6 async.md "Kicking
+  it all off": the comments say the second pair of prints shows the fetched todos, but
+  the code never awaits, so they print the same as the first pair. X7 no testing guidance.
+  X8 persistence: same cookbook vs README conflict (redux_persist, which the READMEs list,
+  was last published in 2021). **Redux 8.**
+
+**Setup errors and surprises (rows 32-33).** No compile errors while building the apps,
+because each snippet was compiled on its own first; copied into an app, X1/X2 of MobX,
+X1/X2 of signals and X1-X4 of Redux would have been compile errors. One runtime surprise
+each, and it is the same one: the docs load the saved count asynchronously (Provider
+FAQ: start async work in the model constructor; cookbook: `await
+SharedPreferences.getInstance()`; signals: "loaded asynchronously on instantiation"; Redux
+async.md: middleware). The restart test read 0 until it awaited the load
+(`Future.delayed(Duration.zero)`, `doneCount.init()`, `pumpEventQueue()`). In the apps, a
+toggle made before the load finishes is overwritten by the loaded value. The fill-round
+apps avoided this by reading prefs before `runApp`, which none of these docs show
+(signals' persisted guide does show `await init()` before `runApp`; that app now uses its
+default store set in `main`).
+
+**What changed in the apps.**
+- provider_todo: model built like flutter.dev's `CartModel` (private list +
+  `UnmodifiableListView`), counter loaded in the constructor as the README FAQ shows, and
+  read/saved as the cookbook does; `setUpAll(setMockInitialValues)` as the cookbook says.
+- mobx_todo: `Todo` is a store with `@observable done` (Todos example); the store lives in
+  the page's `State` (Organizing Stores); one `Observer` around the screen; the sync is an
+  async `@action` with status fields (mobx README), so no `ObservableFuture`, `FutureStatus`
+  or `reaction`.
+- signals_todo: `signals` package (Install page); `SignalStatefulWidget` (implicit
+  tracking replaces the `SignalBuilder`s); `asyncSignal` rendered with `.map` (AsyncSignal
+  page); `SharedPreferencesStore` copied from the PersistedSignal page and set as
+  `SignalsKeyValueStore.defaultStore` in `main`, so tests use the built-in in-memory
+  default and need no test setup.
+- redux_todo: state, reducer and actions in the style of basics.md/async.md (a new
+  `AppState(...)` listing every field in each branch, no `copyWith`; Start/Succeeded/
+  Failed sync actions; load and save in middleware); store created in a `State` and
+  given to `StoreProvider` (flutter_redux README); one `StoreBuilder` for the screen.
+- All 9 learnability apps: `flutter analyze` no issues, tests pass (Lucia 4/4 both
+  apps, BLoC 4/4, the rest 3/3).
+
+**Recount (onerule; `tool/count_lines.py`).**
+
+| | Lucia | GetX | BLoC | Riverpod | Provider | MobX | signals | Redux |
+|---|---|---|---|---|---|---|---|---|
+| 32 Setup/compile errors | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 33 Runtime surprises | 0 | 5 | 0 | 1 | 1 (was 0) | 1 (was 0) | 1 | 1 (was 0) |
+| 34 Wrong/misleading doc snippets | **0** | 9 | 4 | 6 | 7 (new) | 6 (new) | 5 (new) | 8 (new) |
+| 35 Concepts (onerule) | **6** | 11 | 11 | 16 | 7 | 10 (was 13) | 11 | 7 (was 8) |
+| 36 App lines | **133** | 179 | 257 | 196 | 199 (was 190) | 193 (was 191) | 180 | 287 (was 255) |
+| 37 App types | **4** | 5 | 19 | 8 | 7 | 9 (was 8) | 7 | 15 (was 13) |
+| 38 Test lines | **71** | 110 | 121 | 108 | 82 | 82 (was 88) | 79 (was 85) | 83 |
+| 39 Persistence built in | yes | add-on | add-on | experimental | no | no | partly | no |
+| 40 Packages added | **0** | 1 | 3 | 3 | 1 | 3 | 1 | 1 |
+
+Concept lists (rule as in onerule):
+- Provider 7 (unchanged): `ChangeNotifier` (+`notifyListeners`), `ChangeNotifierProvider`,
+  `context.watch`, `context.read`, `SharedPreferences` (`getInt`/`setInt`),
+  `SharedPreferences.getInstance`, `setMockInitialValues`.
+- MobX 10: `Store` mixin + `class X = _X with _$X`, `part` + `build_runner`, `@observable`,
+  `@computed`, `@action`, `ObservableList`, `Observer`, `SharedPreferences`, `getInstance`,
+  `setMockInitialValues`.
+- signals 11: `signal`, `listSignal`, `computed`, `asyncSignal` (+`setLoading/setValue/
+  setError`), `AsyncState` (`.data`, `.map`), `SignalStatefulWidget`, `PersistedIntSignal`
+  (+`init`), `SignalsKeyValueStore` (implemented), `defaultStore =` (setup),
+  `SharedPreferences`, `getInstance`. Tests: nothing.
+- Redux 7: `Store` (+reducer, `initialState`, `middleware:`, `dispatch`, `state`),
+  `Middleware` (+`NextDispatcher`), `StoreProvider`, `StoreBuilder`, `SharedPreferences`,
+  `getInstance`, `setMockInitialValues`.
+
+Rows 41-45 are not fed by these apps: 41-44 come from `comparison/test/testability/*`
+and 45 from `observe/lib/stacks/*`. Neither was rebuilt here (those Provider/MobX/signals/
+Redux files are still the fill round's prior-knowledge versions). Re-checked only:
+testability 48/48 pass on the work Mac; a formatted recount reproduces rows 42 (61 / GetX
+76 / Provider 80 / MobX 81 / Redux 85 / BLoC 87 / signals 87 / Riverpod 97) and 43 (8 /
+12 / 14 / 16 / 17 / 15 / 16 / 19); 44 unchanged; `observe/tool/count_setup.dart` gives
+row 45 unchanged (Lucia 25, provider 66, mobx 67, redux 68, signals 89, bloc+crashlytics
+50).
+
+**Verdict.** Lucia still wins rows 34-38 and 40 and stays tied on 32 (all 0). Row 33 is
+still a tie, but only BLoC is still at 0 with Lucia (Provider, MobX and Redux each picked up
+the async-load surprise). Row 35 is still a one-concept lead, now over **two** libraries
+(Provider 7 and Redux 7); the same judgement caveat as onerule applies. The closest gaps:
+row 38 is 71 vs signals 79 (was 82), and row 34 is 0 vs BLoC 4. MobX dropped 3 concepts
+by following its README's plain async `@action` pattern. Caveat: one reader, so which
+pages count as "the docs" is a judgement. Lucia's 0 comes from `docs_test`, which compiles
+every Lucia snippet; the other libraries have no such check, so the comparison is not
+symmetric in how errors were found, though every counted error was confirmed with the analyzer.

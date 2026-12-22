@@ -6,6 +6,26 @@
 //   flutter drive --profile -d <device> \
 //     --driver=test_driver/integration_test.dart \
 //     --target=integration_test/profile_bench_fm_test.dart --dart-define=ROUNDS=10
+//
+// Reference lines, each beside the default lucia_router line:
+// --dart-define=NORESTORE=true adds Lucia with the app's restoration off
+// (the GetX app has none); --dart-define=NOHEROES=true adds Lucia with
+// restoration off and Tabs(heroes: false) (the GetX app's nested
+// navigators have no HeroController), the like-for-like line.
+//
+// Per round and router: 10 warm-up push + pop pairs, then N timed pairs
+// (--dart-define=N=, default 24), then 10 warm-up and DEEP_N timed deep
+// links (--dart-define=DEEP_N=, default 48). Every router runs the same
+// steps; the start rotates each round after one untimed round of each.
+//
+// Per round it reports the mean of the timed steps (pushPopUs, deepLinkUs,
+// as before) and, the same steps again, their median (pushPopMedUs,
+// deepLinkMedUs): one garbage collection or emulator stall in one step
+// moves a 24-step mean by several percent but not the median. At the end
+// it prints, per router, the sorted per-round values of both, and for each
+// pair of routers the per-round ratio of the two routers' values from the
+// same round (PAIRED), since round-to-round speed changes of the emulator
+// hit both alike.
 import 'dart:ui';
 
 import 'package:flutter/scheduler.dart';
@@ -15,12 +35,14 @@ import 'package:flutter/material.dart';
 import 'package:integration_test/integration_test.dart';
 
 import '../test/getx_test.dart' as getx;
+
 import 'package:go_router/go_router.dart';
 import 'package:lucia_router_comparison/fm/go_app_fm.dart' as goapp;
 import 'package:lucia_router_comparison/fm/lucia_app_fm.dart' as luapp;
+
 import '../test/support/harness.dart';
 
-class _LuciaFm extends Harness {
+class LuciaFm extends Harness {
   @override
   String get name => 'lucia_router_fm';
   @override
@@ -44,7 +66,33 @@ class _LuciaFm extends Harness {
   }
 }
 
-class _GoFm extends Harness {
+/// [LuciaFm] with the app's restoration off (the GetX app has none): a
+/// reference line only, with --dart-define=NORESTORE=true.
+class LuciaFmNoRestore extends LuciaFm {
+  @override
+  String get name => 'lucia_router_fm_norestore';
+  @override
+  Widget createApp() {
+    final app = super.createApp() as MaterialApp;
+    return MaterialApp.router(routerConfig: app.routerConfig);
+  }
+}
+
+/// [LuciaFmNoRestore] with `Tabs(heroes: false)` too: no hero controller on
+/// the tabs' navigators, like the GetX app's nested navigators, which have
+/// none. Row 58's like-for-like reference line, with
+/// --dart-define=NOHEROES=true.
+class LuciaFmNoRestoreNoHeroes extends LuciaFm {
+  @override
+  String get name => 'lucia_router_fm_norestore_noheroes';
+  @override
+  Widget createApp() {
+    final app = luapp.createApp(heroes: false) as MaterialApp;
+    return MaterialApp.router(routerConfig: app.routerConfig);
+  }
+}
+
+class GoFm extends Harness {
   @override
   String get name => 'go_router_fm';
   @override
@@ -74,7 +122,8 @@ class _GoFm extends Harness {
 
 const _rounds = int.fromEnvironment('ROUNDS', defaultValue: 3);
 const _warmUp = 10;
-const _n = 24;
+const _n = int.fromEnvironment('N', defaultValue: 24);
+const _deepN = int.fromEnvironment('DEEP_N', defaultValue: 48);
 
 /// Build durations of frames, by engine frame number.
 final _builds = <int, int>{};
@@ -119,7 +168,7 @@ void main() {
         pops.add(b);
       }
     }
-    for (var i = 0; i < _warmUp + 2 * _n; i++) {
+    for (var i = 0; i < _warmUp + _deepN; i++) {
       final url = i.isEven ? '/list/2?ref=bench' : '/settings/about';
       final s = await step(tester, () => h.openUrl(url));
       if (i >= _warmUp) deep.add(s);
@@ -132,6 +181,19 @@ void main() {
       );
       await tester.pump();
     }
+    int stepUs((int, int) s) => s.$1 + (_builds[s.$2] ?? 0);
+    double median(List<int> values) {
+      final v = [...values]..sort();
+      final m = v.length ~/ 2;
+      return v.length.isOdd ? v[m].toDouble() : (v[m - 1] + v[m]) / 2;
+    }
+
+    // Each timed pair: its push step plus its pop step.
+    final pairUs = [
+      for (var i = 0; i < pushes.length; i++)
+        stepUs(pushes[i]) + stepUs(pops[i]),
+    ];
+
     double us(List<(int, int)> steps) {
       var sum = 0;
       for (final (call, frame) in steps) {
@@ -158,6 +220,8 @@ void main() {
       // Two steps per push + pop pair.
       'pushPopUs': 2 * us(pushPop),
       'deepLinkUs': us(deep),
+      'pushPopMedUs': median(pairUs),
+      'deepLinkMedUs': median(deep.map(stepUs).toList()),
       'missingFrames': frames
           .where((f) => !_builds.containsKey(f))
           .length
@@ -172,9 +236,12 @@ void main() {
       }
     });
     final routers = <Harness>[
-      _LuciaFm(),
-      _GoFm(),
+      LuciaFm(),
+      GoFm(),
       getx.GetXHarness(),
+      // Reference lines, beside the default Lucia line.
+      if (const bool.fromEnvironment('NORESTORE')) LuciaFmNoRestore(),
+      if (const bool.fromEnvironment('NOHEROES')) LuciaFmNoRestoreNoHeroes(),
     ];
     final results = {for (final h in routers) h.name: <Map<String, double>>[]};
     // One untimed round of every router first (whoever goes first in a
@@ -198,10 +265,34 @@ void main() {
       report[name] = {
         'pushPopUs': sorted('pushPopUs'),
         'deepLinkUs': sorted('deepLinkUs'),
+        'pushPopMedUs': sorted('pushPopMedUs'),
+        'deepLinkMedUs': sorted('deepLinkMedUs'),
         'missingFrames': sorted('missingFrames'),
       };
       // ignore: avoid_print
       print('PROFILE $name ${report[name]}');
+    }
+    // Same-round ratios, a / b, sorted: below 1.000 in every round means a
+    // was faster than b in every round.
+    final names = results.keys.toList();
+    for (var i = 0; i < names.length; i++) {
+      for (var j = i + 1; j < names.length; j++) {
+        final a = results[names[i]]!;
+        final b = results[names[j]]!;
+        for (final key in [
+          'pushPopUs',
+          'pushPopMedUs',
+          'deepLinkUs',
+          'deepLinkMedUs',
+        ]) {
+          final ratios = [
+            for (var r = 0; r < a.length; r++)
+              (a[r][key]! / b[r][key]!).toStringAsFixed(3),
+          ]..sort();
+          // ignore: avoid_print
+          print('PROFILE PAIRED ${names[i]}/${names[j]} $key $ratios');
+        }
+      }
     }
     binding.reportData = report;
   });

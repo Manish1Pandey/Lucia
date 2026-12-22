@@ -1,5 +1,10 @@
 #!/bin/zsh
-# Remote side of run.sh.  lb_exec.sh <bench|test> <dir> <pubdir> <mark> <command string>
+# Remote side of run.sh.  lb_exec.sh <bench|test> <dir> <pubdir> <mark> <command string> [emulator]
+# 6th arg `emulator` (run.sh --emulator, always set by run-android.sh): the run needs AVD lucia_bench.
+#   bench: pause_devices keeps (or boots) a headless one for it instead of shutting it down, and
+#          shuts it down at the end if it booted it.
+#   test:  once the run's turn comes, the emulator is started with a visible window if it is not
+#          running (a headless one left over is restarted with a window when no other run is active).
 # One FIFO ticket queue for tests and benches (~/lucia-bench/queue); folders in queue/PRIORITY go first:
 #   - every run takes a ticket (atomic counter under a mkdir lock); runs are served in order
 #   - a bench runs alone: it starts when every earlier ticket has finished, then also waits
@@ -12,19 +17,21 @@
 # Stale tickets (owner PID gone) are dropped. Orphaned flutter_tools / bench-runner Chrome
 # processes (parent gone, older than 20 min) are killed at start. The owner's Chrome is never touched.
 source $HOME/lucia-bench/env.sh
-MODE=$1 DIR=$2 PUBDIR=$3 MARK=$4 CMD=$5
+MODE=$1 DIR=$2 PUBDIR=$3 MARK=$4 CMD=$5 NEED=$6
 MAXLOAD=${LB_MAX_LOAD:-10}; STEADY=${LB_LOAD_STEADY_SECS:-30}; WAIT=${LB_WAIT_SECS:-7200}; MAXTESTS=${LB_MAX_TESTS:-4}; MAXCPU=${LB_MAX_CPU:-150}; BMAX=${LB_BENCH_MAX_SECS:-2700}
 Q=$LB/queue; mkdir -p $Q
 LIVE=$LB/live.log
 # live.log: shown on the remote screen (tail -F); rotated at 20 MB
 live() { print -r -- "$*" >> $LIVE; }
 if [[ -f $LIVE ]] && (( $(stat -f %z $LIVE) > 20971520 )); then mv -f $LIVE $LIVE.1; : > $LIVE; fi
-TICKET=""; CPID=""; LOW_SINCE=""
+TICKET=""; CPID=""; LOW_SINCE=""; WD=""; OW=""
 
 qlock()   { local n=0; until mkdir $Q/.lk 2>/dev/null; do (( ++n > 200 )) && { rm -rf $Q/.lk; n=0; }; sleep 0.05; done; }
 qunlock() { rm -rf $Q/.lk; }
 cleanup() {
   [[ -n $CPID ]] && kill -0 $CPID 2>/dev/null && { kill -TERM -$CPID 2>/dev/null; sleep 2; kill -KILL -$CPID 2>/dev/null; }
+  local w; for w in $WD $OW; do pkill -P $w 2>/dev/null; kill $w 2>/dev/null; done   # watchdog / orphan watcher subshells
+  (( $+functions[stop_bench_emu] )) && stop_bench_emu
   if (( ${#PAUSED_SIMS} )) || [[ -n $PAUSED_EMU ]]; then restore_devices; fi
   [[ -n $TICKET ]] && rm -f $Q/$TICKET $Q/$TICKET.run
 }
@@ -98,29 +105,64 @@ while true; do
 done
 
 # Visible simulator/emulator add load: pause them for a bench, restore afterwards.
-PAUSED_SIMS=(); PAUSED_EMU=""
+# A bench that needs the emulator (NEED=emulator) keeps a headless lucia_bench running (or boots
+# one) and owns it: it is shut down when the bench ends, before the paused devices come back.
+PAUSED_SIMS=(); PAUSED_EMU=""; BENCH_EMU=""
+emu_up()       { adb devices 2>/dev/null | grep -q '^emulator-5554'; }
+emu_headless() { ps -Ao command= | grep -q 'qemu-system.*-avd lucia_bench.*-no-windo[w]'; }   # [w]: grep must not match itself
+emu_booted()   { [[ $(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; }
+emu_start()    { nohup emulator -avd lucia_bench -port 5554 "$@" -no-audio -no-boot-anim -no-snapshot-save > $LB/tmp/emulator.log 2>&1 & }
+emu_kill()     { adb -s emulator-5554 emu kill >/dev/null 2>&1; local i; for i in {1..20}; do emu_up || break; sleep 1; done; }
 pause_devices() {
   PAUSED_SIMS=($(xcrun simctl list devices booted 2>/dev/null | grep -oE '[0-9A-F-]{36}'))
   for u in $PAUSED_SIMS; do xcrun simctl shutdown $u 2>/dev/null; done
-  if adb devices 2>/dev/null | grep -q '^emulator-5554'; then
-    PAUSED_EMU=$(ps -Ao command= | grep -q 'qemu-system.*-avd lucia_bench.*-no-window' && echo headless || echo window)
-    adb -s emulator-5554 emu kill >/dev/null 2>&1; sleep 3
+  if emu_up; then
+    if [[ $NEED == emulator ]] && emu_headless; then BENCH_EMU=kept   # already what the bench wants
+    else PAUSED_EMU=$(emu_headless && echo headless || echo window); emu_kill; sleep 2; fi
   fi
   (( ${#PAUSED_SIMS} )) || [[ -n $PAUSED_EMU ]] && live "[bench] paused devices: sims=${PAUSED_SIMS[*]:-none} emulator=${PAUSED_EMU:-none}"
+  if [[ $NEED == emulator ]]; then
+    if [[ -z $BENCH_EMU ]]; then
+      [[ -d $ANDROID_AVD_HOME/lucia_bench.avd ]] || { echo "[run.sh] AVD missing: run setup-android.sh" >&2; exit 5; }
+      mkdir -p $LB/tmp; emu_start -no-window; BENCH_EMU=booted
+    fi
+    local i; for i in {1..120}; do emu_booted && break; sleep 2; done
+    emu_booted || { echo "[run.sh] bench emulator did not boot in 240 s" >&2; exit 5; }
+    # let post-boot work (package scans, dexopt) die down before timing starts
+    [[ $BENCH_EMU == booted ]] && sleep ${LB_EMU_SETTLE_SECS:-30}
+    live "[bench] emulator-5554 headless for this bench ($BENCH_EMU)"; echo "[run.sh] emulator-5554 headless for this bench ($BENCH_EMU)" >&2
+  fi
+}
+stop_bench_emu() {   # a booted one is the bench's own; a kept (already headless) one stays up
+  [[ $BENCH_EMU == booted ]] && emu_kill
+  BENCH_EMU=""
 }
 restore_devices() {
   for u in $PAUSED_SIMS; do xcrun simctl boot $u 2>/dev/null; done
   if [[ -n $PAUSED_EMU ]]; then
     local w=(); [[ $PAUSED_EMU == headless ]] && w=(-no-window)
-    nohup emulator -avd lucia_bench -port 5554 $w -no-audio -no-boot-anim -no-snapshot-save > $LB/tmp/emulator.log 2>&1 &
+    emu_start $w
     # wait for boot so the next queued run finds the device
-    local i; for i in {1..90}; do
-      [[ $(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]] && break; sleep 2; done
+    local i; for i in {1..90}; do emu_booted && break; sleep 2; done
   fi
   (( ${#PAUSED_SIMS} )) || [[ -n $PAUSED_EMU ]] && live "[bench] restored devices"
   PAUSED_SIMS=(); PAUSED_EMU=""
 }
 
+ensure_test_emu() {
+  if emu_up && emu_headless; then
+    local others=($Q/t.<->.run(N)); others=(${others:#$Q/$TICKET.run})
+    (( ${#others} == 0 )) && { emu_kill; sleep 2; }
+  fi
+  if ! emu_up; then
+    [[ -d $ANDROID_AVD_HOME/lucia_bench.avd ]] || { echo "[run.sh] AVD missing: run setup-android.sh" >&2; exit 5; }
+    mkdir -p $LB/tmp; emu_start
+  fi
+  local i; for i in {1..120}; do emu_booted && break; sleep 2; done
+  emu_booted || { echo "[run.sh] emulator did not boot in 240 s" >&2; exit 5; }
+}
+
+if [[ $MODE != bench && $NEED == emulator ]]; then ensure_test_emu; fi
 if [[ $MODE == bench ]]; then pause_devices; export LB_TEST_CONCURRENCY=1; LOAD_START=$(sysctl -n vm.loadavg | tr -d '{}' | xargs); echo "[run.sh] bench starting (ticket $N, load $LOAD_START)" >&2
 else export LB_TEST_CONCURRENCY=${LB_TEST_CONCURRENCY:-4}; fi
 
@@ -150,5 +192,5 @@ CPID=""
 [[ -f $MARK.timeout ]] && { rm -f $MARK.timeout; RC=124; }
 [[ $MODE == bench ]] && echo "LB_LOAD start=[$LOAD_START] end=[$(sysctl -n vm.loadavg | tr -d '{}' | xargs)] (1/5/15-min)" >&2
 live "======== exit $RC  ${DIR#$LB/Desktop/}  ($(date '+%H:%M:%S'))"
-[[ $MODE == bench ]] && restore_devices
+[[ $MODE == bench ]] && { stop_bench_emu; restore_devices; }
 exit $RC

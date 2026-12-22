@@ -89,13 +89,29 @@ Examples:
 - Chrome: `flutter test --platform chrome` is always headless (Flutter opens a visible window only
   with `--start-paused`). `flutter run -d chrome` (and `flowboard_show.sh`) opens a visible window.
 - Benches: before a bench starts, lb_exec shuts down booted iOS simulators and the emulator, and
-  boots them again (same window mode) when the bench ends.
+  boots them again (same window mode) when the bench ends. Exception: a bench that itself runs on
+  the emulator (`run-android.sh --bench`, i.e. `run.sh --bench --emulator`) gets a headless
+  `lucia_bench`: an already-running headless one is kept, otherwise any windowed one is paused and a
+  headless one is booted (then `LB_EMU_SETTLE_SECS`, default 30 s, for post-boot work to settle);
+  lb_exec shuts down the one it booted when the bench ends (also on timeout or a dropped session)
+  and then restores what it paused. Before 2026-12-22 `run-android.sh --bench` booted the emulator
+  before queueing and pause_devices then killed it, so `flutter drive/test -d emulator-5554` found
+  no device.
 
 ## Simulators, emulator, web
 
     ./run-ios.sh     <folder> <command...>   # boots the iPhone 17 simulator; DEVICE = its UDID
-    ./run-android.sh <folder> <command...>   # AVD lucia_bench (visible; headless with --bench); DEVICE = emulator-5554
+    ./run-android.sh [--bench] <folder> <command...>   # AVD lucia_bench (visible; headless with --bench); DEVICE = emulator-5554
     ./run-web.sh     <folder> <command...>   # DEVICE = chrome
+
+run-android.sh starts nothing itself: it passes `--emulator` to run.sh and lb_exec starts the
+emulator when the run's turn in the queue comes (test run: visible window if none is running, a
+leftover headless one is restarted with a window only when no other run is active; `--bench`: see
+"Watching on the remote screen"), so a queued run never fights a bench over the device. Since
+2026-12-22 the headless check no longer matches its own `grep` (it used to report every emulator
+as headless).
+
+    ./run-android.sh --bench Lucia/examples/flowboard/app ~/lucia-bench/bin/flowboard_it.sh DEVICE http://10.0.2.2:8099
 
 In the command, write `DEVICE` (a whole argument) where the device id goes, e.g.
 

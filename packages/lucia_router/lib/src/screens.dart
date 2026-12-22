@@ -839,6 +839,7 @@ final class Tabs extends NavItem {
     this.lazy = true,
     this.observers,
     this.navigatorKeys,
+    this.heroes = true,
   });
 
   /// Each tab's first screen; its children open inside the tab. A first
@@ -885,6 +886,14 @@ final class Tabs extends NavItem {
   /// is tab `i`'s navigator. A key always points at the tabs on screen;
   /// tabs still animating out after leaving hand theirs over.
   final List<GlobalKey<NavigatorState>>? navigatorKeys;
+
+  /// Whether [Hero]s fly between the screens of a tab (default). Each
+  /// tab's navigator then has its own [HeroController], which on every
+  /// push and pop checks the page being left for heroes. With false, the
+  /// tabs' navigators have no hero controller, as a plain nested
+  /// [Navigator] has none: no hero flies inside a tab and that check is
+  /// skipped. For apps without heroes in their tabs.
+  final bool heroes;
 }
 
 /// A frame around screens, such as a side menu (FR-60).
@@ -895,6 +904,7 @@ final class Shell extends NavItem {
     required this.children,
     this.observers,
     this.navigatorKey,
+    this.heroes = true,
   });
 
   /// Builds the frame; `child` shows the current screen.
@@ -912,6 +922,12 @@ final class Shell extends NavItem {
   /// always points at the shell on screen; a shell still animating out
   /// after leaving hands it over.
   final GlobalKey<NavigatorState>? navigatorKey;
+
+  /// Whether [Hero]s fly between the screens inside the frame (default).
+  /// With false, the shell's navigator has no [HeroController], so no hero
+  /// flies there and no push or pop checks its pages for heroes; see
+  /// [Tabs.heroes].
+  final bool heroes;
 }
 
 /// What a [Tabs] builder gets.
