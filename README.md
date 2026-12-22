@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="doc/assets/lucia-mask-dark.png">
-    <img src="doc/assets/lucia-mask-light.png" alt="Lucia" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="doc/assets/lucia-mask-tricolor-dark.png">
+    <img src="doc/assets/lucia-mask-tricolor-light.png" alt="Lucia" width="300">
   </picture>
 </p>
 

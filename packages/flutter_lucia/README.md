@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/lucia-mask-dark.png">
-    <img src="../../doc/assets/lucia-mask-light.png" alt="Lucia" width="220">
+    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/flutter_lucia-dark.png">
+    <img src="../../doc/assets/masks/flutter_lucia-light.png" alt="Lucia" width="220">
   </picture>
 </p>
 
