@@ -56,7 +56,21 @@ inside the queued run, `--bench`), from the work Mac:
       --dart-define=ROUNDS=8 --dart-define=N=40 --dart-define=DEEP_N=24 \
       --dart-define=NORESTORE=true --dart-define=NOHEROES=true
 
-Not run yet (bench Mac unreachable on 2026-12-22).
+Run 2026-12-23 (results/row58_noheroes_benchmac.log; stopped by the run's
+time limit in round 8, after every line's round 8 except default Lucia and
+go_router). Push + pop µs per round:
+
+| line | rounds | min / median / max |
+|---|---|---|
+| lucia, restoration off + heroes off | 8 | 7,059 / 7,591 / 10,282 |
+| GetX | 8 | 6,972 / 8,066 / 8,505 |
+| lucia, restoration off | 8 | 7,358 / 8,139 / 9,459 |
+| lucia (default) | 7 | 7,481 / 7,785 / 9,654 |
+| go_router | 7 | 3,719 / 9,752 / 10,622 |
+
+The like-for-like line is faster than GetX in 5 of 8 rounds (sign test
+p=0.36) and the ranges overlap: row 58 stays a Tie. go_router's 3,719
+round is an outlier next to its other six (9,530-10,622).
 
 ## Update, 2026-12-19 03:15 IST: lucia_router changed
 

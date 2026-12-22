@@ -1,0 +1,131 @@
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 99%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 13%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 25%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 12%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 17%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 15%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 13%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 15%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 17%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 14%)
+[run.sh] emulator-5554 headless for this bench (booted)
+[run.sh] bench starting (ticket 571, load 2.95 4.05 2.88)
+Resolving dependencies...
+Downloading packages...
+! flutter_lucia 0.8.0 from path ../../packages/flutter_lucia (overridden)
+! lucia 0.8.0 from path ../../packages/lucia (overridden)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+3 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Running Gradle task 'assembleProfile'...                           18.7s
+✓ Built build/app/outputs/flutter-apk/app-profile.apk (35.3MB)
+Installing build/app/outputs/flutter-apk/app-profile.apk...        208ms
+D/WindowLayoutComponentImpl( 4144): Register WindowLayoutInfoListener on Context=com.example.lucia_router_comparison.MainActivity@8b3694, of which baseContext=android.app.ContextImpl@5443839
+I/uter_comparison( 4144): Compiler allocated 5111KB to compile void android.view.ViewRootImpl.performTraversals()
+VMServiceFlutterDriver: Connecting to Flutter application at http://127.0.0.1:63002/72z7d40jiCI=/
+VMServiceFlutterDriver: Isolate found with number: 6028998101511511
+VMServiceFlutterDriver: Isolate 6028998101511511 is runnable.
+VMServiceFlutterDriver: Isolate is paused at start.
+VMServiceFlutterDriver: Attempting to resume isolate
+I/flutter ( 4144): 00:00 +0: profile bench
+VMServiceFlutterDriver: Connected to Flutter application.
+D/InsetsController( 4144): hide(ime(), fromIme=false)
+I/ImeTracker( 4144): com.example.lucia_router_comparison:47b208: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/ProfileInstaller( 4144): Installing profile for com.example.lucia_router_comparison
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/uter_comparison( 4144): Background concurrent mark compact GC freed 2225KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2315KB/4630KB, paused 74us,5.282ms total 20.229ms
+I/flutter ( 4144): PROFILE round 1 lucia_router_fm {pushCall: 611.8, pushFrame: 4471.2, popCall: 403.55, popFrame: 2233.65, deepCall: 508.625, deepFrame: 3445.9166666666665, pushPopUs: 7720.2, deepLinkUs: 3954.5416666666665, pushPopMedUs: 7638.0, deepLinkMedUs: 3988.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 1 go_router_fm {pushCall: 692.725, pushFrame: 5034.975, popCall: 831.225, popFrame: 3066.125, deepCall: 556.25, deepFrame: 3552.2083333333335, pushPopUs: 9625.05, deepLinkUs: 4108.458333333333, pushPopMedUs: 9681.5, deepLinkMedUs: 3780.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 1 getx {pushCall: 956.6, pushFrame: 4098.525, popCall: 755.1, popFrame: 2618.075, deepCall: 1155.5833333333333, deepFrame: 7088.458333333333, pushPopUs: 8428.3, deepLinkUs: 8244.041666666666, pushPopMedUs: 8312.0, deepLinkMedUs: 8701.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 1 lucia_router_fm_norestore {pushCall: 684.525, pushFrame: 4143.25, popCall: 445.95, popFrame: 2378.275, deepCall: 384.875, deepFrame: 2953.3333333333335, pushPopUs: 7652.0, deepLinkUs: 3338.2083333333335, pushPopMedUs: 7449.0, deepLinkMedUs: 3159.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+D/ActivityThread( 4144): Package [com.google.android.apps.restore] reported as REPLACED, but missing application info. Assuming REMOVED.
+D/ActivityThread( 4144): Package [com.google.android.apps.restore] reported as REPLACED, but missing application info. Assuming REMOVED.
+D/ActivityThread( 4144): Package [com.google.android.apps.photos] reported as REPLACED, but missing application info. Assuming REMOVED.
+D/ActivityThread( 4144): Package [com.google.android.apps.photos] reported as REPLACED, but missing application info. Assuming REMOVED.
+I/flutter ( 4144): PROFILE round 1 lucia_router_fm_norestore_noheroes {pushCall: 569.6, pushFrame: 3917.175, popCall: 344.525, popFrame: 2232.25, deepCall: 303.9583333333333, deepFrame: 1202.75, pushPopUs: 7063.55, deepLinkUs: 1506.7083333333333, pushPopMedUs: 7366.0, deepLinkMedUs: 1289.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+D/ActivityThread( 4144): Package [com.google.android.dialer] reported as REPLACED, but missing application info. Assuming REMOVED.
+D/ActivityThread( 4144): Package [com.google.android.dialer] reported as REPLACED, but missing application info. Assuming REMOVED.
+D/ActivityThread( 4144): Package [com.google.android.inputmethod.latin] reported as REPLACED, but missing application info. Assuming REMOVED.
+D/ActivityThread( 4144): Package [com.google.android.inputmethod.latin] reported as REPLACED, but missing application info. Assuming REMOVED.
+I/flutter ( 4144): PROFILE round 2 go_router_fm {pushCall: 477.225, pushFrame: 1721.575, popCall: 387.325, popFrame: 1132.4, deepCall: 303.625, deepFrame: 1912.75, pushPopUs: 3718.525, deepLinkUs: 2216.375, pushPopMedUs: 3220.5, deepLinkMedUs: 1362.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 2 getx {pushCall: 726.825, pushFrame: 3432.15, popCall: 610.45, popFrame: 2202.275, deepCall: 1016.6666666666666, deepFrame: 6870.208333333333, pushPopUs: 6971.7, deepLinkUs: 7886.875, pushPopMedUs: 6695.0, deepLinkMedUs: 8502.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 2 lucia_router_fm_norestore {pushCall: 597.025, pushFrame: 4757.425, popCall: 403.625, popFrame: 2415.575, deepCall: 442.2916666666667, deepFrame: 3067.6666666666665, pushPopUs: 8173.65, deepLinkUs: 3509.9583333333335, pushPopMedUs: 7936.0, deepLinkMedUs: 3554.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 2 lucia_router_fm_norestore_noheroes {pushCall: 584.15, pushFrame: 3830.575, popCall: 394.3, popFrame: 2250.4, deepCall: 424.0416666666667, deepFrame: 3578.9583333333335, pushPopUs: 7059.425, deepLinkUs: 4003.0, pushPopMedUs: 7459.5, deepLinkMedUs: 4079.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 2 lucia_router_fm {pushCall: 607.45, pushFrame: 4788.725, popCall: 461.975, popFrame: 2179.275, deepCall: 496.875, deepFrame: 3338.3333333333335, pushPopUs: 8037.425, deepLinkUs: 3835.2083333333335, pushPopMedUs: 8157.5, deepLinkMedUs: 3703.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 3 getx {pushCall: 877.55, pushFrame: 3765.95, popCall: 591.6, popFrame: 2474.65, deepCall: 976.2083333333334, deepFrame: 6850.291666666667, pushPopUs: 7709.75, deepLinkUs: 7826.5, pushPopMedUs: 7603.5, deepLinkMedUs: 8243.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 3 lucia_router_fm_norestore {pushCall: 552.675, pushFrame: 4137.7, popCall: 464.475, popFrame: 2457.175, deepCall: 376.0416666666667, deepFrame: 3524.5833333333335, pushPopUs: 7612.025, deepLinkUs: 3900.625, pushPopMedUs: 7661.5, deepLinkMedUs: 3791.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/uter_comparison( 4144): Background concurrent mark compact GC freed 2223KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2323KB/4646KB, paused 79us,5.885ms total 19.911ms
+I/flutter ( 4144): PROFILE round 3 lucia_router_fm_norestore_noheroes {pushCall: 498.225, pushFrame: 3898.9, popCall: 422.9, popFrame: 2352.875, deepCall: 551.375, deepFrame: 3700.2916666666665, pushPopUs: 7172.9, deepLinkUs: 4251.666666666667, pushPopMedUs: 7197.5, deepLinkMedUs: 4342.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 3 lucia_router_fm {pushCall: 516.4, pushFrame: 4712.225, popCall: 377.6, popFrame: 2178.925, deepCall: 853.1666666666666, deepFrame: 3483.7083333333335, pushPopUs: 7785.15, deepLinkUs: 4336.875, pushPopMedUs: 7915.0, deepLinkMedUs: 4001.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 3 go_router_fm {pushCall: 634.6, pushFrame: 4701.625, popCall: 977.525, popFrame: 3437.975, deepCall: 554.5, deepFrame: 4309.708333333333, pushPopUs: 9751.725, deepLinkUs: 4864.208333333333, pushPopMedUs: 9349.0, deepLinkMedUs: 4423.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 4 lucia_router_fm_norestore {pushCall: 694.175, pushFrame: 5246.125, popCall: 477.825, popFrame: 3040.725, deepCall: 588.0416666666666, deepFrame: 3942.8333333333335, pushPopUs: 9458.85, deepLinkUs: 4530.875, pushPopMedUs: 9225.5, deepLinkMedUs: 4630.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 4 lucia_router_fm_norestore_noheroes {pushCall: 718.725, pushFrame: 5691.85, popCall: 986.175, popFrame: 2885.625, deepCall: 602.375, deepFrame: 3596.5, pushPopUs: 10282.375, deepLinkUs: 4198.875, pushPopMedUs: 9509.0, deepLinkMedUs: 3997.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 4 lucia_router_fm {pushCall: 688.525, pushFrame: 5867.05, popCall: 468.675, popFrame: 2630.25, deepCall: 455.75, deepFrame: 3256.25, pushPopUs: 9654.5, deepLinkUs: 3712.0, pushPopMedUs: 9512.0, deepLinkMedUs: 3452.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 4 go_router_fm {pushCall: 618.425, pushFrame: 4774.5, popCall: 824.1, popFrame: 3313.825, deepCall: 637.4166666666666, deepFrame: 3854.875, pushPopUs: 9530.85, deepLinkUs: 4492.291666666667, pushPopMedUs: 9984.0, deepLinkMedUs: 4171.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 4 getx {pushCall: 857.2, pushFrame: 3873.125, popCall: 667.4, popFrame: 2260.125, deepCall: 1018.9583333333334, deepFrame: 6803.333333333333, pushPopUs: 7657.85, deepLinkUs: 7822.291666666667, pushPopMedUs: 7536.5, deepLinkMedUs: 8004.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 5 lucia_router_fm_norestore_noheroes {pushCall: 500.375, pushFrame: 3988.675, popCall: 499.125, popFrame: 2313.85, deepCall: 508.0833333333333, deepFrame: 4066.5, pushPopUs: 7302.025, deepLinkUs: 4574.583333333333, pushPopMedUs: 7445.0, deepLinkMedUs: 4149.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 5 lucia_router_fm {pushCall: 530.15, pushFrame: 4274.725, popCall: 463.425, popFrame: 2212.25, deepCall: 470.7083333333333, deepFrame: 3930.9583333333335, pushPopUs: 7480.55, deepLinkUs: 4401.666666666667, pushPopMedUs: 7922.0, deepLinkMedUs: 4363.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 5 go_router_fm {pushCall: 693.075, pushFrame: 5637.725, popCall: 896.575, popFrame: 3394.675, deepCall: 654.6666666666666, deepFrame: 4365.458333333333, pushPopUs: 10622.05, deepLinkUs: 5020.125, pushPopMedUs: 10968.0, deepLinkMedUs: 5096.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 5 getx {pushCall: 954.775, pushFrame: 3801.0, popCall: 812.05, popFrame: 2937.2, deepCall: 1309.7916666666667, deepFrame: 8057.083333333333, pushPopUs: 8505.025, deepLinkUs: 9366.875, pushPopMedUs: 8274.0, deepLinkMedUs: 10319.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 5 lucia_router_fm_norestore {pushCall: 793.7, pushFrame: 5392.35, popCall: 562.3, popFrame: 2666.675, deepCall: 639.7916666666666, deepFrame: 3967.0, pushPopUs: 9415.025, deepLinkUs: 4606.791666666667, pushPopMedUs: 9653.5, deepLinkMedUs: 4542.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 6 lucia_router_fm {pushCall: 779.275, pushFrame: 4984.275, popCall: 614.175, popFrame: 2980.45, deepCall: 598.75, deepFrame: 3985.2083333333335, pushPopUs: 9358.175, deepLinkUs: 4583.958333333333, pushPopMedUs: 10059.5, deepLinkMedUs: 4260.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 6 go_router_fm {pushCall: 689.85, pushFrame: 5173.775, popCall: 1075.475, popFrame: 3638.3, deepCall: 654.2083333333334, deepFrame: 3897.9583333333335, pushPopUs: 10577.4, deepLinkUs: 4552.166666666667, pushPopMedUs: 10730.0, deepLinkMedUs: 4244.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 6 getx {pushCall: 930.475, pushFrame: 3968.15, popCall: 661.8, popFrame: 2441.0, deepCall: 1000.2916666666666, deepFrame: 7169.833333333333, pushPopUs: 8001.425, deepLinkUs: 8170.125, pushPopMedUs: 7995.0, deepLinkMedUs: 8209.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 6 lucia_router_fm_norestore {pushCall: 620.95, pushFrame: 4784.05, popCall: 373.15, popFrame: 2326.35, deepCall: 497.4583333333333, deepFrame: 3383.0416666666665, pushPopUs: 8104.5, deepLinkUs: 3880.5, pushPopMedUs: 7547.5, deepLinkMedUs: 3852.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 6 lucia_router_fm_norestore_noheroes {pushCall: 564.3, pushFrame: 5064.575, popCall: 380.625, popFrame: 2437.625, deepCall: 464.5, deepFrame: 3460.3333333333335, pushPopUs: 8447.125, deepLinkUs: 3924.8333333333335, pushPopMedUs: 8452.5, deepLinkMedUs: 3937.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 7 go_router_fm {pushCall: 622.75, pushFrame: 5577.075, popCall: 999.775, popFrame: 3387.0, deepCall: 540.4166666666666, deepFrame: 4144.041666666667, pushPopUs: 10586.6, deepLinkUs: 4684.458333333333, pushPopMedUs: 10724.0, deepLinkMedUs: 4579.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 7 getx {pushCall: 1056.375, pushFrame: 3940.3, popCall: 780.15, popFrame: 2680.9, deepCall: 1125.7083333333333, deepFrame: 7338.125, pushPopUs: 8457.725, deepLinkUs: 8463.833333333334, pushPopMedUs: 8008.5, deepLinkMedUs: 9084.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 7 lucia_router_fm_norestore {pushCall: 567.475, pushFrame: 5197.975, popCall: 510.35, popFrame: 2026.05, deepCall: 489.4583333333333, deepFrame: 4113.458333333333, pushPopUs: 8301.85, deepLinkUs: 4602.916666666667, pushPopMedUs: 7596.5, deepLinkMedUs: 4083.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 7 lucia_router_fm_norestore_noheroes {pushCall: 533.225, pushFrame: 4932.925, popCall: 393.6, popFrame: 2168.0, deepCall: 482.75, deepFrame: 3633.5416666666665, pushPopUs: 8027.75, deepLinkUs: 4116.291666666667, pushPopMedUs: 8107.0, deepLinkMedUs: 3823.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 7 lucia_router_fm {pushCall: 622.875, pushFrame: 4394.3, popCall: 372.325, popFrame: 2224.975, deepCall: 403.75, deepFrame: 3064.75, pushPopUs: 7614.475, deepLinkUs: 3468.5, pushPopMedUs: 7894.5, deepLinkMedUs: 3592.0, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 8 getx {pushCall: 935.925, pushFrame: 4323.95, popCall: 597.675, popFrame: 2273.6, deepCall: 1005.5416666666666, deepFrame: 7146.083333333333, pushPopUs: 8131.15, deepLinkUs: 8151.625, pushPopMedUs: 7675.5, deepLinkMedUs: 8345.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 8 lucia_router_fm_norestore {pushCall: 485.275, pushFrame: 4401.325, popCall: 413.55, popFrame: 2057.8, deepCall: 520.3333333333334, deepFrame: 3304.125, pushPopUs: 7357.95, deepLinkUs: 3824.4583333333335, pushPopMedUs: 7448.5, deepLinkMedUs: 4030.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+I/flutter ( 4144): PROFILE round 8 lucia_router_fm_norestore_noheroes {pushCall: 644.925, pushFrame: 4535.175, popCall: 440.05, popFrame: 2259.8, deepCall: 447.375, deepFrame: 3430.0416666666665, pushPopUs: 7879.95, deepLinkUs: 3877.4166666666665, pushPopMedUs: 7569.5, deepLinkMedUs: 3923.5, missingFrames: 0.0}
+W/WindowOnBackDispatcher( 4144): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@9f28092
+[run.sh] bench exceeded 45 min; killing it
+LB_LOAD start=[2.95 4.05 2.88] end=[1.94 1.90 2.55] (1/5/15-min)
+[run.sh] exit 124, results in /Users/Manish.pandey/Desktop/Lucia/tools/remote/results/20261223-005440_Lucia_benchmarks_router_7263
