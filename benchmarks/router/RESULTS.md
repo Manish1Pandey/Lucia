@@ -89,6 +89,25 @@ the 2 h limit after 50 passes (results/row58_passes_benchmac.txt;
 Pairing removes the emulator's slow spells; what is left is a 2-4% gap
 inside push-to-push spread, so row 58 stays a Tie with GetX.
 
+Long run after the back-signal fix, 2026-12-23: lucia_router now sends one
+Android back signal per navigation batch (3 platform messages per push + pop
+instead of 10, the same as GetX) and the snack-bar clearance no longer asks
+for an extra frame. Two sessions of `PASSES=50 BLOCKS=5`, combined as 100
+passes in 10 blocks (results/row58_long_benchmac.txt, session logs
+row58_long_s1.log and row58_long_s2.log):
+
+| line | median µs | vs GetX | vs go_router |
+|---|---|---|---|
+| lucia | 7,515 | faster 56/100 (p=0.3), 6/10 blocks | 85/100, 10/10 |
+| lucia, restoration off + heroes off | 7,430 | faster 64/100 (p=0.007), 6/10 blocks | 90/100, 10/10 |
+| GetX | 7,782 | | |
+| go_router | 8,980 | | |
+
+The like-for-like line passes the sign test but is behind GetX in 4 of 10
+blocks, so row 58 stays a Tie. The one frame per transition that Lucia still
+spends over GetX comes from Flutter's pages-API Navigator starting the route
+animation during the build frame.
+
 ## Update, 2026-12-19 03:15 IST: lucia_router changed
 
 After the first measurement, lucia_router was changed to close every gap in sections 3 to 6, and the lucia numbers below were measured again (sections 2 and 3). Changes:

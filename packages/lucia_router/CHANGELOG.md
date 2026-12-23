@@ -12,6 +12,13 @@
   pop checks the page being left for heroes. For apps without heroes in
   their tabs. The default (`true`) keeps today's behaviour; the root
   navigator keeps the app widget's hero controller.
+- Android: one "can the app handle back" signal
+  (`SystemNavigator.setFrameworkHandlesBack`, a platform message) per batch
+  of navigator changes instead of one per change: a push and a pop now send
+  3 messages, as `Navigator.push`/`pop` do, instead of 10. The value the
+  platform ends with is unchanged.
+- The snack-bar clearance no longer asks for an extra frame when it
+  measures during a frame.
 
 ## 0.8.0
 

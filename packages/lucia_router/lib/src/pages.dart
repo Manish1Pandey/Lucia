@@ -2278,12 +2278,16 @@ class _RenderSnackClear extends RenderProxyBox {
   void _measureSoon() {
     if (_scheduled) return;
     _scheduled = true;
-    SchedulerBinding.instance
+    final binding = SchedulerBinding.instance
       ..addPostFrameCallback((_) {
         _scheduled = false;
         _measure();
-      }, debugLabel: 'SnackClear')
-      ..ensureVisualUpdate();
+      }, debugLabel: 'SnackClear');
+    // Asked during a frame (layout, paint, a build), the callback runs at
+    // the end of that frame: asking for another frame would only add one.
+    if (binding.schedulerPhase == SchedulerPhase.idle) {
+      binding.ensureVisualUpdate();
+    }
   }
 
   void _measure() {
@@ -2334,12 +2338,11 @@ final class _SnackClearance {
     if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
       if (_scheduled) return;
       _scheduled = true;
-      binding
-        ..addPostFrameCallback((_) {
-          _scheduled = false;
-          _update();
-        }, debugLabel: 'SnackClearance')
-        ..ensureVisualUpdate();
+      // Runs at the end of this frame: no other frame needed.
+      binding.addPostFrameCallback((_) {
+        _scheduled = false;
+        _update();
+      }, debugLabel: 'SnackClearance');
       return;
     }
     var most = 0.0;

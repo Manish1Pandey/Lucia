@@ -5,9 +5,11 @@ extension _Views on Nav {
     if (_root.nodes.isEmpty) return loading ?? const SizedBox.shrink();
     // The same widget every time: the router's own rebuilds stop here, and
     // only the navigators whose screens changed rebuild (they listen).
-    return _rootView ??= _NavScope(
-      nav: this,
-      child: _StackView(nav: this, stack: _root),
+    return _rootView ??= _BackSignal(
+      child: _NavScope(
+        nav: this,
+        child: _StackView(nav: this, stack: _root),
+      ),
     );
   }
 
@@ -898,4 +900,57 @@ extension NavContext on BuildContext {
     final value = getInheritedWidgetOfExactType<_PageInfo>()?.node.extra;
     return value is T ? value : null;
   }
+}
+
+/// Sends the app one "can the app handle back" signal per batch of
+/// navigator changes instead of one per change.
+///
+/// A navigator dispatches a [NavigationNotification] after every change to
+/// its history, and with pages a single push or pop changes it several
+/// times; on Android the app passes each one to the platform
+/// (`SystemNavigator.setFrameworkHandlesBack`, a platform message). The
+/// notifications of one batch are dispatched one after another in the same
+/// frame's post-frame callbacks: this keeps the last one's value and, once
+/// they are done (a microtask), dispatches that one notification upward.
+/// The app ends up with the same value it would have got last.
+class _BackSignal extends StatefulWidget {
+  const _BackSignal({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_BackSignal> createState() => _BackSignalState();
+}
+
+class _BackSignalState extends State<_BackSignal> {
+  bool _scheduled = false;
+  bool _canHandlePop = false;
+
+  bool _heard(NavigationNotification notification) {
+    if (notification is _SentBackSignal) return false;
+    _canHandlePop = notification.canHandlePop;
+    if (!_scheduled) {
+      _scheduled = true;
+      scheduleMicrotask(_send);
+    }
+    return true;
+  }
+
+  void _send() {
+    _scheduled = false;
+    if (!mounted) return;
+    _SentBackSignal(canHandlePop: _canHandlePop).dispatch(context);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<NavigationNotification>(
+        onNotification: _heard,
+        child: widget.child,
+      );
+}
+
+/// The one notification [_BackSignal] sends on.
+class _SentBackSignal extends NavigationNotification {
+  const _SentBackSignal({required super.canHandlePop});
 }

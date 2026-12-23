@@ -1,0 +1,447 @@
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 122%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 12%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 13%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 76%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 17%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 16%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 15%)
+[run.sh] bench is next; waiting for CPU use <= 150% for 30s (now 11%)
+[run.sh] emulator-5554 headless for this bench (booted)
+[run.sh] bench starting (ticket 578, load 1.81 1.26 1.32)
+Resolving dependencies...
+Downloading packages...
+! flutter_lucia 0.8.0 from path ../../packages/flutter_lucia (overridden)
+! lucia 0.8.0 from path ../../packages/lucia (overridden)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+3 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Running Gradle task 'assembleProfile'...                           17.4s
+✓ Built build/app/outputs/flutter-apk/app-profile.apk (35.3MB)
+Installing build/app/outputs/flutter-apk/app-profile.apk...        209ms
+I/uter_comparison( 3562): Compiler allocated 5111KB to compile void android.view.ViewRootImpl.performTraversals()
+VMServiceFlutterDriver: Connecting to Flutter application at http://127.0.0.1:49449/cc2cR4ra6nQ=/
+VMServiceFlutterDriver: Isolate found with number: 6472360550754283
+VMServiceFlutterDriver: Isolate 6472360550754283 is runnable.
+VMServiceFlutterDriver: Isolate is paused at start.
+VMServiceFlutterDriver: Attempting to resume isolate
+I/flutter ( 3562): 00:00 +0: profile bench
+VMServiceFlutterDriver: Connected to Flutter application.
+D/InsetsController( 3562): hide(ime(), fromIme=false)
+I/ImeTracker( 3562): com.example.lucia_router_comparison:986df521: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/ProfileInstaller( 3562): Installing profile for com.example.lucia_router_comparison
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 0 lucia_router_fm 8272.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 0 go_router_fm 9159.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 0 getx 7401.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 0 lucia_router_fm_norestore_noheroes 7119.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 1 go_router_fm 7458.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 1 getx 7573.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 1 lucia_router_fm_norestore_noheroes 7344.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 1 lucia_router_fm 7793.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 2 getx 6751.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/uter_comparison( 3562): Background concurrent mark compact GC freed 2215KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2355KB/4710KB, paused 78us,6.183ms total 22.621ms
+I/flutter ( 3562): r0 PASS 2 lucia_router_fm_norestore_noheroes 7378.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 2 lucia_router_fm 7294.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 2 go_router_fm 6904.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 3 lucia_router_fm_norestore_noheroes 6820.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 3 lucia_router_fm 7427.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 3 go_router_fm 8183.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 3 getx 8061.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 4 lucia_router_fm 7608.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 4 go_router_fm 9682.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 4 getx 7335.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 4 lucia_router_fm_norestore_noheroes 8802.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 5 go_router_fm 8580.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 5 getx 6777.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 5 lucia_router_fm_norestore_noheroes 8058.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 5 lucia_router_fm 7402.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 6 getx 6571.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 6 lucia_router_fm_norestore_noheroes 8254.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 6 lucia_router_fm 7521.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 6 go_router_fm 9098.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 7 lucia_router_fm_norestore_noheroes 7741.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 7 lucia_router_fm 7567.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 7 go_router_fm 9008.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 7 getx 7193.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 8 lucia_router_fm 7385.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 8 go_router_fm 8334.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 8 getx 8010.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 8 lucia_router_fm_norestore_noheroes 7342.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 9 go_router_fm 8311.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 9 getx 8099.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 9 lucia_router_fm_norestore_noheroes 7452.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r0 PASS 9 lucia_router_fm 6593.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 10 getx 7569.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 10 lucia_router_fm_norestore_noheroes 7921.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 10 lucia_router_fm 6955.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 10 go_router_fm 8381.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 11 lucia_router_fm_norestore_noheroes 6646.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 11 lucia_router_fm 7209.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 11 go_router_fm 8420.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 11 getx 8386.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 12 lucia_router_fm 7909.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 12 go_router_fm 9085.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 12 getx 7616.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 12 lucia_router_fm_norestore_noheroes 8166.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 13 go_router_fm 7987.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 13 getx 7318.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 13 lucia_router_fm_norestore_noheroes 6741.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 13 lucia_router_fm 7341.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 14 getx 7729.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/uter_comparison( 3562): Background concurrent mark compact GC freed 2279KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2331KB/4662KB, paused 80us,5.548ms total 20.911ms
+I/flutter ( 3562): r1 PASS 14 lucia_router_fm_norestore_noheroes 6833.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 14 lucia_router_fm 7941.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 14 go_router_fm 8968.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 15 lucia_router_fm_norestore_noheroes 6595.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 15 lucia_router_fm 6757.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/uter_comparison( 3562): Background concurrent mark compact GC freed 2215KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2335KB/4670KB, paused 69us,5.439ms total 21.622ms
+I/flutter ( 3562): r1 PASS 15 go_router_fm 8235.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 15 getx 8107.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 16 lucia_router_fm 8068.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 16 go_router_fm 7662.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 16 getx 8189.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 16 lucia_router_fm_norestore_noheroes 7249.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 17 go_router_fm 7514.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 17 getx 8135.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 17 lucia_router_fm_norestore_noheroes 7360.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 17 lucia_router_fm 8368.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 18 getx 7834.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/uter_comparison( 3562): Background concurrent mark compact GC freed 2211KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2339KB/4678KB, paused 72us,6.332ms total 22.007ms
+I/flutter ( 3562): r1 PASS 18 lucia_router_fm_norestore_noheroes 6635.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 18 lucia_router_fm 7945.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 18 go_router_fm 8759.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 19 lucia_router_fm_norestore_noheroes 8034.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 19 lucia_router_fm 7456.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 19 go_router_fm 7247.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r1 PASS 19 getx 7613.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 20 lucia_router_fm 8046.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 20 go_router_fm 9316.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 20 getx 7518.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 20 lucia_router_fm_norestore_noheroes 7278.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 21 go_router_fm 9046.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 21 getx 8188.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 21 lucia_router_fm_norestore_noheroes 8192.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 21 lucia_router_fm 6901.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 22 getx 7988.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 22 lucia_router_fm_norestore_noheroes 8243.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 22 lucia_router_fm 7669.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 22 go_router_fm 9655.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 23 lucia_router_fm_norestore_noheroes 8537.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 23 lucia_router_fm 8448.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 23 go_router_fm 8808.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 23 getx 8077.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 24 lucia_router_fm 9475.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 24 go_router_fm 9904.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 24 getx 8520.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 24 lucia_router_fm_norestore_noheroes 8685.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 25 go_router_fm 9399.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 25 getx 7788.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/uter_comparison( 3562): Background concurrent mark compact GC freed 2217KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2359KB/4718KB, paused 244us,6.145ms total 24.089ms
+I/flutter ( 3562): r2 PASS 25 lucia_router_fm_norestore_noheroes 7525.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 25 lucia_router_fm 8676.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 26 getx 7338.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 26 lucia_router_fm_norestore_noheroes 7131.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 26 lucia_router_fm 7717.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 26 go_router_fm 9490.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 27 lucia_router_fm_norestore_noheroes 6745.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 27 lucia_router_fm 7139.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 27 go_router_fm 9476.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 27 getx 8053.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 28 lucia_router_fm 7548.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 28 go_router_fm 6511.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 28 getx 8237.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 28 lucia_router_fm_norestore_noheroes 6608.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 29 go_router_fm 9270.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 29 getx 9240.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 29 lucia_router_fm_norestore_noheroes 8659.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r2 PASS 29 lucia_router_fm 7256.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 30 getx 7797.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 30 lucia_router_fm_norestore_noheroes 7101.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 30 lucia_router_fm 7507.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 30 go_router_fm 8046.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 31 lucia_router_fm_norestore_noheroes 8678.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 31 lucia_router_fm 8640.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 31 go_router_fm 9511.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 31 getx 7353.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 32 lucia_router_fm 7437.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 32 go_router_fm 9776.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 32 getx 7290.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 32 lucia_router_fm_norestore_noheroes 6765.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 33 go_router_fm 8865.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 33 getx 8717.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 33 lucia_router_fm_norestore_noheroes 6986.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 33 lucia_router_fm 8353.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 34 getx 7694.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 34 lucia_router_fm_norestore_noheroes 7424.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 34 lucia_router_fm 7379.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 34 go_router_fm 9653.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 35 lucia_router_fm_norestore_noheroes 6931.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 35 lucia_router_fm 6689.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 35 go_router_fm 8630.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 35 getx 8084.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 36 lucia_router_fm 7268.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 36 go_router_fm 9357.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 36 getx 7783.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 36 lucia_router_fm_norestore_noheroes 7184.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 37 go_router_fm 9106.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 37 getx 8314.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 37 lucia_router_fm_norestore_noheroes 7147.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 37 lucia_router_fm 7660.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 38 getx 8639.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 38 lucia_router_fm_norestore_noheroes 6865.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 38 lucia_router_fm 7992.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 38 go_router_fm 7917.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 39 lucia_router_fm_norestore_noheroes 7578.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 39 lucia_router_fm 9192.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 39 go_router_fm 8987.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r3 PASS 39 getx 7678.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 40 lucia_router_fm 7425.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 40 go_router_fm 9428.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 40 getx 8031.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 40 lucia_router_fm_norestore_noheroes 6886.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 41 go_router_fm 9466.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 41 getx 8366.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 41 lucia_router_fm_norestore_noheroes 8167.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 41 lucia_router_fm 9048.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 42 getx 8099.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 42 lucia_router_fm_norestore_noheroes 7549.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 42 lucia_router_fm 7259.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 42 go_router_fm 8768.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 43 lucia_router_fm_norestore_noheroes 7741.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 43 lucia_router_fm 7684.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 43 go_router_fm 8875.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 43 getx 8065.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 44 lucia_router_fm 7355.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 44 go_router_fm 10201.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 44 getx 7850.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 44 lucia_router_fm_norestore_noheroes 7266.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 45 go_router_fm 8070.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 45 getx 7753.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 45 lucia_router_fm_norestore_noheroes 5984.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 45 lucia_router_fm 8781.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 46 getx 7630.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 46 lucia_router_fm_norestore_noheroes 7464.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 46 lucia_router_fm 7885.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 46 go_router_fm 8891.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 47 lucia_router_fm_norestore_noheroes 7214.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 47 lucia_router_fm 7694.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 47 go_router_fm 7440.0
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 47 getx 7914.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 48 lucia_router_fm 7446.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 48 go_router_fm 7441.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 48 getx 7873.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 48 lucia_router_fm_norestore_noheroes 7636.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 49 go_router_fm 9734.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 49 getx 7218.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 49 lucia_router_fm_norestore_noheroes 8773.5
+W/WindowOnBackDispatcher( 3562): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@210fe82
+I/flutter ( 3562): r4 PASS 49 lucia_router_fm 7271.5
+I/flutter ( 3562): 44:30 +1: (tearDownAll)
+I/flutter ( 3562): 44:30 +2: All tests passed!
+All tests passed.
+LB_LOAD start=[1.81 1.26 1.32] end=[1.57 1.70 1.62] (1/5/15-min)
+[run.sh] exit 0, results in /Users/Manish.pandey/Desktop/Lucia/tools/remote/results/20261223-031201_Lucia_benchmarks_router_48954
