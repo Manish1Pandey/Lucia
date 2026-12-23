@@ -106,10 +106,7 @@ final class TrackedCore {
 
   /// Runs `fn(context)` (a build) and records what it reads. Not generic:
   /// a generic method costs a call stub in web builds.
-  Widget run(
-    Widget Function(BuildContext context) fn,
-    BuildContext context,
-  ) {
+  Widget run(Widget Function(BuildContext context) fn, BuildContext context) {
     _missedWhileHidden = false;
     if (_visible == null) updateVisibility();
     final saved = _building;

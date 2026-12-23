@@ -49,6 +49,9 @@ rsync -a --delete-after $EXCL $AEXCL -e "ssh ${SSHOPTS[*]}" \
   $(for f in $FOLDERS; do echo $HOME/Desktop/$f; done) $REMOTE:$RB/Desktop/
 [[ -d $NETWS ]] && rsync -a --delete-after $EXCL -e "ssh ${SSHOPTS[*]}" $NETWS $REMOTE:$RB/extra/netws/
 rsync -a -e "ssh ${SSHOPTS[*]}" $HERE/env.sh $REMOTE:$RB/env.sh
+# Snapshot pubspecs are committed as pubspec.snapshot.yaml; write the
+# pubspec.yaml the benchmark apps resolve (rsync leaves ignored files alone).
+ssh $SSHOPTS $REMOTE "cd $RB/Desktop/Lucia && zsh tools/snapshots.sh restore >/dev/null"
 rsync -a --delete-after -e "ssh ${SSHOPTS[*]}" $HERE/remote/ $REMOTE:$RB/bin/
 for a in $ABS; do
   sed $REWRITE $HOME/Desktop/$a | ssh $SSHOPTS $REMOTE "t=$RB/Desktop/$a.lbtmp; cat > \$t; cmp -s \$t $RB/Desktop/$a && rm -f \$t || mv -f \$t $RB/Desktop/$a"

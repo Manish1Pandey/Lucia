@@ -1,9 +1,14 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/flutter_lucia-dark.png">
-    <img src="../../doc/assets/masks/flutter_lucia-light.png" alt="Lucia" width="160">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Manish1Pandey/Lucia/main/doc/assets/masks/flutter_lucia-dark.png">
+    <img src="https://raw.githubusercontent.com/Manish1Pandey/Lucia/main/doc/assets/masks/flutter_lucia-light.png" alt="Lucia" width="160">
   </picture>
 </p>
+
+## 0.8.1
+
+- The logo in the README shows on pub.dev.
+- Code formatted with the current Dart formatter; no behaviour change.
 
 ## 0.8.0
 

@@ -2,7 +2,7 @@ name: lucia_test
 description: >-
   Test helpers for Lucia stores: storeTest (build, act, expect states,
   errors, seed, skip, wait), whenStates and pumpWithStores for widget tests.
-version: 0.8.0
+version: 0.8.1
 homepage: https://github.com/Manish1Pandey/Lucia
 repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_test
 issue_tracker: https://github.com/Manish1Pandey/Lucia/issues

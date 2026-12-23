@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/lucia_lint-dark.png">
-    <img src="../../doc/assets/masks/lucia_lint-light.png" alt="Lucia" width="160">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Manish1Pandey/Lucia/main/doc/assets/masks/lucia_lint-dark.png">
+    <img src="https://raw.githubusercontent.com/Manish1Pandey/Lucia/main/doc/assets/masks/lucia_lint-light.png" alt="Lucia" width="160">
   </picture>
 </p>
 

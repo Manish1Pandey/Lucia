@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../doc/assets/masks/flutter_lucia-dark.png">
-    <img src="../../doc/assets/masks/flutter_lucia-light.png" alt="Lucia" width="220">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Manish1Pandey/Lucia/main/doc/assets/masks/flutter_lucia-dark.png">
+    <img src="https://raw.githubusercontent.com/Manish1Pandey/Lucia/main/doc/assets/masks/flutter_lucia-light.png" alt="Lucia" width="220">
   </picture>
 </p>
 
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.8.0-2F6868" alt="version 0.8.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-216%20passing-2F6868" alt="216 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+  <img src="https://img.shields.io/badge/version-0.8.1-2F6868" alt="version 0.8.1"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-216%20passing-2F6868" alt="216 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
 </p>
 
 ---

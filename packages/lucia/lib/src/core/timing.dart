@@ -319,7 +319,9 @@ Future<void> _runTask(
 ) {
   if (store._disposed) return Future<void>.value();
   final task = store._tasks[key] ??= _TaskState();
-  if (timing == null) return _runUnder(store, key, task, mode, body, name, trace);
+  if (timing == null) {
+    return _runUnder(store, key, task, mode, body, name, trace);
+  }
   final waiter = Completer<void>();
   final superseded = task.waiting;
   task.waiting = waiter;

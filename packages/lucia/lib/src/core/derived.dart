@@ -120,6 +120,7 @@ final class Derived<T> extends _Base<T> {
     final tracker = _tracker;
     if (tracker._holds) _releaseHeld(tracker, tracker._outer);
   }
+
   late T _cache;
 
   /// When [_cache] is a collection cell's live view: that cell's version

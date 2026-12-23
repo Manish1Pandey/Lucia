@@ -144,8 +144,7 @@ void _refill() {
   }
 }
 
-int get _helperCount =>
-    min(_maxHelpers, Platform.numberOfProcessors - 1);
+int get _helperCount => min(_maxHelpers, Platform.numberOfProcessors - 1);
 
 Future<SendPort> _spawnSpare() {
   final port = RawReceivePort();

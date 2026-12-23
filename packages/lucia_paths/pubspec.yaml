@@ -3,7 +3,7 @@ description: >-
   The app's own data and cache folders on Android, iOS, macOS, Linux and
   Windows, with no dependencies beyond Flutter and Lucia. Opens Lucia's
   FileStorage in one call.
-version: 0.8.0
+version: 0.8.1
 homepage: https://github.com/Manish1Pandey/Lucia
 repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths
 issue_tracker: https://github.com/Manish1Pandey/Lucia/issues

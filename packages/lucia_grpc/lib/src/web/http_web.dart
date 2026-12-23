@@ -70,7 +70,9 @@ final class _Fetch implements Transport {
       ((JSString value, JSString name) {
         final key = name.toDart.toLowerCase();
         final previous = out[key];
-        out[key] = previous == null ? value.toDart : '$previous,${value.toDart}';
+        out[key] = previous == null
+            ? value.toDart
+            : '$previous,${value.toDart}';
       }).toJS,
     );
 

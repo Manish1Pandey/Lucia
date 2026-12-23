@@ -315,6 +315,7 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
   Timer? _deadline;
   Timer? _retryTimer;
   void Function()? _removeRunListener;
+
   /// The call's timeout, measured on [_clock] (DateTime.now() ticks in
   /// whole milliseconds on the web, which would end a short deadline up
   /// to a millisecond early).

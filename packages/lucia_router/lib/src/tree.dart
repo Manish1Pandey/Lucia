@@ -1060,7 +1060,9 @@ final class _QuietHeroController extends HeroController {
 
   /// What Flutter's controller does to the pages when no hero flies.
   static void _stage(Route<dynamic> from, Route<dynamic> to) {
-    if (to == from || to is! PageRoute<dynamic> || from is! PageRoute<dynamic>) {
+    if (to == from ||
+        to is! PageRoute<dynamic> ||
+        from is! PageRoute<dynamic>) {
       return;
     }
     final fromStatus = from.animation!.status;
