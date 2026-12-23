@@ -1,0 +1,36 @@
+name: lucia_prime
+description: >-
+  All of Lucia in one dependency: state management, widgets, routing,
+  networking, gRPC, app folders and test helpers. The same code as the
+  separate Lucia packages, re-exported.
+version: 0.8.0
+homepage: https://github.com/Manish1Pandey/Lucia
+repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_prime
+issue_tracker: https://github.com/Manish1Pandey/Lucia/issues
+
+topics:
+  - state-management
+  - routing
+  - network
+  - flutter
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.35.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  lucia: ^0.8.0
+  flutter_lucia: ^0.8.0
+  lucia_router: ^0.8.0
+  lucia_net: ^0.8.0
+  lucia_grpc: ^0.8.0
+  lucia_paths: ^0.8.0
+  lucia_test: ^0.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

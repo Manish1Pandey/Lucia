@@ -12,4 +12,5 @@ workspace:
   - packages/lucia_net
   - packages/lucia_grpc
   - packages/lucia_router
+  - packages/lucia_prime
   - packages/lucia_router/example
