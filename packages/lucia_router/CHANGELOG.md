@@ -5,7 +5,10 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.0
+
+First public release. Versions 0.6 and 0.7 were internal; their features are
+listed below.
 
 - `Tabs(heroes: false)` and `Shell(heroes: false)`: the tabs' or shell's
   navigators get no hero controller, so no `Hero` flies there and no push or
@@ -19,11 +22,6 @@
   platform ends with is unchanged.
 - The snack-bar clearance no longer asks for an extra frame when it
   measures during a frame.
-
-## 0.8.0
-
-First public release. Versions 0.6 and 0.7 were internal; their features are
-listed below.
 
 - Typed screens without code generation: `Screen('/', () => const Home())`,
   typed path parameters.

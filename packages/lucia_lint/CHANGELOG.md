@@ -5,12 +5,6 @@
   </picture>
 </p>
 
-## Unreleased
-
-- `lucia_protected_member` also checks Lucia's `@protected` extension
-  members on a class type (such as `StoreFields.cell`): allowed inside
-  subclasses of that type, reported elsewhere.
-
 ## 0.9.0
 
 Beginner-mistake rules, with plain-word messages (none fire in test files):
@@ -20,6 +14,10 @@ Beginner-mistake rules, with plain-word messages (none fire in test files):
 - `lucia_created_in_build`;
 - `lucia_context_beside_scope`;
 - `lucia_storage_after_run_app`.
+
+`lucia_protected_member` now also checks Lucia's `@protected` extension
+members on a class type (such as `StoreFields.cell`): allowed inside
+subclasses of that type, reported elsewhere.
 
 ## 0.8.0
 

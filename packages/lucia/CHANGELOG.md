@@ -5,7 +5,10 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.0
+
+First public release. Versions 0.1 to 0.7 were internal; their features are
+listed below.
 
 - Hot reload now updates inline `Derived(() => ...)` formulas, state
   kept (debug builds only). The Dart VM keeps running a closure's old
@@ -72,11 +75,6 @@
   untracked read (`debugChangeHook`, `debugUntrackedReadHook` checks) are
   inlined, so a debug-mode change or read no longer makes a call while no
   hook is set. Release code unchanged.
-
-## 0.8.0
-
-First public release. Versions 0.1 to 0.7 were internal; their features are
-listed below.
 
 New in 0.8:
 

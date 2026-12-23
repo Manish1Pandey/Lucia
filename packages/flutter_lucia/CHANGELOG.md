@@ -5,7 +5,10 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.0
+
+First public release. Versions 0.1 to 0.7 were internal; their features are
+listed below.
 
 - New opt-in `WatchText(() => '...')`: a `Text` that follows the stores
   its function reads and, on a change, sets the new string on its
@@ -28,11 +31,6 @@
   read `SchedulerBinding.instance` directly instead of caching it. Minimal
   app, work Mac 3.50.1: web gzip +2,792 -> +2,655 B, web JS +7,983 ->
   +7,867, AOT +18,944 -> +18,640, wasm +2,876 -> +2,785.
-
-## 0.8.0
-
-First public release. Versions 0.1 to 0.7 were internal; their features are
-listed below.
 
 New in 0.8:
 
