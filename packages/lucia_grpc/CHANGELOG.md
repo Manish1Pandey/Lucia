@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+## 0.8.1
+
+- Braces on every `if` body in the HTTP/2 connection; no behaviour change.
+
 ## 0.8.0
 
 First release.

@@ -2,7 +2,7 @@ name: lucia_grpc
 description: >-
   gRPC client for Lucia with its own HTTP/2 and HPACK: unary and streaming
   calls, deadlines, retries, interceptors and gzip. No third-party dependencies.
-version: 0.8.0
+version: 0.8.1
 homepage: https://github.com/Manish1Pandey/Lucia
 repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_grpc
 issue_tracker: https://github.com/Manish1Pandey/Lucia/issues

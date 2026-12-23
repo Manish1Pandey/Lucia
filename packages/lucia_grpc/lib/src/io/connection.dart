@@ -831,8 +831,9 @@ final class H2Connection implements FrameListener {
       _goingAway = true;
       onDraining?.call();
     }
-    if (stream._out.isNotEmpty || (stream._endQueued && !end))
+    if (stream._out.isNotEmpty || (stream._endQueued && !end)) {
       _queueSend(stream);
+    }
   }
 
   static bool _isSensitive(String name) =>
@@ -949,8 +950,9 @@ final class H2Connection implements FrameListener {
   /// write buffer; true when done.
   bool _patchEnd(H2Stream stream) {
     if (!stream.machine.canSend) return false;
-    if (stream._lastDataGen != _w.generation || stream._lastDataPos < 0)
+    if (stream._lastDataGen != _w.generation || stream._lastDataPos < 0) {
       return false;
+    }
     _w.setFlag(stream._lastDataPos, FrameFlag.endStream);
     stream._lastDataPos = -1;
     stream.machine.sendEnd();
@@ -959,8 +961,10 @@ final class H2Connection implements FrameListener {
   }
 
   void _giveBack(H2Stream stream, int n) {
-    if (stream.isClosed || stream.machine.state == StreamState.halfClosedRemote)
+    if (stream.isClosed ||
+        stream.machine.state == StreamState.halfClosedRemote) {
       return;
+    }
     final increment = stream.recvWindow.consume(n);
     if (increment > 0) {
       _w.windowUpdate(stream.id, increment);
