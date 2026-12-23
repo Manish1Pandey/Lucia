@@ -1,0 +1,19 @@
+name: lucia_hot_reload
+description: "Row 19: an edited inline Derived formula shows after a hot reload, state kept."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  lucia: ^0.8.0
+  flutter_lucia: ^0.8.0
+
+dependency_overrides:
+  flutter_lucia:
+    path: ../../packages/flutter_lucia
+  lucia:
+    path: ../../packages/lucia

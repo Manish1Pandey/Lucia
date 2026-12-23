@@ -7,6 +7,15 @@
 
 ## Unreleased
 
+- Hot reload now updates inline `Derived(() => ...)` formulas, state
+  kept (debug builds only). The Dart VM keeps running a closure's old
+  code after a reload, so Lucia finds the edited function literal in the
+  reloaded source, has the VM compile it in the same scope (its library,
+  or the object it reads as `this`) through the app's own VM service
+  connection, and gives the `Derived` the new code. Formulas that read
+  local variables of an enclosing function still need a hot restart.
+  Release and profile builds contain none of it (it runs inside an
+  `assert`).
 - Faster `ListCell` in release builds: the cell keeps its list in its own
   typed field, so ahead-of-time code inlines `add`, `length` and the other
   list members instead of calling them through the dispatch table with a

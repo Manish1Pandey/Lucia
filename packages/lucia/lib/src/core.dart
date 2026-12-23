@@ -8,6 +8,8 @@ import 'dart:developer' as developer;
 import 'dart:math' show Random;
 
 import 'core/annotations.dart';
+import 'hot/inline_reload_stub.dart'
+    if (dart.library.io) 'hot/inline_reload_io.dart';
 import 'storage/default_storage_stub.dart'
     if (dart.library.io) 'storage/default_storage_io.dart'
     if (dart.library.js_interop) 'storage/default_storage_web.dart';

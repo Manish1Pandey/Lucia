@@ -113,3 +113,36 @@ MobX, signals, solidart and state_beacon show the same NO.
 Supported pattern (shows the new formula at once after hot reload since `hot_reload_derived.patch`): put
 the formula in a named function or a getter, `Derived(cartTotal)` or `Derived(() => store.total)` with
 `int get total => ...` in the store.
+
+## 2026-12-23: inline `Derived(() => ...)` formulas now reload
+
+Lucia now updates inline formulas too, state kept (debug builds only). After
+a hot reload, `flutter_lucia`'s reassemble step asks the app's own VM service
+for each live `Derived`'s closure, finds the same function literal in the
+reloaded source (by the code before it on its line and its order), has the VM
+compile the new text in the closure's scope (its library, or the object it
+reads as `this`) and swaps it in. Code: `packages/lucia/lib/src/hot/`.
+
+Checked with `packages/lucia/test/hot_inline_reload_test.dart`: a real
+`reloadSources` through the Dart Development Service (as `flutter run`
+does) on an edited copy of `test/fixtures/hot_inline_app.dart`:
+
+| formula | before | after the edit and hot reload | state |
+|---|---|---|---|
+| top-level `Derived(() => count.state * 2)` → `* 3`, then `* 4` | 12 | 18, then 28 | kept |
+| block body `return v + 100;` → `+ 200` | 106 | 206 | kept |
+| store field `late final total = Derived(() => items.state * 10)` → `* 20`, then `* 30` | 30 | 60, then 90 | kept |
+| named function `Derived(named)` (VM swap, as before) | 5 | 4 | kept |
+
+A line added above every formula did not stop them being found, and the
+swapped formulas keep following their sources. The test fails with the swap
+turned off (values stay `12 106 4 30`). Still a hot restart: a literal that
+reads local variables of an enclosing function, and literals the scanner
+cannot isolate (a generic type with a comma, `Map<K, V>`, inside an arrow
+body). Release and profile builds contain none of it (it runs inside an
+`assert`; checked on a `dart compile exe` binary).
+
+Row 19 stays a Tie: BLoC, Provider, GetX, Redux and ValueNotifier also show an
+edited formula at once with state kept, and that is the top score.
+A Flutter app check (`benchmarks/hot_reload/tool/drive.py`, `flutter run
+--machine`) is pending on the bench Mac.

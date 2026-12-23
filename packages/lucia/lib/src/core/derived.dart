@@ -9,6 +9,11 @@ part of '../core.dart';
 ///
 /// It listens to its sources only while it has listeners itself, so an
 /// unused [Derived] holds no subscriptions.
+///
+/// Hot reload: an edited formula shows at once with the state kept, an
+/// inline closure included (debug builds). A closure that reads local
+/// variables of an enclosing function keeps its old code until a hot
+/// restart.
 final class Derived<T> extends _Base<T> {
   /// Creates a derived value computed by the given function.
   ///
@@ -45,13 +50,46 @@ final class Derived<T> extends _Base<T> {
 
   /// After a hot reload: recompute every live derived value, so a compute
   /// that calls changed code (a method, getter or named function) shows the
-  /// new result at once. Code inside an inline closure keeps running the
-  /// code it was created with until a hot restart (a Dart VM rule).
+  /// new result at once. An inline closure keeps the code it was created
+  /// with (a Dart VM rule), so its edited text is then compiled again
+  /// through the VM service and swapped in (`hot/inline_reload_io.dart`).
   static void _debugReassembleAll() {
     _debugPrune();
     for (final ref in List.of(_debugLive)) {
       ref.target?._debugReassemble();
     }
+    assert(_debugReloadInline());
+  }
+
+  // The live derived values handed to the inline formula reload, indexed
+  // by `_debugHotGet` and `_debugHotSwap`, which the reload calls through
+  // the VM service (see `hot/inline_reload_io.dart`).
+  static List<Derived<Object?>> _debugHot = const [];
+
+  static bool _debugReloadInline() {
+    _debugHot = [
+      for (final ref in _debugLive)
+        if (ref.target case final derived? when !derived._disposed) derived,
+    ];
+    reloadInlineFormulas(_debugHot);
+    return true;
+  }
+
+  // ignore: unused_element
+  static Object? _debugHotGet(int index) =>
+      index < _debugHot.length ? _debugHot[index]._compute : null;
+
+  // ignore: unused_element
+  static bool _debugHotSwap(int index, Object compute) =>
+      index < _debugHot.length && _debugHot[index]._debugSwap(compute);
+
+  /// Takes the new code of an inline formula after a hot reload; the
+  /// cached value and the readers stay.
+  bool _debugSwap(Object compute) {
+    if (_disposed || compute is! Object? Function()) return false;
+    _compute = compute is T Function() ? compute : () => compute() as T;
+    _debugReassemble();
+    return true;
   }
 
   void _debugReassemble() {
@@ -72,7 +110,8 @@ final class Derived<T> extends _Base<T> {
     }
   }
 
-  final T Function() _compute;
+  // Not final: a hot reload may give an inline formula its new code.
+  T Function() _compute;
   final Tracker _tracker = Tracker(_noop);
 
   // A computation that threw, ended by `_unwindTo` (see [_onSourceChanged]).
