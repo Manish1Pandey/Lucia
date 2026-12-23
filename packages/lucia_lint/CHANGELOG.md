@@ -5,6 +5,16 @@
   </picture>
 </p>
 
+## 0.11.0
+
+- New hint `lucia_prefer_lean_int_cell`: a `final` local or private
+  `Cell(0)` with no label or `equals`, whose every use is a member
+  `LeanIntCell` also has (`value`, `state`, `peek`, `select`, `set`,
+  `update`, `notify`, `addListener`, `removeListener`, `dispose`,
+  `isDisposed`), can be a `LeanIntCell`, which is smaller and changes
+  faster. The message says what a `LeanIntCell` leaves out. Quick fix:
+  change to `LeanIntCell`.
+
 ## 0.10.0
 
 - New hint `lucia_prefer_watch_text`: a `Watch` whose builder only returns

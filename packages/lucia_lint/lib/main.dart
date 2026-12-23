@@ -3,7 +3,7 @@
 /// ```yaml
 /// # analysis_options.yaml
 /// plugins:
-///   lucia_lint: ^0.10.0
+///   lucia_lint: ^0.11.0
 ///     # opt in to the strict rule:
 ///     # diagnostics:
 ///     #   lucia_change_outside_action: true
@@ -16,12 +16,14 @@ import 'package:analysis_server_plugin/registry.dart';
 import 'src/assists.dart';
 import 'src/build_rules.dart';
 import 'src/fixes.dart';
+import 'src/lean_rules.dart';
 import 'src/rules.dart';
 import 'src/storage_rules.dart';
 
 export 'src/assists.dart';
 export 'src/build_rules.dart';
 export 'src/fixes.dart';
+export 'src/lean_rules.dart';
 export 'src/rules.dart';
 export 'src/storage_rules.dart';
 
@@ -55,12 +57,14 @@ class LuciaPlugin extends Plugin {
       ..registerWarningRule(ContextBesideScope())
       ..registerWarningRule(StorageAfterRunApp())
       ..registerWarningRule(PreferWatchText())
+      ..registerWarningRule(PreferLeanIntCell())
       ..registerLintRule(ChangeOutsideAction())
       ..registerFixForRule(StateMutated.code, ReplaceAddWithSet.new)
       ..registerFixForRule(ChangeOutsideAction.code, WrapInAction.new)
       ..registerFixForRule(DerivedReturnsView.code, ReturnCopy.new)
       ..registerFixForRule(ReadOutsideWatch.code, WrapInWatch.new)
       ..registerFixForRule(PreferWatchText.code, UseWatchText.new)
+      ..registerFixForRule(PreferLeanIntCell.code, UseLeanIntCell.new)
       ..registerAssist(WrapWithWatch.new)
       ..registerAssist(ConvertToWatchWidget.new);
   }

@@ -1,6 +1,6 @@
 name: lucia_lint
 description: IDE diagnostics and quick fixes for Lucia, as a Dart analyzer plugin.
-version: 0.10.0
+version: 0.11.0
 homepage: https://github.com/Manish1Pandey/Lucia
 repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_lint
 issue_tracker: https://github.com/Manish1Pandey/Lucia/issues

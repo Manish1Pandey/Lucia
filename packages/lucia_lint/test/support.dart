@@ -52,9 +52,21 @@ abstract class Store<T> extends _StoreCore<T> {
   void update(T Function(T) change) => set(change(_value));
 }
 final class Cell<T> extends Store<T> {
-  Cell(super.initial);
+  Cell(super.initial, {String? label, bool Function(T, T)? equals});
   T get value => state;
   set value(T v) => set(v);
+}
+final class LeanIntCell implements Readable<int> {
+  LeanIntCell(int initial, {bool alwaysNotify = false}) : value = initial;
+  int value;
+  @override
+  int get state => value;
+  @override
+  int get peek => value;
+  @override
+  R select<R>(R Function(int state) selector) => selector(value);
+  @override
+  void dispose() {}
 }
 extension CellOf<T> on T {
   Cell<T> get cell => Cell<T>(this);

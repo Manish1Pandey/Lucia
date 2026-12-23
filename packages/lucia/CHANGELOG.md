@@ -5,6 +5,11 @@
   </picture>
 </p>
 
+## 0.8.3
+
+- README: a "Fastest counter" section on when to pick `Cell` or
+  `LeanIntCell`, with release-build numbers.
+
 ## 0.8.2
 
 - The README shows the tricolor Lucia mask.

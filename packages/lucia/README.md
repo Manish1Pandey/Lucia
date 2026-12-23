@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.8.2-2F6868" alt="version 0.8.2"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-863%20passing-2F6868" alt="863 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+  <img src="https://img.shields.io/badge/version-0.8.3-2F6868" alt="version 0.8.3"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-863%20passing-2F6868" alt="863 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
 </p>
 
 ---
@@ -223,6 +223,44 @@ does not auto-dispose it. In exchange, the `int`, `double`, `bool` and
 32-byte object (a `ChangeNotifier` with one field is 64 bytes), and a
 cell with one listener changes on its shortest path (compare, store,
 call the listener). Use `Cell` wherever you want the store features.
+
+### Fastest counter: `Cell` or `LeanIntCell`?
+
+For a plain number that a screen shows and a button changes, both are
+used the same way: reading `value` in a `Watch` subscribes, and `++`
+notifies.
+
+```dart
+import 'package:lucia/lucia.dart';
+
+void main() {
+  final count = Cell(0); // a Store: DevTools, log, undo, saving
+  final fast = LeanIntCell(0); // the smallest, fastest Lucia cell
+  final total = Derived(() => count.value + fast.value);
+  count.value++;
+  fast.value++;
+  print(total.state); // 2
+}
+```
+
+| Pick | When |
+|---|---|
+| `Cell(0)` | You want the value in DevTools, the log or observer reports, time travel, undo, saving, a `label` or a custom `equals`. |
+| `LeanIntCell(0)` | You only read, set, `select`, listen to and dispose it, and want the least cost per change. |
+
+In a release (AOT) build on an Apple M3 Pro, a `LeanIntCell` is faster
+than a hand-written `ChangeNotifier` with one `int` field: 2.62 ns vs
+4.14 ns to create one, and 3.17 ns vs 3.44 to 3.70 ns per set with one
+listener (11 to 15 rounds; rows 9 and 10 of the
+[scorecard](https://github.com/Manish1Pandey/Lucia/blob/main/SCORECARD_DRAFT.md)). The default `Cell` costs about 1 ns more per set
+than the notifier, because it also checks for an equal value, keeps
+the version that `Derived` uses, and reports to DevTools and the log.
+Once a widget rebuilds, that 1 ns is lost in the rebuild itself, which
+takes tens of microseconds.
+
+With `lucia_lint` installed, the `lucia_prefer_lean_int_cell` hint
+points at a `final` local or private `Cell(0)` whose uses are all
+members `LeanIntCell` also has, with a quick fix to change it.
 
 The runnable tour is in [example/main.dart](example/main.dart):
 `dart run example/main.dart`.

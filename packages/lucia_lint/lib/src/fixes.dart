@@ -6,6 +6,7 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 
 import 'build_rules.dart';
+import 'lean_rules.dart';
 import 'rules.dart';
 import 'types.dart';
 
@@ -207,6 +208,42 @@ class UseWatchText extends ResolvedCorrectionProducer {
         range.node(watch),
         'WatchText(${arguments.join(', ')})',
       );
+    });
+  }
+}
+
+/// `final count = Cell(0);` → `final count = LeanIntCell(0);`.
+class UseLeanIntCell extends ResolvedCorrectionProducer {
+  /// Creates the fix.
+  UseLeanIntCell({required super.context});
+
+  /// The kind of this fix.
+  static const kind = FixKind(
+    'lucia.fix.useLeanIntCell',
+    DartFixKindPriority.standard,
+    'Change to LeanIntCell(...)',
+  );
+
+  @override
+  CorrectionApplicability get applicability =>
+      CorrectionApplicability.singleLocation;
+
+  @override
+  FixKind get fixKind => kind;
+
+  @override
+  Future<void> compute(ChangeBuilder builder) async {
+    final declaration = node.thisOrAncestorOfType<VariableDeclaration>();
+    if (declaration == null) return;
+    final creation = leanIntCellCandidate(declaration);
+    if (creation == null) return;
+    final type = creation.constructorName.type;
+    final prefix = type.importPrefix;
+    final name = prefix == null
+        ? 'LeanIntCell'
+        : '${prefix.name.lexeme}.LeanIntCell';
+    await builder.addDartFileEdit(file, (edit) {
+      edit.addSimpleReplacement(range.node(type), name);
     });
   }
 }
