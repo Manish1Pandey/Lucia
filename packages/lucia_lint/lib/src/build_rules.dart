@@ -598,3 +598,174 @@ class _ScopesIn extends RecursiveAstVisitor<void> {
         returnType,
   ];
 }
+
+// ---------------------------------------------------------------------------
+// lucia_prefer_watch_text
+
+/// `Watch((context) => Text('${x.state}'))`: `WatchText` shows the same
+/// string without rebuilding the widget on a change (it updates the shown
+/// text in place), so each change costs less.
+///
+/// Reported only when the conversion keeps behaviour: the builder returns
+/// a plain `Text` and nothing else; its other arguments are ones
+/// `WatchText` takes, read no store and do not use the builder's
+/// `context`.
+class PreferWatchText extends AnalysisRule {
+  /// Creates the rule.
+  PreferWatchText()
+    : super(
+        name: 'lucia_prefer_watch_text',
+        description: 'A Watch that only shows text can be a WatchText.',
+      );
+
+  /// The diagnostic this rule reports.
+  static const code = LintCode(
+    'lucia_prefer_watch_text',
+    'This Watch only shows text. WatchText(() => ...) updates it faster.',
+    correctionMessage:
+        'WatchText changes the shown string in place instead of rebuilding '
+        'the widget.',
+    severity: DiagnosticSeverity.INFO,
+  );
+
+  @override
+  DiagnosticCode get diagnosticCode => code;
+
+  @override
+  void registerNodeProcessors(
+    RuleVisitorRegistry registry,
+    RuleContext context,
+  ) {
+    registry.addInstanceCreationExpression(this, _WatchTextVisitor(this));
+  }
+}
+
+/// What [watchTextParts] found in a `Watch` that can be a `WatchText`.
+class WatchTextParts {
+  WatchTextParts._(this.data, this.named);
+
+  /// The string expression shown by the `Text`.
+  final Expression data;
+
+  /// The named arguments to keep: the `Text`'s, and the `Watch`'s `key`.
+  final List<NamedArgument> named;
+}
+
+const _watchTextNamed = {
+  'key',
+  'style',
+  'strutStyle',
+  'textAlign',
+  'textDirection',
+  'locale',
+  'softWrap',
+  'overflow',
+  'textScaler',
+  'maxLines',
+  'semanticsLabel',
+  'textWidthBasis',
+  'textHeightBehavior',
+  'selectionColor',
+};
+
+/// The parts of [watch] that make up the same `WatchText`, or null when
+/// [watch] is not a `Watch` whose builder only returns a convertible
+/// `Text`.
+WatchTextParts? watchTextParts(InstanceCreationExpression watch) {
+  if (!isClass(watch.constructorName.type.element, 'Watch', 'flutter_lucia') ||
+      watch.constructorName.name != null) {
+    return null;
+  }
+  final arguments = watch.argumentList.arguments;
+  final builder = arguments.whereType<FunctionExpression>().firstOrNull;
+  if (builder == null) return null;
+  final named = <NamedArgument>[];
+  for (final argument in arguments) {
+    if (identical(argument, builder)) continue;
+    if (argument is NamedArgument && argument.name.lexeme == 'key') {
+      named.add(argument);
+    } else {
+      return null;
+    }
+  }
+  final text = switch (builder.body) {
+    ExpressionFunctionBody(:final expression) => expression,
+    BlockFunctionBody(:final block)
+        when block.statements.length == 1 &&
+            block.statements.single is ReturnStatement =>
+      (block.statements.single as ReturnStatement).expression,
+    _ => null,
+  }?.unParenthesized;
+  if (text is! InstanceCreationExpression ||
+      text.constructorName.name != null ||
+      !isClass(text.constructorName.type.element, 'Text', 'flutter')) {
+    return null;
+  }
+  final context =
+      builder.parameters?.parameters.firstOrNull?.declaredFragment?.element;
+  Expression? data;
+  for (final argument in text.argumentList.arguments) {
+    if (argument is NamedArgument) {
+      final name = argument.name.lexeme;
+      if (!_watchTextNamed.contains(name)) return null;
+      if (name == 'key' && named.isNotEmpty) return null;
+      // Outside the builder these are read once: a store read or the
+      // builder's context there would change what they mean.
+      if (_readsStoreOrUses(argument.argumentExpression, context)) return null;
+      named.add(argument);
+    } else if (data == null && argument is Expression) {
+      data = argument;
+    } else {
+      return null;
+    }
+  }
+  if (data == null || _uses(data, context)) return null;
+  return WatchTextParts._(data, named);
+}
+
+bool _readsStoreOrUses(Expression expression, Element? context) {
+  final finder = _ReadFinder(context)..visit(expression);
+  return finder.found;
+}
+
+bool _uses(Expression expression, Element? context) {
+  if (context == null) return false;
+  final finder = _ReadFinder(context, storeReads: false)..visit(expression);
+  return finder.found;
+}
+
+class _ReadFinder extends RecursiveAstVisitor<void> {
+  _ReadFinder(this.context, {this.storeReads = true});
+  final Element? context;
+  final bool storeReads;
+  bool found = false;
+
+  void visit(AstNode node) => node.accept(this);
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    if (context != null && node.element == context) found = true;
+    if (storeReads && _isStoreValueMember(node)) found = true;
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    if (storeReads && node.methodName.name == 'select') {
+      final owner = node.methodName.element?.enclosingElement;
+      if (isSubclassOf(owner, 'Readable', 'lucia')) found = true;
+    }
+    super.visitMethodInvocation(node);
+  }
+}
+
+class _WatchTextVisitor extends SimpleAstVisitor<void> {
+  _WatchTextVisitor(this.rule);
+  final PreferWatchText rule;
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    if (isTestFile(node)) return;
+    if (watchTextParts(node) == null) return;
+    rule.reportAtNode(node.constructorName);
+  }
+}

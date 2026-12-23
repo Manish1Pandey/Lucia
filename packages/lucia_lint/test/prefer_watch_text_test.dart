@@ -1,0 +1,73 @@
+import 'package:lucia_lint/main.dart';
+import 'package:test/test.dart';
+
+import 'support.dart';
+
+const _head = '''
+import 'package:flutter/widgets.dart';
+import 'package:flutter_lucia/flutter_lucia.dart';
+final count = Cell(0);
+final bold = Cell(false);
+''';
+
+String _widget(String body) =>
+    '''$_head
+class W extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => $body;
+}
+''';
+
+void main() {
+  group('lucia_prefer_watch_text', () {
+    for (final body in [
+      "Watch((context) => Text('\${count.value}'))",
+      "Watch((context) { return Text('\${count.value}', maxLines: 1); })",
+      "Watch((context) => Text('\${count.value}', style: 1), key: 2)",
+      "Watch((context) => Text('n: \${count.state}', key: 3))",
+    ]) {
+      ruleTest('flags $body', PreferWatchText.new, (t) async {
+        final code = _widget(body);
+        await t.assertDiagnostics(code, [t.lint(at(code, 'Watch(('), 5)]);
+      });
+    }
+
+    for (final body in [
+      // The builder shows more than text.
+      "Watch((context) => Column(children: [Text('\${count.value}')]))",
+      // An argument WatchText does not take.
+      "Watch((context) => Text('\${count.value}', semanticsIdentifier: 'x'))",
+      // A store read outside the string would no longer be followed.
+      "Watch((context) => Text('\${count.value}', maxLines: bold.value ? 1 : 2))",
+      // The builder's context is used.
+      "Watch((context) => Text('\${context.hashCode}'))",
+      "Watch((c) => Text('\${count.value}', style: c))",
+      // Two keys.
+      "Watch((context) => Text('\${count.value}', key: 1), key: 2)",
+      // Already WatchText.
+      "WatchText(() => '\${count.value}')",
+    ]) {
+      ruleTest('leaves $body', PreferWatchText.new, (t) async {
+        await t.assertNoDiagnostics(_widget(body));
+      });
+    }
+
+    ruleTest('fix: changes the Watch to WatchText', PreferWatchText.new, (
+      t,
+    ) async {
+      final code = _widget(
+        "Watch((context) => Text('\${count.value}', maxLines: 1), key: 2)",
+      );
+      await t.assertDiagnostics(code, [t.lint(at(code, 'Watch(('), 5)]);
+      final fixed = await t.applyFix(
+        PreferWatchText.code,
+        UseWatchText.new,
+        code,
+      );
+      expect(
+        fixed,
+        contains("=> WatchText(() => '\${count.value}', key: 2, maxLines: 1);"),
+      );
+    });
+  });
+}

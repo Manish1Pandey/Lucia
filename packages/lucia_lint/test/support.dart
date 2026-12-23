@@ -189,7 +189,9 @@ abstract class State<T extends StatefulWidget> {
   Widget build(BuildContext context);
 }
 class SizedBox extends Widget { const SizedBox(); }
-class Text extends Widget { const Text(String data); }
+class Text extends Widget {
+  const Text(String data, {Object? key, Object? style, int? maxLines, String? semanticsIdentifier});
+}
 class Column extends Widget { const Column({List<Widget> children = const []}); }
 class Builder extends Widget {
   const Builder({required this.builder});
@@ -213,8 +215,12 @@ extension LuciaContext on BuildContext {
   T of<T extends Object>([Object? key]) => throw StateError('no scope');
 }
 class Watch extends Widget {
-  const Watch(this.builder);
+  const Watch(this.builder, {Object? key});
   final Widget Function(BuildContext context) builder;
+}
+class WatchText extends Widget {
+  const WatchText(this.text, {Object? key, Object? style, int? maxLines});
+  final String Function() text;
 }
 class React<T> extends Widget {
   const React({required this.watch, required this.then, required this.child});

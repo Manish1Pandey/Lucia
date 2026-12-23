@@ -3,7 +3,7 @@
 /// ```yaml
 /// # analysis_options.yaml
 /// plugins:
-///   lucia_lint: ^0.9.0
+///   lucia_lint: ^0.10.0
 ///     # opt in to the strict rule:
 ///     # diagnostics:
 ///     #   lucia_change_outside_action: true
@@ -54,11 +54,13 @@ class LuciaPlugin extends Plugin {
       ..registerWarningRule(CreatedInBuild())
       ..registerWarningRule(ContextBesideScope())
       ..registerWarningRule(StorageAfterRunApp())
+      ..registerWarningRule(PreferWatchText())
       ..registerLintRule(ChangeOutsideAction())
       ..registerFixForRule(StateMutated.code, ReplaceAddWithSet.new)
       ..registerFixForRule(ChangeOutsideAction.code, WrapInAction.new)
       ..registerFixForRule(DerivedReturnsView.code, ReturnCopy.new)
       ..registerFixForRule(ReadOutsideWatch.code, WrapInWatch.new)
+      ..registerFixForRule(PreferWatchText.code, UseWatchText.new)
       ..registerAssist(WrapWithWatch.new)
       ..registerAssist(ConvertToWatchWidget.new);
   }

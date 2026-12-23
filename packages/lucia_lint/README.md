@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.9.0-2F6868" alt="version 0.9.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-45%20passing-2F6868" alt="45 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
+  <img src="https://img.shields.io/badge/version-0.10.0-2F6868" alt="version 0.10.0"> <img src="https://img.shields.io/badge/third--party%20dependencies-0-2F6868" alt="0 third-party dependencies"> <img src="https://img.shields.io/badge/tests-45%20passing-2F6868" alt="45 tests passing"> <img src="https://img.shields.io/badge/license-MIT-2F6868" alt="MIT license">
 </p>
 
 ---
@@ -48,7 +48,7 @@ dart pub add --dev lucia_lint
 ```yaml
 # analysis_options.yaml
 plugins:
-  lucia_lint: ^0.9.0
+  lucia_lint: ^0.10.0
   # Optional, the compile-time form of ActionRule.required:
   #   diagnostics:
   #     lucia_change_outside_action: true
@@ -94,6 +94,7 @@ The full list of rules, with a sample of the code each one flags, is in
 | `lucia_created_in_build` | on | `Cell(0)`, `0.cell`, `MyStore()` inside `build`: a new, empty one is made on every rebuild. Create it in `Scope(create: [...])` or as a field (`_cell ??= Cell(0)` is fine) |
 | `lucia_context_beside_scope` | on | `context.of<X>()` in the same `build` that makes `Scope(create: [X.new])` or `Scope.watch(X.new, ...)`: that `context` is above the Scope. Use `Scope.watch` or a `Builder` |
 | `lucia_storage_after_run_app` | on | `Lucia.storage = ...` after `runApp(...)` in the same function: the first screen may read a saved value first, Lucia then opens its default storage, and setting another one throws. Move the line above `runApp`, or delete it to keep the default |
+| `lucia_prefer_watch_text` | on (hint) | `Watch((context) => Text('${x.state}'))`: a `Watch` that only shows text. `WatchText(() => '${x.state}')` changes the shown string in place instead of rebuilding the widget, so each change costs less. Quick fix: change it to `WatchText`. Only reported when the change keeps behaviour: no other widget in the builder, only arguments `WatchText` takes, and no store read or builder `context` outside the string |
 | `lucia_change_outside_action` | off | `set` / `update` / `load` / task calls in a store method outside `action(...)`, `effect` or `once`. Quick fix: wrap an `=>` body in `action('<method>', () => ...)` |
 
 Tests: `dart test` (the Dart team's `analyzer_testing`, with stand-in

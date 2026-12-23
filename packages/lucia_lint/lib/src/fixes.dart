@@ -172,3 +172,41 @@ class WrapInWatch extends ResolvedCorrectionProducer {
     });
   }
 }
+
+/// `Watch((context) => Text(s, style: x))` → `WatchText(() => s, style: x)`.
+class UseWatchText extends ResolvedCorrectionProducer {
+  /// Creates the fix.
+  UseWatchText({required super.context});
+
+  /// The kind of this fix.
+  static const kind = FixKind(
+    'lucia.fix.useWatchText',
+    DartFixKindPriority.standard,
+    'Change to WatchText(() => ...)',
+  );
+
+  @override
+  CorrectionApplicability get applicability =>
+      CorrectionApplicability.singleLocation;
+
+  @override
+  FixKind get fixKind => kind;
+
+  @override
+  Future<void> compute(ChangeBuilder builder) async {
+    final watch = node.thisOrAncestorOfType<InstanceCreationExpression>();
+    if (watch == null) return;
+    final parts = watchTextParts(watch);
+    if (parts == null) return;
+    final arguments = [
+      '() => ${utils.getNodeText(parts.data)}',
+      for (final named in parts.named) utils.getNodeText(named),
+    ];
+    await builder.addDartFileEdit(file, (edit) {
+      edit.addSimpleReplacement(
+        range.node(watch),
+        'WatchText(${arguments.join(', ')})',
+      );
+    });
+  }
+}

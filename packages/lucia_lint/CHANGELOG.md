@@ -5,6 +5,12 @@
   </picture>
 </p>
 
+## 0.10.0
+
+- New hint `lucia_prefer_watch_text`: a `Watch` whose builder only returns
+  a `Text` can be a `WatchText`, which updates the shown string in place
+  instead of rebuilding the widget. Quick fix: change to `WatchText`.
+
 ## 0.9.0
 
 Beginner-mistake rules, with plain-word messages (none fire in test files):
