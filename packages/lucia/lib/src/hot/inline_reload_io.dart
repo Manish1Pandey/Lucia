@@ -263,10 +263,7 @@ int? _index(String source, Object? tokenPos, bool bytes) {
 
 /// The values the closure's context chain holds (captured locals,
 /// parameters and `this`), or null when it cannot be read.
-Future<List<Object?>?> _captured(
-  _Rpc rpc,
-  Map<String, Object?> closure,
-) async {
+Future<List<Object?>?> _captured(_Rpc rpc, Map<String, Object?> closure) async {
   final values = <Object?>[];
   var context = closure['closureContext'];
   for (var depth = 0; depth < 16; depth++) {

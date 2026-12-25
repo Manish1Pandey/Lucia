@@ -31,7 +31,8 @@ String? _flutterLuciaName(AstNode node, String name) {
     for (final import in fragment.libraryImports) {
       final prefix = import.prefix?.name;
       // A prefixed import's namespace may hold `prefix.Name` keys.
-      final element = import.namespace.definedNames2[name] ??
+      final element =
+          import.namespace.definedNames2[name] ??
           (prefix == null
               ? null
               : import.namespace.definedNames2['$prefix.$name']);

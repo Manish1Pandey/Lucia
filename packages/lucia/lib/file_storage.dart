@@ -36,9 +36,7 @@ final class FileStorage implements ClearableStorage {
     if (shared.stale) {
       final changes = shared.changes;
       final file = shared.file;
-      final text = file.existsSync()
-          ? _decode(await file.readAsBytes())
-          : null;
+      final text = file.existsSync() ? _decode(await file.readAsBytes()) : null;
       // Another storage on this file may have changed it meanwhile.
       if (changes == shared.changes && shared.stale) {
         if (!shared.load(text)) await file.rename('${file.path}.corrupt');

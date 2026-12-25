@@ -1,7 +1,7 @@
 name: lucia_devtools_extension
 description: The Lucia panel for Dart DevTools (FR-33). Built into packages/lucia/extension/devtools.
 publish_to: none
-version: 0.8.4
+version: 0.8.5
 
 environment:
   sdk: ^3.11.0

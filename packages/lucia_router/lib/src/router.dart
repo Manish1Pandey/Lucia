@@ -1062,11 +1062,11 @@ final class Nav implements RouterConfig<RouteInformation> {
     }
     _wait(token);
     Future.wait<_Decision?>([
-      Future<_Decision?>.value(b),
-      Future<_Decision?>.value(s),
-    ]).whenComplete(() => _settled(token)).then(
-      (d) => _holdForLeave(token, () => settle(d[0], d[1]!)),
-    );
+          Future<_Decision?>.value(b),
+          Future<_Decision?>.value(s),
+        ])
+        .whenComplete(() => _settled(token))
+        .then((d) => _holdForLeave(token, () => settle(d[0], d[1]!)));
   }
 
   List<Guard> _guardsFor(_Compiled c) {
@@ -1312,17 +1312,19 @@ final class Nav implements RouterConfig<RouteInformation> {
     final decision = _decideTracked(request.uri, watch);
     if (decision is Future<_Decision>) {
       _wait(token);
-      decision.whenComplete(() => _settled(token)).then(
-        (d) => _holdForLeave(token, () {
-          if (token != _token || _disposed) {
-            request.done?.complete(null);
-            request.land();
-            _discard(watch);
-            return;
-          }
-          _apply(request, d);
-        }),
-      );
+      decision
+          .whenComplete(() => _settled(token))
+          .then(
+            (d) => _holdForLeave(token, () {
+              if (token != _token || _disposed) {
+                request.done?.complete(null);
+                request.land();
+                _discard(watch);
+                return;
+              }
+              _apply(request, d);
+            }),
+          );
     } else {
       _apply(request, decision);
     }
@@ -1749,15 +1751,17 @@ final class Nav implements RouterConfig<RouteInformation> {
     if (decision is Future<_Decision>) {
       // Counted as waiting, so a recheck meanwhile does not cancel it.
       _wait(token);
-      decision.whenComplete(() => _settled(token)).then(
-        (d) => _holdForLeave(token, () {
-          if (_disposed) {
-            _discard(watch);
-          } else {
-            apply(d);
-          }
-        }),
-      );
+      decision
+          .whenComplete(() => _settled(token))
+          .then(
+            (d) => _holdForLeave(token, () {
+              if (_disposed) {
+                _discard(watch);
+              } else {
+                apply(d);
+              }
+            }),
+          );
     } else {
       apply(decision);
     }

@@ -212,6 +212,7 @@ void _emitCollectionChange(_StoreCore<Object?> cell, Object? before) {
 /// at 1), so `removeAt(i)`, `insert(i, x)` and the like say where.
 int _listOpAt = -1;
 int _listOpRemoved = 0;
+
 /// The cell that set the hint above ([_hintListOp]).
 Object? _listOpCell;
 int _listOpAdded = 0;
@@ -245,9 +246,13 @@ void _hintListOp(_StoreCore<Object?> cell, int at, int removed, int added) {
   if (outer != null && !identical(outer, cell)) {
     // Another cell's change, not yet emitted, is changing this one from
     // its observer: keep its hint for when this change has been emitted.
-    (_heldListOps ??= <Object?>[]).addAll(
-      [outer, _listOpAt, _listOpRemoved, _listOpAdded, cell],
-    );
+    (_heldListOps ??= <Object?>[]).addAll([
+      outer,
+      _listOpAt,
+      _listOpRemoved,
+      _listOpAdded,
+      cell,
+    ]);
   }
   _listOpCell = cell;
   _listOpAt = at;

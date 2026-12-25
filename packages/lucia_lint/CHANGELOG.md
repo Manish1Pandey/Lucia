@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+## 0.11.2
+
+- Formatting only: `lib/` now matches `dart format` (pub.dev static analysis).
+
 ## 0.11.1
 
 - "Wrap in Watch" and "Change to WatchText" fixes in a `part of` file now see the library's imports: with `import 'package:flutter_lucia/flutter_lucia.dart' as fl;` in the library they write `fl.Watch` / `fl.WatchText` instead of adding a second, unprefixed flutter_lucia import (or offering no fix).

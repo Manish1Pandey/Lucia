@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+## 0.8.3
+
+- Formatting only: `lib/` now matches `dart format` (pub.dev static analysis).
+
 ## 0.8.2
 
 - `disposeStoresAfterEachTest` / `StoreTracker`: no longer disposes the

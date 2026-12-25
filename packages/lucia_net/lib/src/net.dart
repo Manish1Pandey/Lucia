@@ -1259,8 +1259,7 @@ final class Net {
           _report(cancelled, current);
           throw cancelled;
         }
-        final answer =
-            fallback == null ? null : await fallback(error, current);
+        final answer = fallback == null ? null : await fallback(error, current);
         // Closed while the fallback read the cache: no stale answer either.
         if (_closeCount != closes) {
           final cancelled = _cancelled(current);

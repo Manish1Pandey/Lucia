@@ -477,8 +477,7 @@ void _resaveUnlessClearedAgain(
   int clearEpoch,
   void Function() resave,
 ) {
-  if (_succeededAll > clearEpoch ||
-      (_succeededKeys[key] ?? -1) > clearEpoch) {
+  if (_succeededAll > clearEpoch || (_succeededKeys[key] ?? -1) > clearEpoch) {
     return;
   }
   // A change after the clear, by this or another instance with the same key,

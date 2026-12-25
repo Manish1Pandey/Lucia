@@ -198,13 +198,16 @@ final class FormCells implements Disposable {
   /// leaving, or enable a Save button. Made on first use.
   Derived<bool> get isDirty {
     final saved = _savedAt ??= markChildStore(Cell<int>(0), this);
-    return _dirty ??= markChildStore(Derived<bool>(() {
-      saved.state; // recompute after markSaved
-      for (var i = 0; i < fields.length; i++) {
-        if (fields[i].state != _initial[i]) return true;
-      }
-      return false;
-    }), this);
+    return _dirty ??= markChildStore(
+      Derived<bool>(() {
+        saved.state; // recompute after markSaved
+        for (var i = 0; i < fields.length; i++) {
+          if (fields[i].state != _initial[i]) return true;
+        }
+        return false;
+      }),
+      this,
+    );
   }
 
   /// Takes the current texts as the saved ones: [isDirty] turns false and

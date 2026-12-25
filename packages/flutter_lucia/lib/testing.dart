@@ -277,8 +277,10 @@ final class StoreTracker {
   /// first. The library's app-lifetime stores (`LuciaScreen.size`,
   /// `LuciaScreen.pixelRatio`, `Lucia.locale`) are left out: [stop] keeps
   /// them.
-  List<Readable<Object?>> get liveStores =>
-      [for (final s in _recorder.live) if (!_keep(s)) s];
+  List<Readable<Object?>> get liveStores => [
+    for (final s in _recorder.live)
+      if (!_keep(s)) s,
+  ];
 
   /// Stops tracking and cleans up, as described on
   /// [disposeStoresAfterEachTest]: resets the `StoreRef` instances made

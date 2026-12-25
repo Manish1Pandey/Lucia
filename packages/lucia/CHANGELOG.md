@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+## 0.8.5
+
+- Formatting only: `lib/` now matches `dart format` (pub.dev static analysis).
+
 ## 0.8.4
 
 - `ListCell.onChange` no longer reports a stale index after an observer disposed the cell's last change listener during a `removeAt` / `insert` / `remove` / `removeRange`: that change's position is dropped, so a later change made without a position (such as `removeLast` or `set`) next to equal elements gets its own index.

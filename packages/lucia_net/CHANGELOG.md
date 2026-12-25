@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+## 0.8.2
+
+- Formatting only: `lib/` now matches `dart format` (pub.dev static analysis).
+
 ## 0.8.1
 
 - `NetSocket`: calling `close()` (or disposing the owning store) from a

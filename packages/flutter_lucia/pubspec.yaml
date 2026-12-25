@@ -2,7 +2,7 @@ name: flutter_lucia
 description: >-
   Flutter widgets for Lucia state management: Scope, Watch, React and
   listenable. Rebuilds only what changed. No code generation, no globals.
-version: 0.8.2
+version: 0.8.3
 homepage: https://github.com/Manish1Pandey/Lucia
 repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/flutter_lucia
 issue_tracker: https://github.com/Manish1Pandey/Lucia/issues
