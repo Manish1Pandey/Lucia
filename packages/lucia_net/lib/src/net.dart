@@ -42,7 +42,29 @@ final class CancelToken {
   /// Cancels every request using this token; they fail with
   /// `NetCancelled`.
   void cancel() {
-    if (!_done.isCompleted) _done.complete();
+    if (_done.isCompleted) return;
+    _done.complete();
+    final listeners = List.of(_listeners);
+    _listeners.clear();
+    // Each listener is guarded: an error is reported in its own zone and
+    // the other listeners still run.
+    for (final listener in listeners) {
+      listener();
+    }
+  }
+
+  // Calls running with this token: each one removes itself when it ends,
+  // so a long-lived token does not keep finished calls (and their bodies)
+  // alive, as a listener on [whenCancelled] (never removed) would.
+  final Set<void Function()> _listeners = <void Function()>{};
+
+  /// Runs [onCancel] (in the current zone, its errors reported there, as
+  /// a listener on [whenCancelled] would) on [cancel]; the returned
+  /// function removes it.
+  void Function() _listen(void Function() onCancel) {
+    final listener = Zone.current.bindCallbackGuarded(onCancel);
+    _listeners.add(listener);
+    return () => _listeners.remove(listener);
   }
 }
 
@@ -427,7 +449,10 @@ final class NetResponse {
     return body is Uint8List ? decodeUtf8Json(body) : _utf8Json.convert(body);
   }
 
-  static final _charset = RegExp(r'charset=([\w-]+)', caseSensitive: false);
+  static final _charset = RegExp(
+    r'charset\s*=\s*"?([\w-]+)',
+    caseSensitive: false,
+  );
   static final _utf8Json = utf8.decoder.fuse(const JsonDecoder());
 
   // The last content type with a charset and its encoding: a server
@@ -439,7 +464,7 @@ final class NetResponse {
 
   /// The charset a `content-type` names, when Dart knows it; else UTF-8.
   static Encoding _encodingOf(String? type) {
-    if (type == null || !type.contains('harset')) return utf8;
+    if (type == null || !type.toLowerCase().contains('charset')) return utf8;
     if (type == _lastType) return _lastEncoding;
     final match = _charset.firstMatch(type);
     final named = match == null ? null : Encoding.getByName(match.group(1));
@@ -1097,7 +1122,7 @@ final class Net {
     }
 
     final removeRunListener = onRunCancel(stop);
-    if (token != null) unawaited(token.whenCancelled.then((_) => stop()));
+    final removeTokenListener = token?._listen(stop);
     unawaited(
       running.then(
         (response) {
@@ -1121,6 +1146,7 @@ final class Net {
       return _sendShared(request);
     } finally {
       removeRunListener?.call();
+      removeTokenListener?.call();
     }
     return NetResponse(
       request: request,
@@ -1298,13 +1324,14 @@ final class Net {
 
     timer = Timer(early, exact ? wake : check);
     final removeRunListener = onRunCancel(wake);
-    if (token != null) unawaited(token.whenCancelled.then((_) => wake()));
+    final removeTokenListener = token?._listen(wake);
     // Net.close ends the wait too; the caller sees the close and stops.
     _closeWaiters.add(wake);
     await done.future;
     _closeWaiters.remove(wake);
     timer.cancel();
     removeRunListener?.call();
+    removeTokenListener?.call();
     if (inCancelledRun || (token?.isCancelled ?? false)) {
       throw _cancelled(request);
     }
@@ -1881,6 +1908,7 @@ final class _Call {
   /// When this attempt started, in [_Timeouts.now] microseconds.
   int get startedAt => _deadline - limit.inMicroseconds;
   void Function()? _removeRunListener;
+  void Function()? _removeTokenListener;
   bool _ended = false;
 
   /// Sends the request; completes when the status and headers arrive. A
@@ -1890,8 +1918,7 @@ final class _Call {
       throw NetCancelled(request.method, url);
     }
     _removeRunListener = onRunCancel(_cancel);
-    final token = request.cancel;
-    if (token != null) unawaited(token.whenCancelled.then((_) => _cancel()));
+    _removeTokenListener = request.cancel?._listen(_cancel);
     net._timeouts.add(this);
     final (headers, body, length) = _encode();
     final send = net.transport.send(
@@ -1984,7 +2011,12 @@ final class _Call {
       },
       onError: fail,
       onDone: () {
-        if (!out.isCompleted) out.complete(result());
+        if (out.isCompleted) return;
+        try {
+          out.complete(result());
+        } catch (e, s) {
+          fail(e, s);
+        }
       },
       cancelOnError: true,
     );
@@ -2182,7 +2214,7 @@ final class _Call {
           onReceive?.call(received, total);
         },
         () => finish(
-          fed < received
+          !overflow && fed < received
               ? Uint8List.sublistView(buffer, fed, received)
               : Uint8List(0),
         ),
@@ -2351,6 +2383,7 @@ final class _Call {
     _ended = true;
     net._timeouts.remove(this);
     _removeRunListener?.call();
+    _removeTokenListener?.call();
   }
 
   (Map<String, String>, Stream<List<int>>?, int?) _encode() {

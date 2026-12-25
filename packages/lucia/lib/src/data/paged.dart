@@ -137,6 +137,9 @@ final class PagedCell<C, T> extends AsyncStore<List<T>> {
             _pages = 1;
             _next = page.next;
             _hasMore.set(page.next != null);
+            // load() tells listeners of the data before whenComplete runs:
+            // clear the mark now so a loadMore() from such a listener runs.
+            if (identical(_refreshing, run)) _refreshing = null;
           }
           return List<T>.unmodifiable(page.items);
         }, retry: _retry).whenComplete(() {

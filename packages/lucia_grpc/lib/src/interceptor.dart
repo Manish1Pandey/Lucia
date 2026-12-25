@@ -29,6 +29,11 @@ abstract base class GrpcInterceptor {
 
   /// Called before each attempt of a call to [path]; returns the options to
   /// use (the default returns [options] unchanged). May be async.
+  ///
+  /// Every field of the returned options is used: a `timeout` is counted
+  /// from the start of the call, a `cancel` token cancels the call from
+  /// then on, and `retry` and `idempotent` decide whether that attempt is
+  /// retried.
   FutureOr<CallOptions> onCall(String path, CallOptions options) => options;
 
   /// Called when attempt [attempt] (1 for the first) of a call to [path]

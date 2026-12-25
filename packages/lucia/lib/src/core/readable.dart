@@ -37,7 +37,39 @@ abstract interface class Readable<T> implements Disposable {
 }
 
 int _batchDepth = 0;
-final Set<_Base<Object?>> _pendingNotify = {};
+Set<_Base<Object?>> _pendingNotify = {};
+
+/// The rounds of [_pendingNotify] being sent by [_flushPendingNotify],
+/// innermost last. A listener can open a nested batch whose end sends its
+/// own round while outer rounds are still being sent, so a [Derived] that
+/// notifies on its own meanwhile (its push path) is taken out of every one
+/// of them and is not notified a second time (FR-20).
+final List<Set<_Base<Object?>>> _flushingRounds = [];
+
+/// Takes [source] out of every round still being sent (see
+/// [_flushingRounds]).
+void _unqueueFlushing(_Base<Object?> source) {
+  for (final round in _flushingRounds) {
+    round.remove(source);
+  }
+}
+
+/// Sends the queued notifications, in rounds, until none are left.
+void _flushPendingNotify() {
+  while (_pendingNotify.isNotEmpty) {
+    final round = _pendingNotify;
+    _pendingNotify = {};
+    final sources = round.toList();
+    _flushingRounds.add(round);
+    try {
+      for (final source in sources) {
+        if (round.remove(source)) source._notifyNow();
+      }
+    } finally {
+      _flushingRounds.removeLast();
+    }
+  }
+}
 
 /// Runs [body] and notifies listeners once per changed store when it ends,
 /// instead of once per change (FR-20). Nested batches flush at the
@@ -52,13 +84,7 @@ R batch<R>(R Function() body) {
     _batchDepth--;
     if (_batchDepth == 0) {
       _refreshSlowSet();
-      while (_pendingNotify.isNotEmpty) {
-        final sources = _pendingNotify.toList();
-        _pendingNotify.clear();
-        for (final source in sources) {
-          source._notifyNow();
-        }
-      }
+      _flushPendingNotify();
     }
   }
 }

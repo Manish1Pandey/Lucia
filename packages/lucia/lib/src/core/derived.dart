@@ -387,6 +387,10 @@ final class Derived<T> extends _Base<T> {
     _bits += _versionStep;
     assert(hadValue || _debugDerivedReadSomething(this));
     if (notifies) {
+      // Notified now, or queued again for a later round, with the latest
+      // value: a notification still queued in the round being sent is the
+      // same change (FR-20).
+      _unqueueFlushing(this);
       if (outer == null) {
         _notify();
       } else {
@@ -422,13 +426,7 @@ void _releaseHeld(Tracker tracker, Tracker? outer) {
     return;
   }
   if (_batchDepth > 0) return;
-  while (_pendingNotify.isNotEmpty) {
-    final sources = _pendingNotify.toList();
-    _pendingNotify.clear();
-    for (final source in sources) {
-      source._notifyNow();
-    }
-  }
+  _flushPendingNotify();
 }
 
 void _noop() {}

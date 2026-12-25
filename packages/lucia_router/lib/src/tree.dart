@@ -29,28 +29,16 @@ final class _Compiled {
   ]) {
     var p = 0;
     final path = <String>[];
-    // An empty, `.` or `..` segment has no URL of its own: `Uri` drops dot
-    // segments (even written as `%2E`) and an empty segment reads as a
-    // trailing slash, so the URL would open another screen.
-    String segment(String value, String name) {
-      if (value.isEmpty || value == '.' || value == '..') {
-        throw ArgumentError.value(
-          value,
-          name,
-          'Lucia Nav: a path segment of $template cannot be empty, "." or ".."',
-        );
-      }
-      return Uri.encodeComponent(value);
-    }
+    String segment(String value) => Uri.encodeComponent(_escapeSegment(value));
 
     for (final s in segments) {
       if (s.startsWith(':')) {
-        path.add(segment(params[p]!._format(args[p++]), s.substring(1)));
+        path.add(segment(params[p]!._format(args[p++])));
       } else if (s.startsWith('*')) {
         // The rest of the path: its slashes stay slashes.
         final rest = params[p]!._format(args[p++]);
         for (final piece in rest.split('/')) {
-          path.add(segment(piece, s.substring(1)));
+          path.add(segment(piece));
         }
       } else {
         path.add(Uri.encodeComponent(s));
@@ -62,6 +50,41 @@ final class _Compiled {
       fragment: fragment,
     );
   }
+}
+
+/// A path value as the text of its segment, so every value has a URL that
+/// reads back the same. `Uri` (and browsers) treat `.` and `..` as dot
+/// segments even written as `%2E`, and an empty segment reads as a
+/// trailing slash, so those three are written as `%` (empty), `%2E` and
+/// `%2E%2E` inside the segment (in the URL: `%25`, `%252E`, `%252E%252E`).
+/// A value that itself starts with `%` gets its `%` signs written as `%25`
+/// so it can never read as one of them. [_unescapeSegment] undoes it.
+String _escapeSegment(String value) => switch (value) {
+  '' => '%',
+  '.' => '%2E',
+  '..' => '%2E%2E',
+  _ when value.startsWith('%') => value.replaceAll('%', '%25'),
+  _ => value,
+};
+
+/// The value of a decoded segment: undoes exactly what [_escapeSegment]
+/// writes, with no other decoding. A segment starting with `%` that is
+/// none of those escapes (such as `%off` or `%41`, as an earlier release
+/// wrote `%off` and `%41`) reads as its own text.
+String _unescapeSegment(String text) {
+  if (!text.startsWith('%')) return text;
+  switch (text) {
+    case '%':
+      return '';
+    case '%2E':
+      return '.';
+    case '%2E%2E':
+      return '..';
+  }
+  for (var i = text.indexOf('%'); i >= 0; i = text.indexOf('%', i + 1)) {
+    if (!text.startsWith('25', i + 1)) return text;
+  }
+  return text.replaceAll('%25', '%');
 }
 
 final class _Step {
@@ -109,15 +132,28 @@ final class _Trie {
 
   static _Match? _read(_Compiled c, List<String> raw, Uri uri) {
     final args = List<Object?>.filled(raw.length, null);
-    // A value with an empty, `.` or `..` piece has no URL of its own
-    // ([_Compiled.uriFor] refuses it), so the URL opens no screen.
+    // An empty, `.` or `..` value is written escaped ([_escapeSegment]);
+    // one that reaches here bare (an encoded slash such as `a%2F..%2Fb`)
+    // is not a URL the router writes, so the URL opens no screen.
     bool bad(String v) => v.isEmpty || v == '.' || v == '..';
     final restAt = c.segments.isNotEmpty && c.segments.last.startsWith('*')
         ? raw.length - 1
         : -1;
     for (var p = 0; p < raw.length; p++) {
-      if (p == restAt ? raw[p].split('/').any(bad) : bad(raw[p])) return null;
-      final value = c.params[p]!._parse(raw[p]);
+      final String text;
+      if (p == restAt) {
+        final pieces = raw[p].split('/');
+        if (pieces.any(bad)) return null;
+        final read = <String>[];
+        for (final piece in pieces) {
+          read.add(_unescapeSegment(piece));
+        }
+        text = read.join('/');
+      } else {
+        if (bad(raw[p])) return null;
+        text = _unescapeSegment(raw[p]);
+      }
+      final value = c.params[p]!._parse(text);
       if (value == null) return null;
       args[p] = value;
     }
@@ -162,19 +198,29 @@ final class _Trie {
 }
 
 final class _Decision {
-  _Decision.allowed(this.uri, _Match this.match, {this.redirected = false})
-    : stay = false,
-      error = null;
+  _Decision.allowed(
+    this.uri,
+    _Match this.match, {
+    this.redirected = false,
+    this.viaOnError = false,
+  }) : stay = false,
+       error = null;
   _Decision.missing(this.uri, [this.error])
     : match = null,
       stay = false,
-      redirected = false;
+      redirected = false,
+      viaOnError = false;
   const _Decision.stay()
     : uri = null,
       match = null,
       stay = true,
       error = null,
-      redirected = false;
+      redirected = false,
+      viaOnError = false;
+
+  /// Whether [match] is where [Nav.onError] sent a failed navigation (a
+  /// guard that threw, a redirect loop), not an answer of the guards.
+  final bool viaOnError;
 
   /// Whether a guard sent the navigation somewhere else on the way to
   /// [match] (it is not the location first asked for).
@@ -588,10 +634,10 @@ extension _Tree on Nav {
     WidgetsBinding.instance.addPostFrameCallback((_) => stack.hero?.dispose());
   }
 
-  /// The URL of [page], a screen above [leaf] on its path. A value with no
-  /// URL of its own (a parse that made it empty, `.` or `..`) keeps the
-  /// leaf's URL as it came, cut to [page]'s segments, instead of throwing
-  /// halfway through the change.
+  /// The URL of [page], a screen above [leaf] on its path. When writing
+  /// it throws (a custom [Param.format] that refuses the value), the
+  /// leaf's URL as it came, cut to [page]'s segments, is kept instead of
+  /// throwing halfway through the change.
   Uri _parentUri(_Compiled page, _PageNode leaf) {
     try {
       return page.uriFor(leaf.args.sublist(0, page.arity));

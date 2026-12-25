@@ -58,10 +58,13 @@ void Function() _onDisposeOf(
     };
   }
   if (source is _Base<Object?>) {
+    // A lean cell's tracker source is its link, but the cell's `dispose`
+    // runs the hooks registered on the cell: register there.
+    final Object key = source is _LeanLink ? source._cell : source;
     _anyDisposeHook = true;
-    final hooks = _disposeHooks[source] ??= [];
+    final hooks = _disposeHooks[key] ??= [];
     hooks.add(callback);
-    return () => _disposeHooks[source]?.remove(callback);
+    return () => _disposeHooks[key]?.remove(callback);
   }
   if (source is _LeanBase) {
     _anyDisposeHook = true;
@@ -238,26 +241,48 @@ void _listenToStream<T>(
   final now = store.peek;
   if (now is! AsyncLoading<T> || now.progress != null || now.attempt != 0) {
     store._set(AsyncLoading<T>(previousData: now.data), name);
+    // A listener told of the loading state may have started a load or
+    // another listenTo, or disposed the store: this run is then over, so
+    // the stream is not listened to at all.
+    if (run.cancelled || store._disposed) return;
   }
-  final subscription = runZoned(
-    () => stream.listen(
-      (value) {
-        if (!run.cancelled) store._set(AsyncData<T>(value), name);
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        if (run.cancelled) return;
-        store._set(
-          AsyncError<T>(error, stackTrace, previousData: store.peek.data),
-          name,
-        );
-        store._reportError(error, stackTrace, store._nameFrom(name, trace));
-      },
-      onDone: () {
-        if (!store._disposed) store._extras?.runs.remove(run);
-      },
-    ),
-    zoneValues: {_runKey: run},
-  );
+  final StreamSubscription<T> subscription;
+  try {
+    subscription = runZoned(
+      () => stream.listen(
+        (value) {
+          if (!run.cancelled) store._set(AsyncData<T>(value), name);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (run.cancelled) return;
+          store._set(
+            AsyncError<T>(error, stackTrace, previousData: store.peek.data),
+            name,
+          );
+          store._reportError(error, stackTrace, store._nameFrom(name, trace));
+        },
+        onDone: () {
+          if (!store._disposed) store._extras?.runs.remove(run);
+        },
+      ),
+      zoneValues: {_runKey: run},
+    );
+  } catch (error, stackTrace) {
+    // listen() threw (a single-subscription stream listened to twice):
+    // drop the run and show the error instead of loading for good.
+    _stopListening(store);
+    store._set(
+      AsyncError<T>(error, stackTrace, previousData: store.peek.data),
+      name,
+    );
+    store._reportError(error, stackTrace, store._nameFrom(name, trace));
+    return;
+  }
+  // The stream's onListen may have ended this run already.
+  if (run.cancelled || store._disposed) {
+    unawaited(subscription.cancel());
+    return;
+  }
   (run._onCancel ??= []).add(() => unawaited(subscription.cancel()));
 }
 

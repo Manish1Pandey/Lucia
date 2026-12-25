@@ -135,6 +135,7 @@ final class CachedQuery<K, T> implements Disposable {
   /// object, say). Creates the cell without fetching when it is missing.
   void setData(K key, T value) {
     _checkOpen();
+    if (inCancelledRun) return; // a stale save: nothing changes
     final found = _cells[key];
     if (found != null) {
       found.setData(value);
@@ -262,8 +263,19 @@ final class QueryCell<K, T> extends AsyncStore<T> with StoreHooks<Async<T>> {
   /// fetch so its older result cannot overwrite it.
   void setData(T value) {
     if (isDisposed) return;
+    // From a cancelled run the change is refused (see [Store.set]), so the
+    // running fetch must not be cancelled either.
+    if (inCancelledRun) return;
     _cancelFetch();
-    set(AsyncData<T>(value));
+    final before = peek;
+    final next = AsyncData<T>(value);
+    set(next);
+    // An equal value does not notify (FR-02), so onChange did not run:
+    // the data is still confirmed, so mark it fresh without notifying.
+    if (identical(peek, before) && before == next) {
+      _markFresh();
+      if (!_isProduct) _QueryDevTools.changed();
+    }
   }
 
   /// Shows `change(data)` at once, then runs [commit] (the server call).

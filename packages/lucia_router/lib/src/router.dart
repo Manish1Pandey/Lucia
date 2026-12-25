@@ -152,12 +152,16 @@ final class Nav implements RouterConfig<RouteInformation> {
   final String detourKey;
 
   /// Whether a detour ends by itself: while a detour screen shows, when a
-  /// store the guards read changes and the guards now allow the
-  /// interrupted location, the router goes back there (signing in is
-  /// enough; the sign-in screen does not navigate), or on to the next
-  /// detour a guard sends it to with [NavRequest.detour]. While the
-  /// interrupted location is unknown or redirects anywhere else, the
-  /// detour screen stays. Otherwise call [endDetour].
+  /// store the guards read changes, the guards run again for the
+  /// interrupted location. Once they no longer send it back to the detour
+  /// screen, the detour ends (signing in is enough; the sign-in screen
+  /// does not navigate): the router goes to the interrupted location when
+  /// it is allowed, else to wherever its redirects lead (the next detour
+  /// a guard sends it to with [NavRequest.detour], or any other screen),
+  /// with the usual redirect loop limit. The detour screen stays while
+  /// the interrupted location still resolves to it, and when that
+  /// location is no screen of this app or its guard fails. Otherwise (or
+  /// with this off) call [endDetour].
   final bool autoEndDetour;
 
   late final _Delegate _delegate;
@@ -416,7 +420,7 @@ final class Nav implements RouterConfig<RouteInformation> {
     try {
       path = match.c.uriFor(match.args);
     } on ArgumentError {
-      // A value that has no URL of its own: keep the URL as it came.
+      // A format that refuses the value: keep the URL as it came.
       return uri;
     }
     final a = uri.pathSegments;
@@ -458,6 +462,34 @@ final class Nav implements RouterConfig<RouteInformation> {
       return null;
     }
     return Uri.tryParse(text);
+  }
+
+  /// Whether the recheck answer [back] for the interrupted location
+  /// [from] leaves the detour screen [here]: a different screen does; the
+  /// same screen only as the next detour step for the same location, one
+  /// with other path values or a query value [here] does not have. The
+  /// same detour written differently (an extra query such as `mode=otp`,
+  /// or `from` not percent-encoded) is this detour still, so it stays.
+  bool _movesOn(_Decision back, Uri here, Uri? from) {
+    final shown = _match(here);
+    final to = back.match!;
+    if (!identical(to.c, shown?.c)) return true;
+    final uri = back.uri!;
+    if (_detourOf(uri) != from) return false;
+    // Compared as written, so a custom Param type without `==` is the
+    // same value when it writes the same text.
+    for (var i = 0; i < to.args.length; i++) {
+      final param = to.c.params[i]!;
+      if (param._format(to.args[i]) != param._format(shown!.args[i])) {
+        return true;
+      }
+    }
+    final have = here.queryParametersAll;
+    for (final MapEntry(:key, :value) in uri.queryParametersAll.entries) {
+      final had = have[key];
+      if (had == null || !listEquals(had, value)) return true;
+    }
+    return false;
   }
 
   /// Ends a detour: goes to [detourFrom] (with its parent screens), or to
@@ -679,7 +711,7 @@ final class Nav implements RouterConfig<RouteInformation> {
   /// that navigation.
   void refresh() {
     if (_disposed || _root.nodes.isEmpty) return;
-    if (_pending > 0) {
+    if (_waiting) {
       _recheckWhenSettled = true;
       return;
     }
@@ -714,13 +746,17 @@ final class Nav implements RouterConfig<RouteInformation> {
 
   /// Closes every dialog and sheet (each completes with null) and every
   /// snack bar, on screen or waiting (GetX's `closeOverlays`).
+  ///
+  /// Dialog and sheet screens close together as one change: their leave
+  /// checks are asked top first, and when one says no none of them close.
   void closeOverlays() {
     _snacks.clear();
+    final nodes = <_PageNode>[];
     for (final route in _overlays.reversed.toList()) {
       final settings = route.settings;
       if (settings is _NavPage) {
         final node = settings.node;
-        if (node is _PageNode) _transactThen(() => _removeNode(node), null);
+        if (node is _PageNode) nodes.add(node);
         continue;
       }
       final navigator = route.navigator;
@@ -730,6 +766,15 @@ final class Nav implements RouterConfig<RouteInformation> {
       } else {
         navigator.removeRoute(route);
       }
+    }
+    // One change, so removing one overlay does not cancel another whose
+    // leave check is still answering.
+    if (nodes.isNotEmpty) {
+      _transactThen(() {
+        for (final node in nodes) {
+          _removeNode(node);
+        }
+      }, null);
     }
   }
 
@@ -851,7 +896,20 @@ final class Nav implements RouterConfig<RouteInformation> {
   }
 
   int _token = 0;
-  int _pending = 0;
+
+  /// How many waits (async guards, leave checks) are still open per token.
+  /// Only those of the newest token ([_token]) hold a recheck back: one a
+  /// newer navigation superseded will never land, so it must not.
+  final Map<int, int> _pending = {};
+
+  /// Whether a wait of the newest navigation is still open.
+  bool get _waiting => _pending.containsKey(_token);
+
+  /// Counts a wait for [token]; [_settled] closes it.
+  void _wait(int token) => _pending[token] = (_pending[token] ?? 0) + 1;
+
+  /// Bumped by every change to what is shown ([_changed]).
+  int _changes = 0;
   bool _recheckScheduled = false;
 
   /// A recheck was asked for while a navigation waited for its guards: it
@@ -866,7 +924,7 @@ final class Nav implements RouterConfig<RouteInformation> {
       if (_disposed || _root.nodes.isEmpty) return;
       // A navigation still waiting for its guards is not cancelled: the
       // check runs again once it has landed.
-      if (_pending > 0) {
+      if (_waiting) {
         _recheckWhenSettled = true;
         return;
       }
@@ -874,12 +932,33 @@ final class Nav implements RouterConfig<RouteInformation> {
     });
   }
 
+  /// Starts a newer navigation's token. The one it replaces no longer
+  /// holds a recheck back: one asked for meanwhile runs (scheduled, so it
+  /// still waits if the new navigation itself waits for a guard).
+  int _nextToken() {
+    final token = ++_token;
+    // What waits behind a leave check is of an older token now: it will
+    // never land, so it ends now (its future completes) instead of when
+    // that leave check answers.
+    _releaseHeld();
+    if (_recheckWhenSettled) {
+      _recheckWhenSettled = false;
+      _guardInputsChanged();
+    }
+    return token;
+  }
+
   /// One navigation waiting for its guards (or a leave check) settled.
   /// Its result is applied in the same microtask, before a recheck asked
   /// for meanwhile runs (scheduled, on the location it landed on).
-  void _settled() {
-    _pending--;
-    if (_pending > 0 || !_recheckWhenSettled) return;
+  void _settled(int token) {
+    final left = (_pending[token] ?? 1) - 1;
+    if (left > 0) {
+      _pending[token] = left;
+    } else {
+      _pending.remove(token);
+    }
+    if (_waiting || !_recheckWhenSettled) return;
     _recheckWhenSettled = false;
     _guardInputsChanged();
   }
@@ -892,6 +971,7 @@ final class Nav implements RouterConfig<RouteInformation> {
     final here = _current.peek;
     final from = autoEndDetour ? _detourOf(here) : null;
     final token = ++_token;
+    _releaseHeld();
     FutureOr<_Decision>? back;
     late FutureOr<_Decision> stay;
     final watch = _newWatch();
@@ -913,13 +993,20 @@ final class Nav implements RouterConfig<RouteInformation> {
         _guardInputsChanged();
         return;
       }
-      // The detour ends only when the guards now allow the interrupted
-      // location itself, or send it on to the next detour for it (detours
-      // chain): not when it is missing or redirects anywhere else.
+      // The detour ends as soon as the guards no longer send the
+      // interrupted location back to this detour screen: it goes there
+      // when it is allowed, else wherever its redirects lead (the next
+      // detour, a home screen), all already checked by the guards. It
+      // stays while the location still resolves to this detour screen
+      // (unless as the next detour step for the same location:
+      // [_movesOn]), and when
+      // it is no screen of this app, or a guard failed (even when onError
+      // sends it somewhere) or said stay: no answer to follow.
       if (back != null &&
           back.match != null &&
-          (!back.redirected || _detourOf(back.uri!) == from) &&
-          back.uri != here) {
+          !back.viaOnError &&
+          back.uri != here &&
+          _movesOn(back, here, from)) {
         _show(
           _Request(_Op.go, uri: back.uri!, force: true)..watch = watch,
           back,
@@ -973,11 +1060,13 @@ final class Nav implements RouterConfig<RouteInformation> {
       settle(b, s);
       return;
     }
-    _pending++;
+    _wait(token);
     Future.wait<_Decision?>([
       Future<_Decision?>.value(b),
       Future<_Decision?>.value(s),
-    ]).whenComplete(_settled).then((d) => settle(d[0], d[1]!));
+    ]).whenComplete(() => _settled(token)).then(
+      (d) => _holdForLeave(token, () => settle(d[0], d[1]!)),
+    );
   }
 
   List<Guard> _guardsFor(_Compiled c) {
@@ -1036,7 +1125,12 @@ final class Nav implements RouterConfig<RouteInformation> {
     if (guards.isEmpty) {
       return _traced(
         chain,
-        _Decision.allowed(uri, match, redirected: chain.length > 1),
+        _Decision.allowed(
+          uri,
+          match,
+          redirected: chain.length > 1,
+          viaOnError: recovering,
+        ),
       );
     }
     final request = NavRequest._(
@@ -1056,7 +1150,12 @@ final class Nav implements RouterConfig<RouteInformation> {
       if (to == null) {
         return _traced(
           chain,
-          _Decision.allowed(uri, match, redirected: chain.length > 1),
+          _Decision.allowed(
+            uri,
+            match,
+            redirected: chain.length > 1,
+            viaOnError: recovering,
+          ),
         );
       }
       if (to is _Stay) return _traced(chain, const _Decision.stay());
@@ -1207,21 +1306,23 @@ final class Nav implements RouterConfig<RouteInformation> {
   // ---------------------------------------------------------------- requests
 
   void _request(_Request request) {
-    final token = ++_token;
+    final token = _nextToken();
     request.token = token;
     final watch = request.watch = _newWatch();
     final decision = _decideTracked(request.uri, watch);
     if (decision is Future<_Decision>) {
-      _pending++;
-      decision.whenComplete(_settled).then((d) {
-        if (token != _token || _disposed) {
-          request.done?.complete(null);
-          request.land();
-          _discard(watch);
-          return;
-        }
-        _apply(request, d);
-      });
+      _wait(token);
+      decision.whenComplete(() => _settled(token)).then(
+        (d) => _holdForLeave(token, () {
+          if (token != _token || _disposed) {
+            request.done?.complete(null);
+            request.land();
+            _discard(watch);
+            return;
+          }
+          _apply(request, d);
+        }),
+      );
     } else {
       _apply(request, decision);
     }
@@ -1319,8 +1420,9 @@ final class Nav implements RouterConfig<RouteInformation> {
       return;
     }
     final token = request.token;
-    _pending++;
-    answer.whenComplete(_settled).then((ok) {
+    final waitToken = _token;
+    _wait(waitToken);
+    answer.whenComplete(() => _settled(waitToken)).then((ok) {
       if (_disposed) {
         request.done?.complete(null);
         request.land();
@@ -1391,6 +1493,39 @@ final class Nav implements RouterConfig<RouteInformation> {
     return answer;
   }
 
+  /// Bumped by every [_transactThen] that waits for a leave check, so only
+  /// the newest of those still waiting is applied.
+  int _leaveAsks = 0;
+
+  /// The token current when the newest [_transactThen] still waiting for
+  /// its leave check started, else null. A navigation or recheck of that
+  /// token whose guards answer meanwhile is held back ([_holdForLeave])
+  /// until the leave check answers: replaced when it says yes, landing
+  /// when it says no.
+  int? _leaveHoldToken;
+  final List<void Function()> _heldForLeave = [];
+
+  /// Runs [land] now, or once the leave check of a newer backTo, remove or
+  /// tab reset answers when [token]'s navigation is waiting behind one.
+  void _holdForLeave(int token, void Function() land) {
+    if (_leaveHoldToken == token && !_disposed) {
+      _heldForLeave.add(land);
+    } else {
+      land();
+    }
+  }
+
+  /// Lands what [_holdForLeave] held back; each checks its token again.
+  void _releaseHeld() {
+    _leaveHoldToken = null;
+    if (_heldForLeave.isEmpty) return;
+    final held = List.of(_heldForLeave);
+    _heldForLeave.clear();
+    for (final land in held) {
+      land();
+    }
+  }
+
   /// [_transact] for changes that complete on their own (backTo, a tab
   /// reset).
   void _transactThen(void Function() change, Uri? to) {
@@ -1401,25 +1536,51 @@ final class Nav implements RouterConfig<RouteInformation> {
     }
 
     if (_leaveGuards == 0) {
+      // Applied at once: it replaces a navigation still waiting for its
+      // guards, as when a leave check says yes.
+      _nextToken();
       final before = _topPage();
       change();
       applied(before);
       return;
     }
-    final token = ++_token;
+    // The token moves only once the change is applied: a change a leave
+    // check refuses changes nothing, so it cancels no navigation or
+    // recheck still waiting for its guards.
+    final token = _token;
+    final changes = _changes;
     final before = _topPage();
     final answer = _transact(change, to);
     if (answer is bool) {
-      if (answer) applied(before);
+      if (answer) {
+        _nextToken();
+        applied(before);
+      }
       return;
     }
     // Counted as waiting, so a recheck meanwhile does not cancel it.
-    _pending++;
-    answer.whenComplete(_settled).then((ok) {
-      if (!ok || token != _token || _disposed) return;
-      final before = _topPage();
-      change();
-      applied(before);
+    final asked = ++_leaveAsks;
+    // An older navigation or recheck still waiting for its guards does not
+    // land before the answer (it would change what is shown and drop this
+    // change): held back, it is replaced on a yes and lands on a no.
+    _leaveHoldToken = token;
+    _wait(token);
+    answer.whenComplete(() => _settled(token)).then((ok) {
+      // A newer leave check took over the held navigations.
+      if (asked != _leaveAsks) return;
+      // Dropped when refused, or when another navigation (a newer backTo,
+      // remove or tab reset included) started or changed what is shown
+      // meanwhile.
+      try {
+        if (ok && token == _token && changes == _changes && !_disposed) {
+          _nextToken();
+          final before = _topPage();
+          change();
+          applied(before);
+        }
+      } finally {
+        _releaseHeld();
+      }
     });
   }
 
@@ -1504,6 +1665,7 @@ final class Nav implements RouterConfig<RouteInformation> {
   }
 
   void _changed() {
+    _changes++;
     if (_hasAppKeys) _claimKeys();
     if (_hasHooks) _enterScreens();
     final top = _topPage();
@@ -1562,7 +1724,7 @@ final class Nav implements RouterConfig<RouteInformation> {
     final top = stack == null
         ? _uriOf(_tabStart(node.tabs, i))
         : (stack.nodes.last as _PageNode).uri;
-    final token = ++_token;
+    final token = _nextToken();
     final watch = _newWatch();
     final decision = _decideTracked(top, watch);
     void apply(_Decision d) {
@@ -1586,14 +1748,16 @@ final class Nav implements RouterConfig<RouteInformation> {
 
     if (decision is Future<_Decision>) {
       // Counted as waiting, so a recheck meanwhile does not cancel it.
-      _pending++;
-      decision.whenComplete(_settled).then((d) {
-        if (_disposed) {
-          _discard(watch);
-        } else {
-          apply(d);
-        }
-      });
+      _wait(token);
+      decision.whenComplete(() => _settled(token)).then(
+        (d) => _holdForLeave(token, () {
+          if (_disposed) {
+            _discard(watch);
+          } else {
+            apply(d);
+          }
+        }),
+      );
     } else {
       apply(decision);
     }

@@ -121,10 +121,10 @@ void main() {
   });
 
   test('edited inline formulas show at once, state kept', () async {
-    // doubled, blocky, torn, total, count
-    expect(await state(), '10 105 4 30 5');
+    // doubled, blocky, torn, total, count, shadowed, panel, shaded, twin
+    expect(await state(), '10 105 4 30 5 7000 44 3 35');
     app.stdin.writeln('inc');
-    expect(await state(), '12 106 5 30 6');
+    expect(await state(), '12 106 5 30 6 7000 44 3 35');
 
     final after = await reload(
       (s) => s
@@ -132,26 +132,39 @@ void main() {
           .replaceFirst('v + 100', 'v + 200')
           .replaceFirst('count.state - 1', 'count.state - 2')
           .replaceFirst('items.state * 10', 'items.state * 20')
+          // Reads a parameter that shadows the top-level `count`: kept,
+          // not recompiled to read the top-level cell (6 * 8 = 48).
+          .replaceFirst('count.state * 7', 'count.state * 8')
+          // Reads only `this`, next to a parameter another closure
+          // captured: reloads (4 * 12 = 48).
+          .replaceFirst('items.state * 11', 'items.state * 12')
+          // Reads a parameter that shadows the field `items`: kept (not
+          // 2000 * 4).
+          .replaceFirst('items.state * 3', 'items.state * 4')
+          // Reads a parameter of its own class, not `this`: kept (not
+          // the field `peer`, 100 * 6).
+          .replaceFirst('peer.n.state * 5', 'peer.n.state * 6')
           // A line added above every formula: they are found again anyway.
           .replaceFirst(
             'final count = Cell(5);',
             '// moved\nfinal count = Cell(5);',
           ),
-      '18 206 4 60 6',
+      '18 206 4 60 6 7000 48 3 35',
     );
-    expect(after, '18 206 4 60 6');
+    expect(after, '18 206 4 60 6 7000 48 3 35');
 
     // Still following their sources after the swap.
     app.stdin.writeln('inc');
-    expect(await state(), '21 207 5 60 7');
+    expect(await state(), '21 207 5 60 7 7000 48 3 35');
 
     // A second edit of the same formulas.
     final again = await reload(
       (s) => s
           .replaceFirst('count.state * 3', 'count.state * 4')
-          .replaceFirst('items.state * 20', 'items.state * 30'),
-      '28 207 5 90 7',
+          .replaceFirst('items.state * 20', 'items.state * 30')
+          .replaceFirst('items.state * 12', 'items.state * 13'),
+      '28 207 5 90 7 7000 52 3 35',
     );
-    expect(again, '28 207 5 90 7');
+    expect(again, '28 207 5 90 7 7000 52 3 35');
   });
 }

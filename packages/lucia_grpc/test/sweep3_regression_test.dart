@@ -150,4 +150,75 @@ void main() {
       });
     }
   });
+
+  group('calls queued behind MAX_CONCURRENT_STREAMS', () {
+    final handlers = <String, Handler>{
+      '/test.Echo/Sleep': (call) async {
+        final ms = int.tryParse(utf8.decode(await call.messages.first)) ?? 2000;
+        await Future.any([
+          Future<void>.delayed(Duration(milliseconds: ms)),
+          call.cancelled,
+        ]);
+        if (call.isCancelled) return;
+        await call.sendText('slept');
+        call.finish(0);
+      },
+    };
+    Future<(TestServer, Http2Channel)> open() async {
+      final server = await TestServer.start(
+        handlers,
+        options: const ServerOptions(maxConcurrentStreams: 1),
+      );
+      addTearDown(server.stop);
+      final channel = Http2Channel(
+        '127.0.0.1',
+        port: server.port,
+        security: const ChannelSecurity.insecure(),
+      );
+      addTearDown(channel.terminate);
+      return (server, channel);
+    }
+
+    Matcher code(int c) =>
+        throwsA(isA<GrpcError>().having((e) => e.code, 'code', c));
+
+    for (final idempotent in [false, true]) {
+      test('terminate() cancels the queued call too (idempotent: '
+          '$idempotent)', () async {
+        final (_, channel) = await open();
+        await channel.unary(_text('Sleep'), '1');
+        final a = channel.unary(_text('Sleep', idempotent: idempotent), '3000');
+        final b = channel.unary(_text('Sleep', idempotent: idempotent), '3000');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        unawaited(channel.terminate());
+        await expectLater(a, code(StatusCode.cancelled));
+        await expectLater(b, code(StatusCode.cancelled));
+      });
+    }
+
+    test('shutdown() lets the queued call finish', () async {
+      final (_, channel) = await open();
+      await channel.unary(_text('Sleep'), '1');
+      final a = channel.unary(_text('Sleep'), '200');
+      final b = channel.unary(_text('Sleep'), '200');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final done = channel.shutdown();
+      expect(await a, 'slept');
+      expect(await b, 'slept');
+      await done.timeout(const Duration(seconds: 5));
+      await expectLater(channel.unary(_text('Sleep'), '1'),
+          code(StatusCode.unavailable));
+    });
+
+    test('shutdown() while connecting still sends the started calls',
+        () async {
+      final (_, channel) = await open();
+      final a = channel.unary(_text('Sleep'), '100');
+      final b = channel.unary(_text('Sleep'), '100');
+      final done = channel.shutdown();
+      expect(await a, 'slept');
+      expect(await b, 'slept');
+      await done.timeout(const Duration(seconds: 5));
+    });
+  });
 }

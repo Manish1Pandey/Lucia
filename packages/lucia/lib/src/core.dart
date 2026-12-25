@@ -52,6 +52,15 @@ void markStoreReady(Object store) {
   if (store is _StoreCore<Object?>) store._markReady();
 }
 
+// The store whose `own` took each resource, for `flutter_lucia`'s
+// `StoreTracker`: a resource a store made before a test owns lazily
+// (`late final results = own(...)`) belongs to that store, not the test.
+final Expando<Object> _ownedBy = Expando<Object>('lucia.ownedBy');
+
+/// The store that took [resource] with [Store.own], or null. For `flutter_lucia`'s test cleanup; not
+/// exported from `lucia.dart`.
+Object? luciaOwnerOf(Object resource) => _ownedBy[resource];
+
 /// Runs [fn] outside any store run (a `restartable`, `droppable`, ...
 /// body), so work it starts, such as an async loop or a timer, does not
 /// belong to that run and is not refused when the run is cancelled. Used

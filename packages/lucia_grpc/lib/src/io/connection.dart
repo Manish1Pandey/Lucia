@@ -321,6 +321,9 @@ final class H2Connection implements FrameListener {
   bool _lingerAfterGoAway = false;
   bool _closed = false;
   int _goAwayLastId = 0x7fffffff;
+  // Set by shutdown(): no new streams, but the ones already waiting for a
+  // MAX_CONCURRENT_STREAMS slot still go out as slots free up.
+  bool _draining = false;
 
   Timer? _keepAlive;
   Timer? _pingTimeout;
@@ -747,6 +750,7 @@ final class H2Connection implements FrameListener {
   @override
   void onGoAway(int lastStreamId, int errorCode, Uint8List debugData) {
     _goingAway = true;
+    _draining = false;
     if (lastStreamId < _goAwayLastId) _goAwayLastId = lastStreamId;
     final reason = 'the server sent GOAWAY (${H2ErrorCode.name(errorCode)})';
     for (final stream in _streams.values.toList()) {
@@ -879,8 +883,16 @@ final class H2Connection implements FrameListener {
   }
 
   void _startWaiting() {
-    while (_waiting.isNotEmpty && _opening < _peerMaxStreams && isUsable) {
+    while (_waiting.isNotEmpty &&
+        _opening < _peerMaxStreams &&
+        (isUsable || (_draining && !_closed && _nextId <= 0x7fffffff))) {
       _sendHeaders(_waiting.removeFirst());
+    }
+    if (_goingAway && !_closed && _streams.isEmpty) {
+      // Draining with nothing open and no slot to start the rest: they
+      // would wait forever.
+      _failWaiting('the channel is shutting down');
+      close();
     }
   }
 
@@ -1095,16 +1107,19 @@ final class H2Connection implements FrameListener {
   // ---- Closing ----
 
   /// Sends GOAWAY(NO_ERROR), takes no new streams, and closes once the open
-  /// ones end.
+  /// ones end. Streams already waiting for a MAX_CONCURRENT_STREAMS slot
+  /// still go out as slots free up.
   void shutdown() {
     if (_closed) return;
+    // With no stream open, nothing frees a slot for the waiting ones.
+    _draining = _streams.isNotEmpty && _nextId <= 0x7fffffff;
     _goingAway = true;
     if (!_sentGoAway) {
       _sentGoAway = true;
       _w.goAway(_lastPeerStream, H2ErrorCode.noError);
       _scheduleFlush();
     }
-    _failWaiting('the channel is shutting down');
+    if (!_draining) _failWaiting('the channel is shutting down');
     if (_streams.isEmpty) close();
   }
 

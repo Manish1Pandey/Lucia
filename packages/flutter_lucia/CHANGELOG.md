@@ -7,6 +7,27 @@
 
 ## Unreleased
 
+- `disposeStoresAfterEachTest` / `StoreTracker`: no longer disposes the
+  stores that a store made before the test creates lazily during it with
+  `own(...)` (`late final results = own(AsyncCell...)`,
+  `late final input = textCell()`), nor those children's inner cells;
+  later tests no longer see a disposed child of a long-lived store.
+- `LuciaRouteObserver`: a page swapped in below the top one
+  (`replaceRouteBelow`) is no longer reported as a screen view, and
+  closing a dialog over the top page afterwards no longer reports that
+  page again; the swapped-in page is reported when a pop shows it.
+- `disposeStoresAfterEachTest` / `StoreTracker`: no longer disposes the
+  app-wide `LuciaScreen.size`, `LuciaScreen.pixelRatio` and `Lucia.locale`
+  cells when a test first touches them, so later tests still see them update.
+- `disposeStoresAfterEachTest` / `StoreTracker`: no longer disposes the
+  `error`, `isValid` and `isDirty` cells that a `TextCell` or `FormCells` made
+  before the test creates on first use, so later tests still see them work.
+- `LuciaRouteObserver`: closing a dialog, bottom sheet or popup menu no
+  longer reports the page under it as a new screen view.
+- `LuciaRouteObserver`: closing a dialog after returning from a page opened
+  from it reports the page underneath again, so the current screen is right.
+- DevTools panel: an older refresh that fails after a newer one has already
+  shown current data no longer shows the error bar over that data.
 - `React`: when its `watch` function changes (for example a new id on a
   parent rebuild), later changes are compared with what the new `watch`
   returns, so a real change is no longer missed and `when` gets the right

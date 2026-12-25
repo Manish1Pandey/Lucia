@@ -23,6 +23,7 @@ import 'package:lucia/src/core.dart'
     show
         debugReplaceState,
         isLuciaStore,
+        luciaOwnerOf,
         resetStoreRefsExcept,
         storeRefInstances;
 import 'package:flutter_test/flutter_test.dart'
@@ -38,6 +39,9 @@ import 'package:flutter_test/flutter_test.dart'
         findsOneWidget,
         wrapMatcher;
 import 'flutter_lucia.dart' show RefOverride, Scope;
+import 'src/child_stores.dart'
+    show childStoreOwner, childStoreOwnerSerial, isChildOfOwnerBornBy;
+import 'src/screen.dart' show isLuciaScreenStore;
 import 'package:flutter/widgets.dart' show EditableText, Widget;
 
 // Lucia's in-memory storage: values go through a JSON round trip, reads
@@ -217,7 +221,15 @@ void useMemoryStorage() {
 /// - Every store (`Store`, `Cell`, `ListCell`, `AsyncCell`, ...) created
 ///   from the test's `setUp` to its end that is still undisposed is
 ///   disposed, newest first. Stores made before the test, and stores a
-///   `Scope` or `pumpWithStores` already disposed, are left alone.
+///   `Scope` or `pumpWithStores` already disposed, are left alone. The
+///   library's app-lifetime stores (`LuciaScreen.size`,
+///   `LuciaScreen.pixelRatio`, `Lucia.locale`) are never disposed, even
+///   when a test is the first to use them. Nor are the stores that an
+///   owner made before the test creates on first use during it: a
+///   `TextCell`'s or `FormCells`' inner cells (`error`, `isValid`,
+///   `isDirty`), and a store's lazy `own(...)` fields
+///   (`late final results = own(AsyncCell...)`, `late final input =
+///   textCell()`): their owner disposes them.
 ///
 /// Every disposal runs even when one throws; the first error fails the
 /// test. Stores are found through [Lucia.addObserver] (`onCreate`), so
@@ -246,7 +258,9 @@ void disposeStoresAfterEachTest() {
 /// tracker.stop(); // cart is disposed
 /// ```
 final class StoreTracker {
-  StoreTracker._() : _refsBefore = storeRefInstances() {
+  StoreTracker._()
+    : _refsBefore = storeRefInstances(),
+      _ownerSerial = childStoreOwnerSerial() {
     Lucia.addObserver(_recorder);
   }
 
@@ -255,12 +269,16 @@ final class StoreTracker {
   factory StoreTracker.start() => StoreTracker._();
 
   final Set<Object> _refsBefore;
+  final int _ownerSerial;
   final _StoreRecorder _recorder = _StoreRecorder();
   bool _stopped = false;
 
   /// The stores created since [start] that are not disposed yet, oldest
-  /// first.
-  List<Readable<Object?>> get liveStores => List.of(_recorder.live);
+  /// first. The library's app-lifetime stores (`LuciaScreen.size`,
+  /// `LuciaScreen.pixelRatio`, `Lucia.locale`) are left out: [stop] keeps
+  /// them.
+  List<Readable<Object?>> get liveStores =>
+      [for (final s in _recorder.live) if (!_keep(s)) s];
 
   /// Stops tracking and cleans up, as described on
   /// [disposeStoresAfterEachTest]: resets the `StoreRef` instances made
@@ -287,20 +305,57 @@ final class StoreTracker {
 
     guarded(() => resetStoreRefsExcept(_refsBefore));
     for (final store in _recorder.live.toList().reversed) {
-      if (!store.isDisposed) guarded(store.dispose);
+      if (!store.isDisposed && !_keep(store)) guarded(store.dispose);
     }
     _recorder.live.clear();
+    _recorder.created.clear();
     final error = firstError;
     if (error != null) Error.throwWithStackTrace(error, firstStack!);
   }
+
+  /// Stores [stop] leaves alone although they were made since [start]:
+  /// app-lifetime singletons, and stores that an owner made before
+  /// [start] created lazily (a `TextCell`'s `error`/`isValid`, a
+  /// `FormCells`' `isDirty`, a store's `late final x = own(...)` field or
+  /// `textCell()`, also nested); that owner disposes them itself.
+  bool _keep(Readable<Object?> store) =>
+      _isAppLifetime(store) || _ownedFromBefore(store);
+
+  bool _ownedFromBefore(Object store) {
+    for (var child = store, depth = 0; depth < 64; depth++) {
+      if (isChildOfOwnerBornBy(child, _ownerSerial)) return true;
+      final owner = luciaOwnerOf(child) ?? childStoreOwner(child);
+      if (owner == null) return false;
+      // A store the recorder never saw was made before [start].
+      if (owner is Readable<Object?> && !_recorder.created.contains(owner)) {
+        return true;
+      }
+      child = owner;
+    }
+    return false;
+  }
 }
+
+/// Library-owned singletons that live as long as the app (created lazily,
+/// on first use, possibly inside a test): `LuciaScreen.size`,
+/// `LuciaScreen.pixelRatio` and `Lucia.locale`. Disposing them would leave
+/// their static references dead for every later test.
+bool _isAppLifetime(Readable<Object?> store) =>
+    isLuciaScreenStore(store) ||
+    (store is Cell<String> && identical(store, Lucia.locale));
 
 /// Keeps the stores created while it is added, minus those disposed.
 class _StoreRecorder extends LuciaObserver {
   final LinkedHashSet<Readable<Object?>> live = LinkedHashSet.identity();
 
+  /// Every store created while added, disposed ones too.
+  final Set<Readable<Object?>> created = Set.identity();
+
   @override
-  void onCreate(Readable<Object?> store) => live.add(store);
+  void onCreate(Readable<Object?> store) {
+    live.add(store);
+    created.add(store);
+  }
 
   @override
   void onDispose(Readable<Object?> store) => live.remove(store);

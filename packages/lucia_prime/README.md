@@ -39,8 +39,12 @@ Three more imports, when you need them:
 ```dart
 import 'package:lucia_prime/io.dart';          // dart:io transports for lucia_net and lucia_grpc
 import 'package:lucia_prime/testing.dart';     // test helpers (lucia_test) and lucia_net's FakeTransport, in test files
-import 'package:lucia_prime/annotations.dart'; // Lucia's `protected`, kept apart so it never clashes with Flutter's
+import 'package:lucia_prime/annotations.dart' as lucia; // Lucia's `protected`, used as `@lucia.protected`
 ```
+
+`annotations.dart` is kept out of the main import so that import never
+clashes with Flutter's `protected`. Import it with a prefix (as above) in
+any file that also imports Flutter.
 
 ## One package or several
 

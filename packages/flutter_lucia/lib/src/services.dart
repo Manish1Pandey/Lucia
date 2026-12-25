@@ -64,15 +64,28 @@ class LuciaRouteObserver extends NavigatorObserver {
       _show(route);
 
   @override
-  void didReplace({Route<Object?>? newRoute, Route<Object?>? oldRoute}) =>
-      _show(newRoute);
+  void didReplace({Route<Object?>? newRoute, Route<Object?>? oldRoute}) {
+    // `replaceRouteBelow` swaps a page under the top one: not on screen,
+    // so not a screen view (it is reported when it shows, on a pop).
+    if (newRoute != null && newRoute.isCurrent) _show(newRoute);
+  }
 
   @override
-  void didPop(Route<Object?> route, Route<Object?>? previousRoute) =>
+  void didPop(Route<Object?> route, Route<Object?>? previousRoute) {
+    // Closing a dialog or sheet over the page last reported is not a new
+    // screen view; closing one that brings back a different page is.
+    if (previousRoute is PageRoute<Object?> &&
+        !identical(previousRoute, _last?.target)) {
       _show(previousRoute);
+    }
+  }
+
+  /// The page route reported last, so a dialog closing over it is skipped.
+  WeakReference<Route<Object?>>? _last;
 
   void _show(Route<Object?>? route) {
     if (route is! PageRoute<Object?>) return; // dialogs, sheets: not screens
+    _last = WeakReference(route);
     final name = nameOf?.call(route) ?? route.settings.name;
     if (name != null) {
       Lucia.screen(name);

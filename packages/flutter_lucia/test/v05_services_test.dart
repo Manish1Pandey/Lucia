@@ -144,4 +144,101 @@ void main() {
       'fatal Invalid argument(s): async',
     ]);
   });
+
+  testWidgets('FR-49 closing a dialog is not a new screen view', (
+    tester,
+  ) async {
+    final a = Recorded();
+    Lucia.analytics = a;
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Navigator(
+          key: nav,
+          observers: [LuciaRouteObserver()],
+          onGenerateRoute: (_) => page(const HomeScreen(), '/'),
+        ),
+      ),
+    );
+    expect(a.screens, ['/']);
+    nav.currentState!.push(
+      RawDialogRoute<void>(pageBuilder: (_, _, _) => const Text('dialog')),
+    );
+    await tester.pumpAndSettle();
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(a.screens, ['/']);
+    // Popping a real page still reports the page underneath.
+    nav.currentState!.push(page(const DetailScreen(), '/detail'));
+    await tester.pumpAndSettle();
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(a.screens, ['/', '/detail', '/']);
+  });
+
+  testWidgets('FR-49 closing a dialog after a page opened from it reports '
+      'the page underneath', (tester) async {
+    final a = Recorded();
+    Lucia.analytics = a;
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Navigator(
+          key: nav,
+          observers: [LuciaRouteObserver()],
+          onGenerateRoute: (_) => page(const HomeScreen(), '/'),
+        ),
+      ),
+    );
+    nav.currentState!.push(
+      RawDialogRoute<void>(pageBuilder: (_, _, _) => const Text('dialog')),
+    );
+    await tester.pumpAndSettle();
+    nav.currentState!.push(page(const DetailScreen(), '/detail'));
+    await tester.pumpAndSettle();
+    nav.currentState!.pop(); // back to the dialog: not a screen
+    await tester.pumpAndSettle();
+    expect(a.screens, ['/', '/detail']);
+    nav.currentState!.pop(); // closes the dialog: '/' shows again
+    await tester.pumpAndSettle();
+    expect(a.screens, ['/', '/detail', '/']);
+  });
+
+  testWidgets('FR-49 replacing a hidden page is not a screen view and '
+      'keeps the dialog-close skip', (tester) async {
+    final a = Recorded();
+    Lucia.analytics = a;
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Navigator(
+          key: nav,
+          observers: [LuciaRouteObserver()],
+          onGenerateRoute: (_) => page(const HomeScreen(), '/'),
+        ),
+      ),
+    );
+    final detail = page(const DetailScreen(), '/detail');
+    nav.currentState!.push(detail);
+    await tester.pumpAndSettle();
+    nav.currentState!.replaceRouteBelow(
+      anchorRoute: detail,
+      newRoute: page(const HomeScreen(), '/below'),
+    );
+    await tester.pumpAndSettle();
+    expect(a.screens, ['/', '/detail']); // '/below' is not on screen
+    nav.currentState!.push(
+      RawDialogRoute<void>(pageBuilder: (_, _, _) => const Text('dialog')),
+    );
+    await tester.pumpAndSettle();
+    nav.currentState!.pop(); // closes the dialog over '/detail'
+    await tester.pumpAndSettle();
+    expect(a.screens, ['/', '/detail']);
+    nav.currentState!.pop(); // '/below' shows now
+    await tester.pumpAndSettle();
+    expect(a.screens, ['/', '/detail', '/below']);
+  });
 }

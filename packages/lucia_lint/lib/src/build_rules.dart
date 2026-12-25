@@ -115,8 +115,30 @@ bool _isTrackedClosure(FunctionExpression closure) {
   return false;
 }
 
-/// Whether any closure in [site] up to the build method is a tracked one.
-bool _insideTracked(BuildSite site) => site.closures.any(_isTrackedClosure);
+/// Whether the read at [site] is tracked: a tracked closure lies between
+/// it and the build method, with no closure handed to a constructor in
+/// between. `Watch((c) => Builder(builder: (c) => Text('${x.value}')))` is
+/// not tracked: the `Builder` closure runs in the `Builder`'s own build,
+/// after the `Watch` builder has returned. A closure handed to a method
+/// (`items.mapIndexed(...)`, an app's own extension) is taken to run in
+/// place, inside the tracked builder.
+bool _insideTracked(BuildSite site) {
+  for (final closure in site.closures) {
+    if (_isTrackedClosure(closure)) return true;
+    if (_storedByConstructor(closure)) return false;
+  }
+  return false;
+}
+
+/// Whether [closure] is handed to a constructor that keeps it to run later
+/// or elsewhere (`Builder(builder: ...)`, `ListView.builder(itemBuilder:
+/// ...)`, `SliverChildBuilderDelegate(...)`). `dart:core` constructors that
+/// run it on the spot (`List.generate(...)`) do not count.
+bool _storedByConstructor(FunctionExpression closure) {
+  final (call, _) = _callOf(closure);
+  return call is InstanceCreationExpression &&
+      !_ReadVisitor._runsInPlace(closure);
+}
 
 /// Whether [node] is written to: the left side of an assignment, or the
 /// operand of `++` / `--`.

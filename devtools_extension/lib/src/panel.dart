@@ -121,7 +121,13 @@ class _LuciaPanelState extends State<LuciaPanel> {
 
   /// Runs [load] (a call to the app) and shows its result with [apply];
   /// a failure shows in the error bar, and the panel keeps working.
-  Future<void> _call<T>(Future<T> Function() load, void Function(T value) apply) async {
+  /// A failed user [action] always shows; a failed refresh older than the
+  /// answer already shown is dropped.
+  Future<void> _call<T>(
+    Future<T> Function() load,
+    void Function(T value) apply, {
+    bool action = false,
+  }) async {
     if (!_connected) {
       setState(() => _loading = false);
       return;
@@ -139,36 +145,40 @@ class _LuciaPanelState extends State<LuciaPanel> {
         _loading = false;
       });
     } catch (error) {
-      // A failure shows unless it belongs to another tab or connection.
-      if (!mounted || request <= _floor) return;
+      // A failure shows unless it belongs to another tab or connection,
+      // or is a refresh older than the answer already shown.
+      if (!mounted || request <= _floor || (!action && request <= _applied)) return;
       setState(() {
         _error = describeError(error);
-        _loading = false;
+        // A newer call still on its way keeps the progress line.
+        if (request == _request) _loading = false;
       });
     }
   }
 
-  Future<void> _run(Future<LogInfo?> Function() action) => _call(
+  Future<void> _run(Future<LogInfo?> Function() action, {bool userAction = true}) => _call(
         () async => (await action(), await widget.connection.stores()),
         (value) {
           final (log, stores) = value;
           if (log != null) _log = log;
           _storeList = stores;
         },
+        action: userAction,
       );
 
   Future<void> _refresh() => switch (_tab) {
-        PanelTab.stores => _run(widget.connection.log),
+        PanelTab.stores => _run(widget.connection.log, userAction: false),
         PanelTab.queries => _call(widget.connection.queries, (q) => _queries = q),
         PanelTab.sync => _call(widget.connection.syncQueues, (s) => _sync = s),
       };
 
   void _queryAction(QueryAction action, {int? query, int? cell}) => unawaited(
-        _call(() => widget.connection.queryAction(action, query: query, cell: cell), (q) => _queries = q),
+        _call(() => widget.connection.queryAction(action, query: query, cell: cell), (q) => _queries = q,
+            action: true),
       );
 
   void _syncAction(SyncAction action, int queue) =>
-      unawaited(_call(() => widget.connection.syncAction(action, queue), (s) => _sync = s));
+      unawaited(_call(() => widget.connection.syncAction(action, queue), (s) => _sync = s, action: true));
 
   void _select(PanelTab tab) {
     if (tab == _tab) return;

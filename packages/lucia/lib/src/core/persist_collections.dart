@@ -54,6 +54,12 @@ final class _CollectionHooks<C extends Object> {
   C? pending;
   bool replaying = false;
 
+  /// While [replaying] with an observer or log set: the contents from
+  /// before the replayed step. An observer reports that step before its
+  /// emit, and a change the observer makes then is emitted first (from
+  /// the replayed contents); this tells the two apart.
+  C? replayFrom;
+
   /// Followed by readers of `canUndo` / `canRedo`, so `clearHistory`
   /// updates them without a change of contents. Made by the first read.
   Atom? history;
@@ -119,6 +125,7 @@ final class _CollectionHooks<C extends Object> {
   void scheduleSave() {
     if (key == null || cell._version == skipVersion) return;
     scheduledAt = _saveEpoch;
+    _newestSaveOf[key!] = _saveEpoch;
     if (saveScheduled) return;
     saveScheduled = true;
     _pendingCollectionSaves[key!] = this;
@@ -130,6 +137,7 @@ final class _CollectionHooks<C extends Object> {
   void resaveAfterFailedClear(int clearEpoch) {
     if (key == null || scheduledAt > clearEpoch) return;
     scheduledAt = _saveEpoch;
+    _newestSaveOf[key!] = _saveEpoch;
     if (saveScheduled) return;
     saveScheduled = true;
     _pendingCollectionSaves[key!] = this;
@@ -140,7 +148,18 @@ final class _CollectionHooks<C extends Object> {
   /// before it. Inside a batch only the first change counts: the batch is
   /// recorded as one step once it is over.
   void _recordChange(Object before) {
-    if (replaying) return;
+    // The replayed step itself: skipped once. A change a listener then
+    // makes is recorded as usual.
+    if (replaying) {
+      final from = replayFrom;
+      if (from == null || delta!(before as C, from).empty) {
+        replaying = false;
+        replayFrom = null;
+        return;
+      }
+      // Else a change an observer made while the replayed step was being
+      // reported: recorded as usual, before the replayed step's own emit.
+    }
     if (cell._version == skipVersion) {
       pending = null;
       return;
@@ -258,13 +277,19 @@ final class _CollectionHooks<C extends Object> {
     List<_Delta<C>> to,
   ) {
     final before = cell._version;
+    final savedStore = _exemptStore;
+    final savedVersion = _exemptVersion;
+    _exemptStore = cell;
+    _exemptVersion = before;
     replaying = true;
-    _actionExempt++;
+    replayFrom = _reportable && _reporting ? cell._snapshot() : null;
     try {
       _runAction(name, () => cell.set(target), null, cell);
     } finally {
-      _actionExempt--;
+      _exemptStore = savedStore;
+      _exemptVersion = savedVersion;
       replaying = false;
+      replayFrom = null;
       // Also when the change threw: the history matches the contents.
       if (cell._version == before && !cell._sameContents(target)) {
         to.removeLast();
@@ -416,8 +441,16 @@ mixin _CollectionExtras<C extends Object> on _InPlace<C> {
     final storage = _currentStorage();
     if (storage == null) return Future<void>.value();
     final deleted = storage.delete(key);
-    _markCleared(key);
-    return deleted;
+    // The save still scheduled for a change made before this call is
+    // dropped, and put back when the delete fails.
+    final clear = _dropSavesForKey(key);
+    return deleted.then<void>(
+      (_) => clear.succeeded(),
+      onError: (Object error, StackTrace stackTrace) {
+        clear.failed();
+        return Future<void>.error(error, stackTrace);
+      },
+    );
   }
 
   @override

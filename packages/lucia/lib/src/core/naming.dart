@@ -127,7 +127,8 @@ const Set<String> _luciaNames = {
   '_debugDerivedReadSomething', 'ListChange', 'ChangeKind', 'SetChange', //
   'MapChange', '_addChangeEmitter', '_emitCollectionChange', //
   'ListCellChanges', 'SetCellChanges', 'MapCellChanges', '_listChange', //
-  '_hintListOp', '_rangeFits', '_looksSealed', 'debugInlineReloadDeriveds', //
+  '_hintListOp', '_endListHint', '_rangeFits', '_looksSealed', //
+  'debugInlineReloadDeriveds', //
   '_Delta', '_listDelta', '_setDelta', '_mapDelta', 'ClearableStorage', //
   'LuciaStorageClear',
   '_CollectionHooks',
@@ -169,7 +170,7 @@ const Set<String> _luciaNames = {
   'MapCell', 'MemorySink', 'MemoryStorage', 'MultiAnalytics', //
   'MultiCrashReporter', 'MultiObserver', 'Mutation', 'Persist', //
   'PersistedCell', '_isJsonScalar', 'storeRefInstances', //
-  'resetStoreRefsExcept', //
+  'resetStoreRefsExcept', 'luciaOwnerOf', //
   'Readable', 'ReportableError', 'RetryPolicy', 'SetCell', 'Store', //
   'StoreFamilyRef', 'StoreFields', 'StoreRef', 'Tracker', 'Transition', //
   'TransitionLog', 'Undo', '_Action', '_Base', '_ChangeClock', '_Dep', //
@@ -200,8 +201,11 @@ const Set<String> _luciaNames = {
   'debugResetDisposedWarnings', '_debugName', '_debugReadUntracked', //
   '_debugChanged', '_debugChangedAfterDispose', //
   'devToolsJsonValue', 'devToolsRegister', '_QueryDevTools', '_QueryStats', //
-  '_SyncDevTools', '_releaseHeld', //
+  '_SyncDevTools', '_releaseHeld', '_flushPendingNotify', //
+  '_unqueueFlushing', //
   '_labelOf', '_markCleared', '_clearedSince', '_dropSavesForClear', //
+  '_dropSavesForKey', '_EmitFrame', '_emittingCells', //
+  '_resaveUnlessClearedAgain', '_Clear', //
 };
 
 /// Members an app's store inherits from `_Base`, `_StoreCore` and `Store`

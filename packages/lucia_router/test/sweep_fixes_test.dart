@@ -1,8 +1,8 @@
 // lucia_router: regressions from the bug sweep — dot and empty path
-// parameters, ending a detour, guards of a screen revealed by back, refresh
-// on a pushed not-found page, a leave check answering after dispose, the
-// location reported while a browser navigation waits for its guard, and a
-// tab switch waiting for its guard.
+// parameters (written escaped), ending a detour, guards of a screen revealed
+// by back, refresh on a pushed not-found page, a leave check answering after
+// dispose, the location reported while a browser navigation waits for its
+// guard, and a tab switch waiting for its guard.
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -24,8 +24,8 @@ Future<void> start(WidgetTester tester, Nav nav) async {
 }
 
 void main() {
-  testWidgets('a path parameter of "..", "." or "" is refused, never '
-      'opening another screen', (tester) async {
+  testWidgets('a path parameter of "..", "." or "" is written escaped and '
+      'opens its own screen, never another one', (tester) async {
     final home = Screen('/', () => page('home'));
     final tags = Screen('/tags', () => page('all tags'));
     final tag = Screen1<String>('/tags/:name', (n) => page('tag [$n]'));
@@ -33,18 +33,22 @@ void main() {
     final nav = Nav(screens: [home, tags, tag, files]);
     addTearDown(nav.dispose);
     await start(tester, nav);
-    for (final d in [
-      tag('..'),
-      tag('.'),
-      tag(''),
-      files('a/../b'),
-      files('./b'),
-      files('dir/'),
-      files(''),
+    for (final (d, url, text) in [
+      (tag('..'), '/tags/%252E%252E', 'tag [..]'),
+      (tag('.'), '/tags/%252E', 'tag [.]'),
+      (tag(''), '/tags/%25', 'tag []'),
+      (files('a/../b'), '/files/a/%252E%252E/b', 'file [a/../b]'),
+      (files('./b'), '/files/%252E/b', 'file [./b]'),
+      (files('dir/'), '/files/dir/%25', 'file [dir/]'),
+      (files(''), '/files/%25', 'file []'),
     ]) {
-      expect(() => nav.go(d), throwsArgumentError, reason: '$d');
+      nav.go(d);
       await tester.pumpAndSettle();
-      expect(nav.location, '/', reason: '$d');
+      expect(tester.takeException(), isNull, reason: '$d');
+      expect(nav.location, url, reason: '$d');
+      expect(find.text(text), findsOneWidget, reason: '$d');
+      nav.go(home);
+      await tester.pumpAndSettle();
     }
     // Dots inside a segment are fine.
     nav.go(tag('a..b'));
@@ -79,8 +83,8 @@ void main() {
       expect(find.text('login'), findsOneWidget);
     });
 
-    testWidgets('a store change keeps the detour while the interrupted '
-        'location still redirects', (tester) async {
+    testWidgets('a store change ends the detour when the interrupted '
+        'location redirects elsewhere', (tester) async {
       final signedIn = false.cell;
       final tick = 0.cell;
       final login = Screen('/login', () => page('login'));
@@ -101,15 +105,13 @@ void main() {
       await start(tester, nav);
       nav.goUrl('/login?from=/admin');
       await tester.pumpAndSettle();
+      // The guards send /admin to home, not back to the detour: the detour
+      // ends there, without revealing admin.
       tick.value = 1;
       await tester.pumpAndSettle();
-      expect(nav.location, '/login?from=/admin');
-      expect(find.text('login'), findsOneWidget);
-      // Once allowed, the detour ends.
-      signedIn.value = true;
-      await tester.pumpAndSettle();
-      expect(nav.location, '/admin');
-      expect(find.text('admin'), findsOneWidget);
+      expect(nav.location, '/');
+      expect(find.text('home'), findsOneWidget);
+      expect(find.text('admin'), findsNothing);
     });
   });
 

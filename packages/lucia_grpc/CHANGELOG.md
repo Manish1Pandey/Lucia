@@ -7,9 +7,18 @@
 
 ## Unreleased
 
+- Fixed: a `timeout` or `cancel` token that a `GrpcInterceptor.onCall` returned was ignored, so the call sent no `grpc-timeout` and could hang forever; both now apply (the timeout counted from the start of the call).
+- Fixed: `retry` and `idempotent` returned by `GrpcInterceptor.onCall` were ignored, so the call was not retried; they now decide whether the attempt is retried.
+- Fixed: `GrpcChannel.shutdown()` followed by `terminate()` while a call was still in an async interceptor left the `shutdown()` future pending until the interceptor finished (forever if it never did); it now completes.
+- Fixed: `GrpcChannel.terminate()` now cancels calls still in an async interceptor or waiting between retries with `cancelled` at once, instead of letting them run on and fail later with `unavailable` ('channel shut down').
+- Docs: the functional spec (`doc/grpc_spec.md`) now shows the real `GrpcError` constructors (`GrpcError`, `GrpcError.full`, `GrpcError.unprocessed`); it showed an `unprocessed:` parameter that does not exist.
+- Fixed: `GrpcChannel.shutdown()` no longer fails a call that started before it but was still awaiting an async interceptor (such as `GrpcInterceptor.metadata` fetching an auth token) with `unavailable` ('channel shut down'); the call goes out and finishes. Retries after shutdown are still refused.
+- Fixed: when a server sent SETTINGS and GOAWAY together on a new connection (a draining server), the waiting call hung until its deadline (forever without one) while the channel reported `ready`; it now counts as a failed connect.
 - Fixed: pausing a gRPC-Web response stream before the response arrived gave no backpressure; the whole body was read into memory.
 - Fixed: `Http2Channel.terminate()` now ends open calls with `cancelled`, as documented, instead of `unavailable` (which retried idempotent calls).
 - Fixed: a call on a `GrpcWebTransport` that was shut down directly fails with `unavailable` instead of `internal`.
+- Fixed: `Http2Channel.terminate()` also ends calls queued behind MAX_CONCURRENT_STREAMS with `cancelled`, not `unavailable` ('channel shut down').
+- Fixed: `GrpcChannel.shutdown()` lets calls already started finish, as documented, including calls queued behind MAX_CONCURRENT_STREAMS or waiting for the connection; before, they failed at once with `unavailable`.
 
 - README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
 - Fixed: cancelling a server stream (`.first`, `break`) while more messages sat in the same DATA frame threw an uncaught `StateError` and broke the HTTP/2 connection for every other call.

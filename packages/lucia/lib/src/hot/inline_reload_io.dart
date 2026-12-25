@@ -8,10 +8,13 @@
 // or the object it captured as `this`) and gives the Derived the new
 // closure. State is kept: only the formula changes.
 //
-// A literal that reads local variables of an enclosing function cannot be
-// compiled on its own and keeps its old code, as does any literal when the
-// VM service cannot be reached from the app (a physical device whose debug
-// connection is held by the host).
+// A literal that reads local variables or parameters of an enclosing
+// function (its own text names ones its closure captured) is not compiled
+// on its own, since a
+// same-named top-level variable or field would take their place: it keeps
+// its old code, as does any literal when the VM service cannot be reached
+// from the app (a physical device whose debug connection is held by the
+// host).
 
 import 'dart:async';
 import 'dart:convert';
@@ -41,6 +44,10 @@ final class _Site {
   String text;
   // Whether the literal is in an instance member, so it may read `this`.
   bool inInstance = false;
+  // Whether the closure captured locals or parameters: its text, compiled
+  // in library or instance scope, could then read a same-named top-level
+  // variable or field instead. Such a literal keeps its old code.
+  bool capturesLocals = false;
 }
 
 /// Reloads the inline formulas of the live Derived values that [live]
@@ -131,6 +138,7 @@ Future<void> _reloadOne(
     if (site == null) return;
     _sites[derived] = site;
   }
+  if (site.capturesLocals) return;
   final library = libraries[site.libraryUri];
   if (library == null) return;
   final source = await rpc.scriptSource(library, site.scriptUri);
@@ -182,7 +190,97 @@ Future<_Site?> _siteOf(
     text,
   );
   site.inInstance = await _inInstanceScope(rpc, function);
+  final captured = await _captured(rpc, closure);
+  if (captured == null) {
+    site.capturesLocals = true;
+    return site;
+  }
+  // In an instance member one captured value may be the receiver (`this`);
+  // the rest are locals or parameters. The VM keeps one context per scope,
+  // so they may be there for another closure of the same scope: the
+  // literal keeps its old code only when its own text reads one of them.
+  // The context does not say which value is `this` (a local or parameter
+  // of the declaring class looks the same), so the text always decides.
+  site.capturesLocals =
+      captured.isNotEmpty &&
+      await _readsLocal(
+        rpc,
+        function,
+        scriptRef['uri'],
+        source,
+        start,
+        text,
+        bytes: location['tokenPos'] != start,
+      );
   return site;
+}
+
+/// Whether [text], the literal at [start] in [source], reads a local or a
+/// parameter of the member it sits in (true when that cannot be told).
+Future<bool> _readsLocal(
+  _Rpc rpc,
+  Map<String, Object?> function,
+  Object? scriptUri,
+  String source,
+  int start,
+  String text, {
+  required bool bytes,
+}) async {
+  // The outermost enclosing function: the member itself.
+  Map<String, Object?>? member;
+  var current = function;
+  for (var depth = 0; depth < 32; depth++) {
+    final owner = current['owner'];
+    if (owner is! Map || owner['type'] != '@Function') break;
+    final next = await rpc.object(owner['id'] as String);
+    if (next == null) return true;
+    member = current = next;
+  }
+  final location = member?['location'];
+  if (location is! Map) return true;
+  final script = location['script'];
+  if (script is! Map || script['uri'] != scriptUri) return true;
+  final from = _index(source, location['tokenPos'], bytes);
+  final to = _index(source, location['endTokenPos'], bytes);
+  if (from == null || to == null) return true;
+  final end = start + text.length;
+  if (from > start || to + 1 < end) return true;
+  final rest =
+      source.substring(from, start) +
+      source.substring(end, to + 1 > source.length ? source.length : to + 1);
+  return readsEnclosingLocal(text, rest);
+}
+
+/// The VM token position [tokenPos] as an index into [source]; [bytes]
+/// when the VM counts UTF-8 bytes (as [_offset] found for the literal).
+int? _index(String source, Object? tokenPos, bool bytes) {
+  if (tokenPos is! int || tokenPos < 0) return null;
+  if (!bytes) return tokenPos < source.length ? tokenPos : null;
+  final encoded = utf8.encode(source);
+  if (tokenPos >= encoded.length) return null;
+  return utf8.decode(encoded.sublist(0, tokenPos), allowMalformed: true).length;
+}
+
+/// The values the closure's context chain holds (captured locals,
+/// parameters and `this`), or null when it cannot be read.
+Future<List<Object?>?> _captured(
+  _Rpc rpc,
+  Map<String, Object?> closure,
+) async {
+  final values = <Object?>[];
+  var context = closure['closureContext'];
+  for (var depth = 0; depth < 16; depth++) {
+    if (context is! Map || context['kind'] == 'Null' || context['id'] == null) {
+      return values;
+    }
+    final full = await rpc.object(context['id'] as String);
+    if (full == null) return null;
+    for (final variable in (full['variables'] as List? ?? const [])) {
+      values.add(variable is Map ? variable['value'] : null);
+    }
+    context = full['parent'];
+  }
+  return null;
 }
 
 /// [tokenPos] as an index into [source]: the VM counts UTF-8 bytes in some

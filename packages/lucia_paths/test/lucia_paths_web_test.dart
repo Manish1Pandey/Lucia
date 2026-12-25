@@ -61,4 +61,43 @@ void main() {
     final names = WebStorage(prefix: '').read('lucia-file-storage-names');
     expect(names, contains('named_paths.json'));
   });
+
+  test('clearing the default storage keeps items a 0.8.1 named storage '
+      'saved', () async {
+    // lucia_paths 0.8.1 wrote storageInAppData(fileName: 'notes.json')
+    // items as 'lucia:notes.json:<key>' and listed the name nowhere. Its
+    // default storage used 'lucia:lucia_state.json:<key>', the sign that
+    // the site ran 0.8.1.
+    final old = WebStorage(prefix: '');
+    await old.write('lucia:lucia_state.json:paths_moved', 3);
+    await old.write('lucia:lucia_state.json:moved.group:k', 4);
+    await old.write('lucia:old_notes.json:k', 1);
+    await old.write('lucia:old_plain:k', 5);
+    await old.write('lucia:paths_own', 2);
+    final storage = await storageInAppData();
+    await (storage as ClearableStorage).clear();
+    expect(old.read('lucia:old_notes.json:k'), 1);
+    expect(old.read('lucia:old_plain:k'), 5);
+    expect(old.read('lucia:paths_own'), null);
+    expect(old.read('lucia:paths_moved'), null);
+    expect(old.read('lucia:moved.group:k'), null);
+    final notes = await storageInAppData(fileName: 'old_notes.json');
+    expect(notes.read('k'), 1);
+    await notes.delete('k');
+    await old.delete('lucia:old_plain:k');
+  });
+
+  test('clearing the default storage removes its keys shaped like '
+      '`a.b:c`', () async {
+    // Without a 0.8.1 default item, 'lucia:cart.items:user1' is the
+    // default storage's key 'cart.items:user1', not a named storage.
+    await WebStorage().write('cart.items:user1', 1);
+    final storage = await storageInAppData();
+    await (storage as ClearableStorage).clear();
+    expect(WebStorage().read('cart.items:user1'), null);
+    expect(
+      WebStorage(prefix: '').read('lucia-file-storage-names'),
+      isNot(contains('cart.items')),
+    );
+  });
 }

@@ -691,18 +691,27 @@ mixin Undo<T> on Store<T> implements _OptIn {
   }
 
   void _replay(T target, String name) {
+    final savedStore = _exemptStore;
+    final savedVersion = _exemptVersion;
+    _exemptStore = this;
+    _exemptVersion = _version;
     _replaying = true;
-    _actionExempt++;
     try {
       _set(target, name);
     } finally {
-      _actionExempt--;
+      _exemptStore = savedStore;
+      _exemptVersion = savedVersion;
       _replaying = false;
     }
   }
 
   void _record(T previous) {
-    if (_replaying) return;
+    // The replayed step itself (recorded before listeners run): skipped
+    // once. A change a listener then makes is recorded as usual.
+    if (_replaying) {
+      _replaying = false;
+      return;
+    }
     if (keepInHistory(previous)) {
       _past.add(previous);
       if (_past.length > historyLimit) _past.removeAt(0);

@@ -45,7 +45,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('edit []'), findsOneWidget);
-      expect(nav.stack, ['/items/%20', '/items/%20/edit']);
+      // The parent holds the parsed (empty) value, so it gets that value's
+      // URL; a lenient Nav also writes the leaf's URL in its one form.
+      expect(nav.stack, [
+        '/items/%25',
+        cs ? '/items/%20/edit' : '/items/%25/edit',
+      ]);
       expect(nav.canBack, isTrue);
 
       // The same through the platform (a deep link).
@@ -63,7 +68,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('edit []'), findsOneWidget);
-      expect(nav.stack, ['/items/%20', '/items/%20/edit']);
+      // The parent holds the parsed (empty) value, so it gets that value's
+      // URL; a lenient Nav also writes the leaf's URL in its one form.
+      expect(nav.stack, [
+        '/items/%25',
+        cs ? '/items/%20/edit' : '/items/%25/edit',
+      ]);
     });
   }
 

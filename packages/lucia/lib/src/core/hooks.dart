@@ -173,7 +173,8 @@ extension _StoreHooking<T> on _StoreCore<T> {
   /// equality on a proposed change: the value to take, or [_skipChange].
   Object? _vet(T previous, T next) {
     var value = next;
-    final exempt = _actionExempt > 0; // undo / redo
+    // The undo / redo step itself, not changes made while it notifies.
+    final exempt = identical(this, _exemptStore) && _version == _exemptVersion;
     if (_intercepting && !exempt) {
       for (final interceptor in _interceptors ?? const <LuciaInterceptor>[]) {
         final result = interceptor(this, previous, value);

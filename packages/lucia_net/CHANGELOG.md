@@ -7,6 +7,23 @@
 
 ## Unreleased
 
+- `NetSocket`: calling `close()` (or disposing the owning store) from a
+  state listener when the socket turns `open` no longer raises an uncaught
+  `StateError` (`Stream has already been listened to`).
+
+- A long-lived `CancelToken` shared by many calls no longer keeps every
+  finished call (and its request body) in memory until it is cancelled.
+- An upper-case charset parameter in `Content-Type` (`CHARSET=ISO-8859-1`)
+  is now used to decode `NetResponse.text`, `json` and typed calls.
+
+- `NetSocket`: calling `close()` from a state listener when the socket
+  turns `reconnecting` no longer leaves a retry timer pending.
+
+- Typed calls (`get<T>`/`post<T>` without cache) no longer hang until the
+  timeout when the body is longer than its `content-length`: the whole
+  body is decoded, as `send()` already did.
+- A quoted charset in `Content-Type` (`charset="iso-8859-1"`) is now used
+  to decode `NetResponse.text`, `json` and typed calls, instead of UTF-8.
 - `Net.close()` now also fails a call waiting on its cache read or on an
   async `onError` interceptor with `NetCancelled`, instead of answering it
   from stale cache or reporting the closed transport's `NetOffline`.

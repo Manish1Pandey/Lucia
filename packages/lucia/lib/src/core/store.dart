@@ -68,8 +68,13 @@ void _refreshSlowSet() => _slowSet =
 /// Store type and method pairs already warned about (FR-75).
 final Set<String> _warnedOutside = {};
 
-/// Above zero while a change is exempt from [Lucia.actionRule] (undo/redo).
-int _actionExempt = 0;
+/// The store whose undo / redo step is being applied, and its version
+/// then. Only that one change is exempt from interceptors,
+/// [StoreHooks.intercept] and [Lucia.actionRule]: once it lands the version
+/// moves on, so changes that its listeners, observers or effects make, on
+/// this store or any other, are vetted as usual.
+Object? _exemptStore;
+int _exemptVersion = 0;
 
 /// How many cancelled runs may still have code running. While none do, a
 /// change cannot come from a cancelled run and `set` skips the zone lookup.
@@ -91,11 +96,17 @@ final class _TaskState {
   /// Runs started by `runTask` that have not finished.
   int live = 0;
 
+  /// Whether [timer] is the window of `Store.throttled`, which
+  /// `cancelPending` leaves open.
+  bool throttle = false;
+
   /// Stops what waits. With [keepWindow] (`cancelPending`) a throttle's
   /// window stays open, so it still runs at most once per `wait`.
   void stop({bool keepWindow = false}) {
-    timer?.cancel();
-    timer = null;
+    if (!(keepWindow && throttle)) {
+      timer?.cancel();
+      timer = null;
+    }
     fire = null;
     if (keepWindow) {
       pacer?.drop();
@@ -227,6 +238,7 @@ abstract class _StoreCore<T> extends _Base<T> {
       resource.dispose();
     } else {
       _more.owned.add(resource);
+      _ownedBy[resource] = this;
     }
     return resource;
   }
@@ -365,6 +377,7 @@ abstract class _StoreCore<T> extends _Base<T> {
     }
 
     task.fire = fire;
+    task.throttle = false; // this timer is a debounce: cancelPending stops it
     task.timer = Timer(duration, fire);
     return waiter.future;
   }
@@ -380,6 +393,7 @@ abstract class _StoreCore<T> extends _Base<T> {
     if (_disposed) return Future<void>.value();
     final task = _tasks.putIfAbsent(key, _TaskState.new);
     if (task.timer != null) return Future<void>.value();
+    task.throttle = true;
     task.timer = Timer(duration, () => task.timer = null);
     return _start(body, _nameNow(), _traceNow()).$2;
   }
@@ -616,7 +630,10 @@ abstract class _StoreCore<T> extends _Base<T> {
   /// Enforces [Lucia.actionRule] for a change about to happen (FR-75).
   @pragma('vm:never-inline')
   void _checkAction() {
-    if (_actionExempt > 0 || Zone.current[_actionKey] != null) return;
+    if ((identical(this, _exemptStore) && _version == _exemptVersion) ||
+        Zone.current[_actionKey] != null) {
+      return;
+    }
     final method = _methodName(null, Zone.current[_runKey]);
     final where = '${luciaShownType(this)}.$method';
     final message = method == '<unknown>' || method == '<off>'

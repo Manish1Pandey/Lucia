@@ -2,13 +2,163 @@ import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analysis_server_plugin/edit/range_factory.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
+import 'package:analyzer_plugin/utilities/change_builder/change_builder_dart.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 
 import 'build_rules.dart';
 import 'lean_rules.dart';
 import 'rules.dart';
 import 'types.dart';
+
+/// The library a missing `Watch` or `WatchText` is imported from.
+final _flutterLuciaUri = Uri.parse('package:flutter_lucia/flutter_lucia.dart');
+
+/// How flutter_lucia's class [name] is written in the file of [node]:
+/// `Watch` from an unprefixed import (of flutter_lucia or a library that
+/// re-exports it, such as lucia_prime), `fl.Watch` from `as fl`, or `null`
+/// when no import brings it into scope. In a `part of` file the imports of
+/// the enclosing library (and of any part in between) count too.
+String? _flutterLuciaName(AstNode node, String name) {
+  final unit = node.thisOrAncestorOfType<CompilationUnit>();
+  String? prefixed;
+  for (
+    LibraryFragment? fragment = unit?.declaredFragment;
+    fragment != null;
+    fragment = fragment.enclosingFragment
+  ) {
+    for (final import in fragment.libraryImports) {
+      final prefix = import.prefix?.name;
+      // A prefixed import's namespace may hold `prefix.Name` keys.
+      final element = import.namespace.definedNames2[name] ??
+          (prefix == null
+              ? null
+              : import.namespace.definedNames2['$prefix.$name']);
+      if (!isClass(element, name, 'flutter_lucia')) continue;
+      if (prefix == null) return name;
+      prefixed ??= '$prefix.$name';
+    }
+  }
+  return prefixed;
+}
+
+/// Writes flutter_lucia's class [name] for an edit in the file of [node]:
+/// its in-scope spelling, or the bare name with an import added through
+/// [edit] (see [_importUriFor]). `null` when it is not in scope and no
+/// library can be imported, so no fix should be offered.
+String? _useFlutterLuciaName(
+  ResolvedCorrectionProducer producer,
+  DartFileEditBuilder edit,
+  String name,
+) {
+  final known = _flutterLuciaName(producer.node, name);
+  if (known != null) return known;
+  final uri = _importUriFor(producer);
+  if (uri == null) return null;
+  edit.importLibrary(uri, showName: name);
+  return name;
+}
+
+/// The library a missing `Watch` or `WatchText` is imported from when the
+/// package's pubspec lists lucia_prime but not flutter_lucia.
+final _luciaPrimeUri = Uri.parse('package:lucia_prime/lucia_prime.dart');
+
+/// Whether the file of [producer] can import flutter_lucia's classes.
+bool _canImportFlutterLucia(ResolvedCorrectionProducer producer) =>
+    _importUriFor(producer) != null;
+
+/// The library that brings flutter_lucia's classes into the file of
+/// [producer], or `null` when there is none to import.
+///
+/// Read from the nearest `pubspec.yaml`: flutter_lucia when it is a direct
+/// dependency, else lucia_prime (which re-exports it). A package that
+/// reaches them only transitively gets no import, since importing an
+/// undeclared package trips `depend_on_referenced_packages`.
+/// `dev_dependencies` count only for files outside `lib/` and `bin/`. With no
+/// pubspec (a non-pub build), flutter_lucia is used when it resolves.
+Uri? _importUriFor(ResolvedCorrectionProducer producer) {
+  final session = producer.unitResult.session;
+  bool resolves(Uri uri) => session.uriConverter.uriToPath(uri) != null;
+  final deps = _directDependencies(producer);
+  if (deps == null) {
+    return resolves(_flutterLuciaUri) ? _flutterLuciaUri : null;
+  }
+  if (deps.contains('flutter_lucia') && resolves(_flutterLuciaUri)) {
+    return _flutterLuciaUri;
+  }
+  if (deps.contains('lucia_prime') && resolves(_luciaPrimeUri)) {
+    return _luciaPrimeUri;
+  }
+  return null;
+}
+
+/// The direct dependencies named in the nearest `pubspec.yaml` above the
+/// file of [producer] (plus `dev_dependencies` when the file is not under
+/// `lib/` or `bin/`), or `null` when no pubspec is found.
+Set<String>? _directDependencies(ResolvedCorrectionProducer producer) {
+  final provider = producer.unitResult.session.resourceProvider;
+  final context = provider.pathContext;
+  final path = producer.unitResult.path;
+  var dir = context.dirname(path);
+  while (true) {
+    final pubspec = provider.getFile(context.join(dir, 'pubspec.yaml'));
+    if (pubspec.exists) {
+      final String content;
+      try {
+        content = pubspec.readAsStringSync();
+      } on Exception {
+        return null;
+      }
+      // As depend_on_referenced_packages: lib/ and bin/ ship, so only
+      // `dependencies` count there.
+      final shipped =
+          context.isWithin(context.join(dir, 'lib'), path) ||
+          context.isWithin(context.join(dir, 'bin'), path);
+      return _pubspecDependencies(content, includeDev: !shipped);
+    }
+    final parent = context.dirname(dir);
+    if (parent == dir) return null;
+    dir = parent;
+  }
+}
+
+/// The package names under the top-level `dependencies:` section of the
+/// pubspec [content] (and `dev_dependencies:` when [includeDev]). Handles
+/// block style (`  name: ^1.0.0`) and flow style (`dependencies: {a: 1}`).
+Set<String> _pubspecDependencies(String content, {bool includeDev = false}) {
+  final names = <String>{};
+  final sections = {'dependencies', if (includeDev) 'dev_dependencies'};
+  final topKey = RegExp(r'^([A-Za-z_][\w-]*)\s*:(.*)$');
+  final entry = RegExp(r"""^\s+["']?([A-Za-z_]\w*)["']?\s*:""");
+  final flowKey = RegExp(r"""(?:^|[{,])\s*["']?([A-Za-z_]\w*)["']?\s*:""");
+  var inSection = false;
+  int? indent;
+  for (final raw in content.split(RegExp(r'\r?\n'))) {
+    final line = raw.replaceFirst(RegExp(r'\s+#.*$'), '');
+    if (line.trim().isEmpty || line.trimLeft().startsWith('#')) continue;
+    final top = topKey.firstMatch(line);
+    if (top != null) {
+      inSection = sections.contains(top.group(1));
+      indent = null;
+      final rest = top.group(2)!.trim();
+      if (inSection && rest.startsWith('{')) {
+        for (final m in flowKey.allMatches(rest)) {
+          names.add(m.group(1)!);
+        }
+        inSection = false;
+      }
+      continue;
+    }
+    if (!inSection) continue;
+    final lineIndent = line.length - line.trimLeft().length;
+    indent ??= lineIndent;
+    if (lineIndent != indent) continue;
+    final m = entry.firstMatch(line);
+    if (m != null) names.add(m.group(1)!);
+  }
+  return names;
+}
 
 /// `state.add(x)` → `set([...state, x])` (FR-76).
 class ReplaceAddWithSet extends ResolvedCorrectionProducer {
@@ -173,8 +323,15 @@ class WrapInWatch extends ResolvedCorrectionProducer {
     if (site == null) return;
     final widget = _wrappableWidget(node, site.method);
     if (widget == null) return;
+    // `Watch` must be in scope (or importable), else the result would not
+    // compile.
+    if (_flutterLuciaName(node, 'Watch') == null &&
+        !_canImportFlutterLucia(this)) {
+      return;
+    }
     await builder.addDartFileEdit(file, (edit) {
-      edit.addSimpleInsertion(widget.offset, 'Watch((context) => ');
+      final watch = _useFlutterLuciaName(this, edit, 'Watch')!;
+      edit.addSimpleInsertion(widget.offset, '$watch((context) => ');
       edit.addSimpleInsertion(widget.end, ')');
     });
   }
@@ -256,10 +413,15 @@ class UseWatchText extends ResolvedCorrectionProducer {
       '() => ${utils.getNodeText(parts.data)}',
       for (final named in parts.named) utils.getNodeText(named),
     ];
+    if (_flutterLuciaName(node, 'WatchText') == null &&
+        !_canImportFlutterLucia(this)) {
+      return;
+    }
     await builder.addDartFileEdit(file, (edit) {
+      final watchText = _useFlutterLuciaName(this, edit, 'WatchText')!;
       edit.addSimpleReplacement(
         range.node(watch),
-        'WatchText(${arguments.join(', ')})',
+        '$watchText(${arguments.join(', ')})',
       );
     });
   }

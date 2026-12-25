@@ -7,12 +7,17 @@
 
 ## Unreleased
 
+- "Wrap in Watch" and "Change to WatchText" fixes in a `part of` file now see the library's imports: with `import 'package:flutter_lucia/flutter_lucia.dart' as fl;` in the library they write `fl.Watch` / `fl.WatchText` instead of adding a second, unprefixed flutter_lucia import (or offering no fix).
+- "Wrap in Watch" and "Change to WatchText" fixes pick the import from the package's own pubspec: `flutter_lucia` when it is a direct dependency, else `lucia_prime` (an app that depends only on lucia_prime no longer gets an undeclared `flutter_lucia` import and a `depend_on_referenced_packages` warning). When neither is a direct dependency the fix is not offered.
+- "Wrap in Watch" and "Change to WatchText" fixes keep the file compiling: they use the import prefix (`fl.Watch`) when flutter_lucia is imported `as fl`, add the `flutter_lucia` import when it is missing, and are not offered when the package cannot import flutter_lucia.
+- `lucia_read_outside_watch` now reports a read inside a `Builder` / `itemBuilder` closure nested in a `Watch` (`Watch((c) => Builder(builder: (c) => Text('${x.value}')))`): that closure runs after the Watch builder returns, so the read was never tracked. A read in a closure handed to a method inside a `Watch` (`items.mapIndexed(...)`, an app's own extension) is still left alone: that closure runs inside the Watch builder.
 - "Wrap in Watch" fix no longer wraps a widget outside the `itemBuilder` / `Builder` closure that holds the read (that read stayed untracked); it wraps the widget inside the closure.
 - "Convert to WatchWidget" assist drops an import prefix (`extends w.StatelessWidget` now becomes `extends WatchWidget`, not the undefined `w.WatchWidget`).
 - `lucia_change_outside_action`: a doc comment that names a torn-off method (`/// Runs [_save].`) no longer cancels its exemption.
 - "Wrap in Watch" fix and "Wrap with Watch" assist are offered again for a widget in a switch-expression arm, on the right of `??`, or assigned to a variable; a place of unknown type is offered as before.
 - README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
 - README: the `lucia_read_outside_watch` row lists the `WatchWidget` / `WatchStatefulWidget` build exemption and its builder exception.
+- README: the `lucia_read_outside_watch` row says which closures inside a `Watch` are reported (those kept by a constructor: `Builder`, `ListView.builder`) and which are left alone (closures handed to methods such as `mapIndexed`).
 - Example README: the sample imports `package:flutter/widgets.dart`, so it compiles, and shows the count with `WatchText`, so it raises only the two promised diagnostics (no `lucia_read_outside_watch`).
 - README: the Quick start points to the Rules table for the full list of rules; example/README.md shows only two of them.
 - `lucia_read_outside_watch` no longer reports reads in the `build` of a

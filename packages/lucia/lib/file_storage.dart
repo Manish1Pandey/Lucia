@@ -36,7 +36,9 @@ final class FileStorage implements ClearableStorage {
     if (shared.stale) {
       final changes = shared.changes;
       final file = shared.file;
-      final text = file.existsSync() ? await file.readAsString() : null;
+      final text = file.existsSync()
+          ? _decode(await file.readAsBytes())
+          : null;
       // Another storage on this file may have changed it meanwhile.
       if (changes == shared.changes && shared.stale) {
         if (!shared.load(text)) await file.rename('${file.path}.corrupt');
@@ -59,11 +61,23 @@ final class FileStorage implements ClearableStorage {
     );
     if (shared.stale) {
       final file = shared.file;
-      if (!shared.load(file.existsSync() ? file.readAsStringSync() : null)) {
+      final text = file.existsSync() ? _decode(file.readAsBytesSync()) : null;
+      if (!shared.load(text)) {
         file.renameSync('${file.path}.corrupt');
       }
     }
     return FileStorage._(shared);
+  }
+
+  /// The file's bytes as UTF-8 text. Bytes that are not UTF-8 give `''`,
+  /// which is not JSON either: the file is kept as `.corrupt` like any
+  /// other file that cannot be parsed.
+  static String _decode(List<int> bytes) {
+    try {
+      return utf8.decode(bytes);
+    } on FormatException {
+      return '';
+    }
   }
 
   final _SharedFile _shared;

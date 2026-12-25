@@ -362,9 +362,11 @@ abstract class AsyncStore<T> extends Store<Async<T>> {
 
   int _loadToken = 0;
 
-  /// The newest load's stale check and setter, read by [loadWithProgress]
-  /// so a progress report follows the same rules as the load's result.
-  (bool Function(), void Function(Async<T>, String?))? _loadGate;
+  /// The stale check and setter of the load whose fetch is being called,
+  /// set only while that call starts: [loadWithProgress] reads it there, so
+  /// a progress report follows the same rules as that load's result (not
+  /// those of a newer load started meanwhile).
+  (bool Function(), void Function(Async<T>, String?))? _fetchGate;
 
   /// Sets loading (keeping earlier data), runs [fetch], then sets data or
   /// error. Errors become [AsyncError] and go to the observer; they are not
@@ -422,7 +424,6 @@ abstract class AsyncStore<T> extends Store<Async<T>> {
         : _set(state, name);
     void put(Async<T> state) => setAs(state, name);
     final gate = (stale, setAs);
-    _loadGate = gate;
 
     final caller = Zone.current[_runKey];
     void Function()? onCancel;
@@ -457,11 +458,9 @@ abstract class AsyncStore<T> extends Store<Async<T>> {
       (caller._onCancel ??= []).add(onCancel);
     }
     try {
-      await _loadAttempts(fetch, retry, name, trace, stale, put);
+      await _loadAttempts(fetch, retry, name, trace, gate, put);
     } finally {
       if (onCancel != null) (caller as _Run)._onCancel?.remove(onCancel);
-      // Not kept past the load: it holds the state from before (old data).
-      if (identical(_loadGate, gate)) _loadGate = null;
     }
   }
 
@@ -470,13 +469,26 @@ abstract class AsyncStore<T> extends Store<Async<T>> {
     RetryPolicy? retry,
     String? name,
     StackTrace? trace,
-    bool Function() stale,
+    (bool Function(), void Function(Async<T>, String?)) gate,
     void Function(Async<T> state) put,
   ) async {
+    final (stale, _) = gate;
     _set(AsyncLoading<T>(previousData: peek.data), name);
+    // A listener told of the loading state started a newer load (or
+    // disposed the store): this fetch would be wasted.
+    if (stale()) return;
     for (var attempt = 0; ; attempt++) {
       try {
-        final value = await fetch();
+        final FutureOr<T> pending;
+        final outer = _fetchGate;
+        _fetchGate = gate;
+        try {
+          pending = fetch();
+        } finally {
+          // Not kept past the call: it holds the state from before.
+          _fetchGate = outer;
+        }
+        final value = await pending;
         if (!stale()) put(AsyncData<T>(value));
         return;
       } catch (error, stackTrace) {
@@ -534,10 +546,10 @@ abstract class AsyncStore<T> extends Store<Async<T>> {
   }) {
     final name = _nameNow();
     return load(() {
-      // Read when the fetch starts (also on a retry or a reload), after
-      // `load` took its token: this load's own stale check and setter, so
-      // a report lands exactly when this load's result would.
-      final gate = _loadGate;
+      // Read when the fetch starts (also on a retry or a reload): this
+      // load's own stale check and setter, so a report lands exactly when
+      // this load's result would.
+      final gate = _fetchGate;
       return fetch((progress) => _reportProgress(gate, progress, name));
     }, retry: retry);
   }
@@ -685,9 +697,17 @@ final class AsyncCell<T> extends AsyncStore<T> {
     Duration wait,
     FutureOr<T> Function() fetch, {
     RetryPolicy? retry,
-  }) => _cancelledLive > 0 && _inCancelledRun()
-      ? Future<void>.value() // see [set]
-      : debounced(loadDebounced, wait, () => _load(fetch, retry));
+  }) {
+    if (_cancelledLive > 0 && _inCancelledRun()) {
+      return Future<void>.value(); // see [set]
+    }
+    _debounceGen++;
+    return debounced(loadDebounced, wait, () => _load(fetch, retry));
+  }
+
+  /// Counts accepted [loadDebounced] calls, so [set] can tell whether one
+  /// of its own listeners started one while it notified.
+  int _debounceGen = 0;
 
   /// Runs the last fetch again (a Retry button), or reopens the stream of
   /// an [AsyncCell.stream]. Does nothing before the first load.
@@ -712,11 +732,16 @@ final class AsyncCell<T> extends AsyncStore<T> {
   /// newer than this call. From a cancelled run nothing changes.
   @override
   void set(Async<T> value) {
+    // A load or loadDebounced that a listener starts while this call
+    // notifies is newer than this call, so it must stay: only what was
+    // running before is dropped.
+    final token = _loadToken;
+    final debounceGen = _debounceGen;
     super.set(value); // may throw under ActionRule.required: no change
     // Refused there, so it must not drop anything either.
     if (_cancelledLive > 0 && _inCancelledRun()) return;
-    _loadToken++;
-    _extras?.tasks[loadDebounced]?.stop();
+    if (_loadToken == token) _loadToken++;
+    if (_debounceGen == debounceGen) _extras?.tasks[loadDebounced]?.stop();
   }
 }
 

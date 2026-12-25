@@ -105,7 +105,13 @@ mixin _InPlace<T extends Object> on _StoreCore<T> {
     }
     // Change listeners, saving and undo (collection_changes.dart). [before]
     // is null for a cell that only saves: it needs no copy.
-    if (_bits & _hookFlag != 0) _emitCollectionChange(this, before);
+    if (_bits & _hookFlag != 0) {
+      _emitCollectionChange(this, before);
+    } else if (identical(_listOpCell, this)) {
+      // The observer dropped the last change listener, so nothing emits:
+      // the hint of this change must not stay for a later one.
+      _endListHint(this);
+    }
     _notify();
   }
 

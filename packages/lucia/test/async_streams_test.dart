@@ -783,4 +783,99 @@ void _helpersTests() {
       );
     });
   });
+
+  test('a load superseded during its own loading notice does not fetch, '
+      'and its progress reports are ignored', () async {
+    final calls = <String>[];
+    final reports = <String, void Function(double)>{};
+    final completers = <String, Completer<int>>{};
+    final store = _ProgressStore();
+    addTearDown(store.dispose);
+    Future<int> fetch(String id, void Function(double) report) {
+      calls.add(id);
+      reports[id] = report;
+      return (completers[id] = Completer<int>()).future;
+    }
+
+    var started = false;
+    store.addListener(() {
+      if (started || store.peek is! AsyncLoading<int>) return;
+      started = true;
+      unawaited(store.run((r) => fetch('second', r)));
+    });
+    final first = store.run((r) => fetch('first', r));
+    expect(calls, ['second']);
+    // Even a stray report from the superseded load is ignored.
+    reports['first']?.call(0.5);
+    expect(store.peek.progress, isNull);
+    reports['second']!(0.25);
+    expect(store.peek.progress, 0.25);
+    completers['second']!.complete(2);
+    await first;
+    await pumpEventQueue();
+    expect(store.peek, const AsyncData<int>(2));
+  });
+
+  test('a superseded load whose fetch runs anyway reports through its own '
+      'gate, not the newest load\'s', () async {
+    // With the early stale() return the superseded fetch never runs and
+    // this passes trivially; it guards the gate if that return is ever
+    // dropped: the superseded fetch must read its own (stale) gate, so its
+    // reports are ignored instead of landing as the newer load's. The
+    // gate's own effect is covered by the 'second' reports landing here
+    // and by the retry test below (both fail without the gate swap).
+    final reports = <String, void Function(double)>{};
+    final completers = <String, Completer<int>>{};
+    final store = _ProgressStore();
+    addTearDown(store.dispose);
+    Future<int> fetch(String id, void Function(double) report) {
+      reports[id] = report;
+      return (completers[id] = Completer<int>()).future;
+    }
+
+    var started = false;
+    store.addListener(() {
+      if (started || store.peek is! AsyncLoading<int>) return;
+      started = true;
+      unawaited(store.run((r) => fetch('second', r)));
+    });
+    final first = store.run((r) => fetch('first', r));
+    reports['second']!(0.25);
+    expect(store.peek.progress, 0.25);
+    reports['first']?.call(0.5);
+    expect(store.peek.progress, 0.25);
+    completers['first']?.complete(1);
+    completers['second']!.complete(2);
+    await first;
+    await pumpEventQueue();
+    expect(store.peek, const AsyncData<int>(2));
+  });
+
+  test('each retry of loadWithProgress gets a report that lands', () async {
+    final reports = <void Function(double)>[];
+    final done = Completer<int>();
+    final store = _ProgressStore();
+    addTearDown(store.dispose);
+    final load = store.run((report) {
+      reports.add(report);
+      return reports.length == 1
+          ? Future<int>.error(StateError('first attempt fails'))
+          : done.future;
+    }, retry: const RetryPolicy(times: 1, delay: Duration.zero));
+    await pumpEventQueue();
+    expect(reports, hasLength(2));
+    reports[1](0.75);
+    expect(store.peek.progress, 0.75);
+    done.complete(3);
+    await load;
+    expect(store.peek, const AsyncData<int>(3));
+  });
+}
+
+class _ProgressStore extends AsyncStore<int> {
+  _ProgressStore() : super.data(0);
+  Future<void> run(
+    Future<int> Function(void Function(double)) f, {
+    RetryPolicy? retry,
+  }) => loadWithProgress(f, retry: retry);
 }

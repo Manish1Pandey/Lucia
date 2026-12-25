@@ -334,8 +334,18 @@ final class Http2Transport implements GrpcTransport {
           ),
         );
         if (_shutdown) {
-          conn.close();
+          _connectedWhileShuttingDown(conn, host, port);
           return;
+        }
+        if (!conn.isUsable) {
+          // The server closed or drained the connection (e.g. SETTINGS and
+          // GOAWAY in one write) before we took it: no callback will fire
+          // for it, so count it as a failed attempt.
+          conn.close();
+          error = const SocketException(
+            'connection closed by the server before it was ready',
+          );
+          continue;
         }
         _connected(conn, host, port);
         return;
@@ -346,14 +356,42 @@ final class Http2Transport implements GrpcTransport {
     _connectFailed(error!);
   }
 
+  void _setAuthority(String host, int port) {
+    final defaultPort = security.isSecure ? 443 : 80;
+    final h = host.contains(':') ? '[$host]' : host;
+    _authority = security.authority ?? (port == defaultPort ? h : '$h:$port');
+  }
+
+  // shutdown() came while connecting: the calls already started still go
+  // out on this connection, which then drains and closes.
+  void _connectedWhileShuttingDown(H2Connection conn, String host, int port) {
+    final waiting = [
+      for (final call in _waiting)
+        if (!call._cancelled) call,
+    ];
+    _waiting.clear();
+    if (waiting.isEmpty || !conn.isUsable) {
+      conn.close();
+      for (final call in waiting) {
+        call._fail(GrpcError(StatusCode.unavailable, 'channel shut down'));
+      }
+      return;
+    }
+    _all.add(conn);
+    _setAuthority(host, port);
+    conn.onClose = (error) => _all.remove(conn);
+    for (final call in waiting) {
+      call._open(conn, _authority);
+    }
+    conn.shutdown();
+  }
+
   void _connected(H2Connection conn, String host, int port) {
     _all.add(conn);
     _conn = conn;
     _lastBackoff = null;
     _lastError = null;
-    final defaultPort = security.isSecure ? 443 : 80;
-    final h = host.contains(':') ? '[$host]' : host;
-    _authority = security.authority ?? (port == defaultPort ? h : '$h:$port');
+    _setAuthority(host, port);
     conn.onDraining = () => _lost(conn);
     conn.onIdle = () => _lost(conn);
     conn.onClose = (error) {
@@ -381,7 +419,21 @@ final class Http2Transport implements GrpcTransport {
 
   void _connectFailed(Object error) {
     _lastError = error;
-    if (_shutdown) return;
+    if (_shutdown) {
+      // shutdown() left the calls waiting for this attempt.
+      final waiting = List.of(_waiting);
+      _waiting.clear();
+      for (final call in waiting) {
+        call._fail(
+          GrpcError.full(
+            StatusCode.unavailable,
+            'cannot connect: $error',
+            cause: error,
+          ),
+        );
+      }
+      return;
+    }
     _state.set(ChannelState.transientFailure);
     final waiting = List.of(_waiting);
     _waiting.clear();
@@ -431,15 +483,25 @@ final class Http2Transport implements GrpcTransport {
     _shutdown = true;
     _backoff?.cancel();
     _state.set(ChannelState.shutdown);
-    for (final call in List.of(_waiting)) {
-      call._fail(GrpcError(StatusCode.unavailable, 'channel shut down'));
+    // Calls waiting for a connection attempt already under way go out on
+    // it; with no attempt running (backoff) they cannot be sent. With no
+    // call waiting, shutdown() does not wait for the attempt either.
+    final connecting = _waiting.isEmpty ? null : _connecting;
+    if (connecting == null) {
+      for (final call in List.of(_waiting)) {
+        call._fail(GrpcError(StatusCode.unavailable, 'channel shut down'));
+      }
+      _waiting.clear();
     }
-    _waiting.clear();
     final closing = [for (final c in _all) c.done];
     for (final c in List.of(_all)) {
       c.shutdown();
     }
     await Future.wait(closing);
+    if (connecting != null) {
+      await connecting;
+      await Future.wait([for (final c in List.of(_all)) c.done]);
+    }
   }
 
   @override
@@ -651,7 +713,8 @@ final class _H2Call implements GrpcStream, GrpcMessageLimit, H2StreamHandler {
   }) {
     if (_ended) return;
     final GrpcError error;
-    if (_transport._terminated && errorCode == connectionLost) {
+    if (_transport._terminated) {
+      // Open or still waiting for a stream slot: terminate() cancels both.
       error = GrpcError(StatusCode.cancelled, 'channel terminated');
     } else if (unprocessed) {
       error = GrpcError.unprocessed(reason);

@@ -340,4 +340,21 @@ void main() {
     socket.dispose();
     net.close();
   });
+  test('close() from a listener when the socket turns open raises no '
+      'uncaught error', () async {
+    final errors = <Object>[];
+    final net = Net(baseUrl: server.base);
+    late NetSocket socket;
+    await runZonedGuarded(() async {
+      socket = net.socket('/ws', reconnect: fast);
+      socket.state.addListener(() {
+        if (socket.state.peek == SocketState.open) unawaited(socket.close());
+      });
+      await until(() => socket.isClosed, 'closed from open listener');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }, (error, _) => errors.add(error));
+    expect(errors, isEmpty);
+    expect(socket.state.peek, SocketState.closed);
+    net.close();
+  });
 }

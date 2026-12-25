@@ -104,6 +104,22 @@ base class GrpcChannel {
   final String? _acceptEncoding;
   final String _userAgent;
   bool _closed = false;
+  bool _terminated = false;
+
+  /// First attempts of calls started before [shutdown] that are still in
+  /// their interceptors; [shutdown] lets them reach the transport first.
+  int _admitting = 0;
+  Completer<void>? _admitted;
+
+  /// Calls begun and not yet finished, so [terminate] can cancel the ones
+  /// with no transport stream yet (in an interceptor, between retries).
+  final Set<_Call<Object?, Object?>> _live = {};
+
+  void _admittedOne() {
+    _admitting--;
+    final done = _admitted;
+    if (_admitting == 0 && done != null && !done.isCompleted) done.complete();
+  }
 
   /// The retry policy used when neither the channel nor the call sets one:
   /// 3 retries from 200 ms, for idempotent calls after `unavailable`.
@@ -162,13 +178,31 @@ base class GrpcChannel {
   /// connection.
   Future<void> shutdown() {
     _closed = true;
-    return transport.shutdown();
+    if (_admitting == 0) return transport.shutdown();
+    // Calls already started but still in an (async) interceptor are let
+    // through to the transport before it stops taking calls.
+    final admitted = _admitted ??= Completer<void>();
+    return admitted.future.then((_) => transport.shutdown());
   }
 
   /// Cancels every call and closes the connection now.
   Future<void> terminate() {
     _closed = true;
-    return transport.terminate();
+    _terminated = true;
+    final done = transport.terminate();
+    // Calls the transport does not know yet (in an async interceptor or
+    // waiting between retries) are cancelled here; this also releases
+    // their admission, so a pending shutdown() completes.
+    for (final call in _live.toList()) {
+      try {
+        call._failLocal(GrpcError(StatusCode.cancelled, 'channel terminated'));
+      } on Object catch (e, st) {
+        Zone.current.handleUncaughtError(e, st);
+      }
+    }
+    final admitted = _admitted;
+    if (admitted != null && !admitted.isCompleted) admitted.complete();
+    return done;
   }
 
   _Call<Req, Res> _start<Req, Res>(
@@ -321,6 +355,8 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
 
   final Stopwatch _clock = Stopwatch();
   int _attempts = 0;
+  bool _startedOnce = false;
+  bool _holdsAdmission = false;
   bool _transparentUsed = false;
   bool _interceptorRetryUsed = false;
   bool _committed = false; // response headers or a message arrived
@@ -341,6 +377,15 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
   /// whole milliseconds on the web, which would end a short deadline up
   /// to a millisecond early).
   Duration? _timeout;
+  int _deadlineGeneration = 0;
+
+  /// Every token that cancels this call: the call options' one and any an
+  /// interceptor added.
+  final Set<CancelToken> _tokens = {};
+
+  /// The options the interceptors returned for the latest attempt; their
+  /// retry policy and idempotent flag decide whether it is retried.
+  CallOptions? _attemptOptions;
 
   // Per attempt.
   Map<String, String>? _attemptHeaders;
@@ -403,69 +448,135 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
       return;
     }
     _removeRunListener = onRunCancel(cancel);
-    if (token != null) _callsOn(token).add(this);
+    channel._live.add(this);
+    if (token != null) _watchToken(token);
     final timeout = options.timeout;
-    if (timeout != null) {
-      _timeout = timeout;
-      void fire() {
-        _failLocal(
-          GrpcError(
-            StatusCode.deadlineExceeded,
-            'deadline of ${timeout.inMilliseconds} ms passed',
-          ),
+    if (timeout != null) _armDeadline(timeout);
+    unawaited(_attempt());
+  }
+
+  /// Ties this call to [token]: cancelling it cancels the call.
+  void _watchToken(CancelToken token) {
+    if (!_tokens.add(token)) return;
+    _callsOn(token).add(this);
+  }
+
+  /// Applies the timeout and cancel token an interceptor returned from
+  /// [GrpcInterceptor.onCall] (counted from the start of the call, as
+  /// call options are). Returns false if the call ended here.
+  bool _applyInterceptorOptions(CallOptions opts) {
+    final token = opts.cancel;
+    if (token != null && !_tokens.contains(token)) {
+      if (token.isCancelled) {
+        _finish(GrpcError(StatusCode.cancelled, 'cancelled'));
+        return false;
+      }
+      _watchToken(token);
+    }
+    final timeout = opts.timeout;
+    if (timeout != null && timeout != _timeout) {
+      _deadline?.cancel();
+      _armDeadline(timeout, afterStart: true);
+    }
+    return true;
+  }
+
+  /// Starts the deadline timer for [timeout], counted from the start of
+  /// the call; replaces any earlier one.
+  void _armDeadline(Duration timeout, {bool afterStart = false}) {
+    _timeout = timeout;
+    final generation = ++_deadlineGeneration;
+    void fire() {
+      if (generation != _deadlineGeneration) return;
+      _failLocal(
+        GrpcError(
+          StatusCode.deadlineExceeded,
+          'deadline of ${timeout.inMilliseconds} ms passed',
+        ),
+      );
+    }
+
+    // The OS wakes a timer a millisecond or two after it is due (as in
+    // lucia_net's retry wait). The first timer is set [_deadlineEarly]
+    // short and the real clock decides: the call fails once [timeout]
+    // has passed, never before; the last millisecond waits on
+    // zero-length timers. A timer far ahead of the real clock means
+    // time is simulated (fake_async): the rest is waited out on its
+    // timers, so the total is exact there.
+    final exact = timeout <= _deadlineEarly * 2;
+    final first = exact ? timeout : timeout - _deadlineEarly;
+    void check() {
+      if (_done || generation != _deadlineGeneration) return;
+      final elapsed = _clock.elapsedMicroseconds;
+      final left = timeout.inMicroseconds - elapsed;
+      if (left <= 0) {
+        fire();
+      } else if (elapsed < first.inMicroseconds ~/ 2) {
+        _deadline = Timer(timeout - first, fire);
+      } else {
+        // Sleep to 1 ms short again, then zero-length timers: no OS
+        // sleep to wake late from at the end.
+        _deadline = Timer(
+          left < 1500 ? Duration.zero : Duration(microseconds: left - 1000),
+          check,
         );
       }
-
-      // The OS wakes a timer a millisecond or two after it is due (as in
-      // lucia_net's retry wait). The first timer is set [_deadlineEarly]
-      // short and the real clock decides: the call fails once [timeout]
-      // has passed, never before; the last millisecond waits on
-      // zero-length timers. A timer far ahead of the real clock means
-      // time is simulated (fake_async): the rest is waited out on its
-      // timers, so the total is exact there.
-      final exact = timeout <= _deadlineEarly * 2;
-      final first = exact ? timeout : timeout - _deadlineEarly;
-      void check() {
-        if (_done) return;
-        final elapsed = _clock.elapsedMicroseconds;
-        final left = timeout.inMicroseconds - elapsed;
-        if (left <= 0) {
-          fire();
-        } else if (elapsed < first.inMicroseconds ~/ 2) {
-          _deadline = Timer(timeout - first, fire);
-        } else {
-          // Sleep to 1 ms short again, then zero-length timers: no OS
-          // sleep to wake late from at the end.
-          _deadline = Timer(
-            left < 1500 ? Duration.zero : Duration(microseconds: left - 1000),
-            check,
-          );
-        }
-      }
-
-      // Short deadlines: one timer, then the real clock. A browser may run
-      // a short timer before it is due on its own clock (seen: 1 ms firing
-      // at 0.4 ms in Chrome), so the rest is waited out. A real clock far
-      // behind the timer (under a quarter of it) means simulated time: the
-      // timer alone decides, so the total stays exact there.
-      void fireWhenDue() {
-        if (_done) return;
-        final elapsed = _clock.elapsedMicroseconds;
-        final left = timeout.inMicroseconds - elapsed;
-        if (left > 0 && elapsed * 4 >= timeout.inMicroseconds) {
-          _deadline = Timer(Duration(microseconds: left), fireWhenDue);
-        } else {
-          fire();
-        }
-      }
-
-      _deadline = Timer(first, exact ? fireWhenDue : check);
     }
-    unawaited(_attempt());
+
+    // Short deadlines: one timer, then the real clock. A browser may run
+    // a short timer before it is due on its own clock (seen: 1 ms firing
+    // at 0.4 ms in Chrome), so the rest is waited out. A real clock far
+    // behind the timer (under a quarter of it) means simulated time: the
+    // timer alone decides, so the total stays exact there.
+    void fireWhenDue() {
+      if (_done || generation != _deadlineGeneration) return;
+      final elapsed = _clock.elapsedMicroseconds;
+      final left = timeout.inMicroseconds - elapsed;
+      if (left > 0 && elapsed * 4 >= timeout.inMicroseconds) {
+        _deadline = Timer(Duration(microseconds: left), fireWhenDue);
+      } else {
+        fire();
+      }
+    }
+
+    // Armed at the start: the first timer as is. Armed after the start
+    // (an interceptor's timeout): shortened by the time already gone,
+    // rounded up to whole milliseconds, since the VM truncates a timer to
+    // whole milliseconds (980 us would become 0 ms, and [fireWhenDue]
+    // would then take the real clock for simulated time and fire early).
+    var wait = first;
+    if (afterStart) {
+      final left = (first - _clock.elapsed).inMicroseconds;
+      wait = left <= 0
+          ? Duration.zero
+          : Duration(milliseconds: (left + 999) ~/ 1000);
+    }
+    _deadline = Timer(wait, exact ? fireWhenDue : check);
   }
 
   Future<void> _attempt() async {
     if (_done) return;
+    if (_startedOnce) return _attemptOnce(false);
+    _startedOnce = true;
+    _holdsAdmission = true;
+    channel._admitting++;
+    try {
+      await _attemptOnce(true);
+    } finally {
+      _releaseAdmission();
+    }
+  }
+
+  /// Lets [GrpcChannel.shutdown] go on once this first attempt reached the
+  /// transport or the call ended (cancelled, deadline) while an interceptor
+  /// that never completes still holds it.
+  void _releaseAdmission() {
+    if (!_holdsAdmission) return;
+    _holdsAdmission = false;
+    channel._admittedOne();
+  }
+
+  Future<void> _attemptOnce(bool first) async {
     _attempts++;
     var opts = options;
     try {
@@ -483,6 +594,8 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
       );
       return;
     }
+    _attemptOptions = opts;
+    if (!_applyInterceptorOptions(opts)) return;
     final metadata = <String, String>{};
     for (final entry in opts.metadata.entries) {
       final rawKey = entry.key;
@@ -545,9 +658,11 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
     if (accept != null) metadata['grpc-accept-encoding'] = accept;
     metadata['user-agent'] = channel._userAgent;
 
-    if (channel._closed) {
-      // A retry (or a slow interceptor) ran after shutdown(): fail the
-      // way a new call would, not with the transport's send error.
+    if (channel._closed && (!first || channel._terminated)) {
+      // A retry ran after shutdown(), or the channel was terminated: fail
+      // the way a new call would, not with the transport's send error. A
+      // first attempt of a call started before shutdown() (still in a slow
+      // interceptor then) goes on: shutdown() lets running calls finish.
       _finish(GrpcError(StatusCode.unavailable, 'channel shut down'));
       return;
     }
@@ -997,7 +1112,8 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
 
   Duration? _retryDelay(GrpcError error, Map<String, String> trailers) {
     if (!_replayable || _committed) return null;
-    final policy = options.retry ?? GrpcChannel.defaultRetry;
+    final opts = _attemptOptions ?? options;
+    final policy = opts.retry ?? GrpcChannel.defaultRetry;
     if (_attempts > policy.times) return null;
     final when = policy.when;
     bool retry;
@@ -1009,7 +1125,7 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
         retry = false;
       }
     } else {
-      final idempotent = options.idempotent ?? method.idempotent;
+      final idempotent = opts.idempotent ?? method.idempotent;
       retry = idempotent && error.code == StatusCode.unavailable;
     }
     if (!retry) return null;
@@ -1042,12 +1158,15 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
   }) {
     if (_done) return;
     _done = true;
+    channel._live.remove(this);
+    _releaseAdmission();
     _deadline?.cancel();
     _retryTimer?.cancel();
     _removeRunListener?.call();
     _removeRunListener = null;
-    final token = options.cancel;
-    if (token != null) _onToken[token]?.remove(this);
+    for (final token in _tokens) {
+      _onToken[token]?.remove(this);
+    }
     final requestSub = _requestSub;
     _requestSub = null;
     if (requestSub != null) unawaited(requestSub.cancel());

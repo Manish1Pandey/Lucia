@@ -296,8 +296,9 @@ final class NetSocket implements Disposable {
     final waiting = [..._queue];
     _queue.clear();
     waiting.forEach(channel.send);
-    _state.set(SocketState.open);
-    Lucia.logger.log(LogLevel.debug, 'socket ${url.path} open', tag: _tag);
+    // Listen before the state turns open: a listener that closes the socket
+    // then cancels this subscription, instead of the later listen hitting a
+    // channel that close() already drained.
     _subscription = channel.messages.listen(
       _messages.add,
       onError: (Object error) {
@@ -324,6 +325,8 @@ final class NetSocket implements Disposable {
         );
       },
     );
+    _state.set(SocketState.open);
+    Lucia.logger.log(LogLevel.debug, 'socket ${url.path} open', tag: _tag);
   }
 
   /// The connection failed or ended with [error]: wait and try again, or
@@ -351,6 +354,8 @@ final class NetSocket implements Disposable {
       tag: _tag,
     );
     _state.set(SocketState.reconnecting);
+    // A state listener may have called close(): start no timer then.
+    if (_closed) return;
     _retryTimer = Timer(wait, () {
       _retryTimer = null;
       unawaited(_connect());

@@ -7,6 +7,9 @@
 
 ## Unreleased
 
+- The README imports `annotations.dart` with a prefix (`as lucia`, used as
+  `@lucia.protected`); without one, `@protected` is ambiguous in files that
+  also import Flutter.
 - The minimum Flutter version is now 3.47.0, the same as lucia_router needs.
 - `package:lucia_prime/testing.dart` also exports `lucia_net`'s test
   transport (`FakeTransport`, `FakeRequest`), and the new

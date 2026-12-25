@@ -12,8 +12,11 @@ part of 'router.dart';
 /// `toString` (`1.5`, `2.0`), and `NaN` and infinities are refused.
 ///
 /// A path parameter whose text is empty, `.` or `..` (or a `*rest` value
-/// with such a piece, such as `a/../b` or `dir/`) has no URL of its own:
-/// making its destination's URL throws an [ArgumentError].
+/// with such a piece, such as `a/../b` or `dir/`) is written escaped, as
+/// `%25`, `%252E` and `%252E%252E` in the URL (a plain `%2E` would be read
+/// as a dot segment by `Uri` and by browsers), and read back to the same
+/// value: `/tags/%252E%252E` opens `tag('..')`, never another screen. A
+/// value that itself starts with `%` has its `%` signs written as `%2525`.
 final class Param<T> {
   /// A parameter read with [parse] (null when the text is not valid) and
   /// written with [format].

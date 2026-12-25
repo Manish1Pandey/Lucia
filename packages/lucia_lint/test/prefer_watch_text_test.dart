@@ -82,4 +82,83 @@ void main() {
       );
     });
   });
+
+  ruleTest('fix: keeps the import prefix', PreferWatchText.new, (t) async {
+    const code = '''
+import 'package:flutter/widgets.dart';
+import 'package:flutter_lucia/flutter_lucia.dart' as fl;
+final count = fl.Cell(0);
+class W extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      fl.Watch((context) => Text('\${count.value}'));
+}
+''';
+    await t.assertDiagnostics(code, [t.lint(at(code, 'fl.Watch(('), 8)]);
+    final fixed = await t.applyFix(
+      PreferWatchText.code,
+      UseWatchText.new,
+      code,
+    );
+    expect(fixed, contains("fl.WatchText(() => '\${count.value}');"));
+  });
+
+  ruleTest(
+    'fix: in a part file, keeps the prefix of the library\'s import',
+    PreferWatchText.new,
+    (t) async {
+      t.newFile('${t.testPackageRootPath}/lib/w.dart', '''
+import 'package:flutter/widgets.dart';
+import 'package:flutter_lucia/flutter_lucia.dart' as fl;
+part 'w_part.dart';
+''');
+      t.fileInPackage = 'lib/w_part.dart';
+      const code = '''
+part of 'w.dart';
+final count = fl.Cell(0);
+class W extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      fl.Watch((context) => Text('\${count.value}'));
+}
+''';
+      await t.assertDiagnostics(code, [t.lint(at(code, 'fl.Watch(('), 8)]);
+      final fixed = await t.applyFix(
+        PreferWatchText.code,
+        UseWatchText.new,
+        code,
+      );
+      expect(fixed, contains("fl.WatchText(() => '\${count.value}');"));
+    },
+  );
+
+  ruleTest(
+    'fix: imports WatchText from lucia_prime when only it is a dependency',
+    PreferWatchText.new,
+    (t) async {
+      t.newPubspecYamlFile(
+        t.testPackageRootPath,
+        'name: test\n'
+        'dependencies: {flutter: {sdk: flutter}, lucia_prime: any}\n',
+      );
+      const code = '''
+import 'package:flutter/widgets.dart';
+import 'package:lucia_prime/lucia_prime.dart' show Cell, Watch;
+final count = Cell(0);
+class W extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      Watch((context) => Text('\${count.value}'));
+}
+''';
+      await t.assertDiagnostics(code, [t.lint(at(code, 'Watch(('), 5)]);
+      final fixed = await t.applyFix(
+        PreferWatchText.code,
+        UseWatchText.new,
+        code,
+      );
+      expect(fixed, contains("WatchText(() => '\${count.value}');"));
+      expect(fixed, isNot(contains('package:flutter_lucia/')));
+    },
+  );
 }

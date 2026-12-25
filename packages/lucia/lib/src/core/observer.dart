@@ -516,11 +516,11 @@ abstract final class Lucia {
     // Saves still scheduled for changes made before this call are dropped,
     // and put back when the clear fails (say a CipherStorage over a storage
     // that cannot clear).
-    final undo = _dropSavesForClear();
+    final clear = _dropSavesForClear();
     return cleared.then<void>(
-      (_) {},
+      (_) => clear.succeeded(),
       onError: (Object error, StackTrace stackTrace) {
-        undo();
+        clear.failed();
         return Future<void>.error(error, stackTrace);
       },
     );

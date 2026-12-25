@@ -82,7 +82,8 @@ class Good extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(children: [
       Watch((context) => Text('\${count.value}')),
-      Watch((context) => Builder(builder: (c) => Text('\${counter.state}'))),
+      Watch((context) => Builder(builder: (c) => Watch((c) => Text('\${counter.state}')))),
+      Watch((context) => Column(children: List.generate(2, (i) => Text('\${count.value}')))),
       Watch((context) => Text('\${context.of<Counter>().doubled}')),
       Scope.watch(Counter.new, (c) => Text('\${c.state}')),
       React<int>(
@@ -115,6 +116,64 @@ class NotAWidget {
   Widget build(BuildContext context) => Text('\${c.value}');
 }
 ''');
+      },
+    );
+
+    ruleTest(
+      'allows a read in a helper closure that runs inside a Watch',
+      ReadOutsideWatch.new,
+      (t) async {
+        // mapIndexed (package:collection or the app's own extension) runs
+        // its closure when toList() runs, inside the Watch builder.
+        final code = '''$_head
+extension<E> on Iterable<E> {
+  Iterable<T> mapIndexed<T>(T Function(int i, E e) f) sync* {
+    var i = 0;
+    for (final e in this) {
+      yield f(i++, e);
+    }
+  }
+}
+class Good extends StatelessWidget {
+  Good(this.count, this.items);
+  final Cell<int> count;
+  final List<String> items;
+  @override
+  Widget build(BuildContext context) {
+    return Watch((context) => Column(
+      children: items.mapIndexed((i, e) => Text('\$e \${count.value}')).toList(),
+    ));
+  }
+}
+''';
+        await t.assertNoDiagnostics(code);
+      },
+    );
+
+    ruleTest(
+      'flags a builder closure nested in a Watch',
+      ReadOutsideWatch.new,
+      (t) async {
+        // The Builder and itemBuilder closures run in their own widget's
+        // build (or during layout), after the Watch builder has returned.
+        final code = '''$_head
+class Bad extends StatelessWidget {
+  Bad(this.count, this.counter);
+  final Cell<int> count;
+  final Counter counter;
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Watch((context) => Builder(builder: (c) => Text('\${counter.state}'))),
+      Watch((_) => ListView.builder(itemBuilder: (c, i) => Text('\${count.value}'))),
+    ]);
+  }
+}
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'counter.state'), 'counter.state'.length),
+          t.lint(at(code, 'count.value'), 'count.value'.length),
+        ]);
       },
     );
 
@@ -717,4 +776,138 @@ class NoScope extends StatelessWidget {
       },
     );
   });
+
+  group('WrapInWatch keeps the file compiling', () {
+    String page(String imports, String cell) => '''$imports
+final signedIn = $cell(false);
+class Page extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Text('\${signedIn.value}');
 }
+''';
+
+    ruleTest('adds the flutter_lucia import when missing', ReadOutsideWatch.new, (
+      t,
+    ) async {
+      t.newPubspecYamlFile(t.testPackageRootPath, _pubspec('flutter_lucia'));
+      final code = page(
+        "import 'package:flutter/widgets.dart';\n"
+            "import 'package:lucia/lucia.dart';",
+        'Cell',
+      );
+      await t.assertDiagnostics(code, [
+        t.lint(at(code, 'signedIn.value'), 'signedIn.value'.length),
+      ]);
+      final fixed = await t.applyFix(
+        ReadOutsideWatch.code,
+        WrapInWatch.new,
+        code,
+      );
+      expect(
+        fixed,
+        contains("import 'package:flutter_lucia/flutter_lucia.dart'"),
+      );
+      expect(
+        fixed,
+        contains("=> Watch((context) => Text('\${signedIn.value}'));"),
+      );
+    });
+
+    ruleTest(
+      'adds the lucia_prime import when only lucia_prime is a dependency',
+      ReadOutsideWatch.new,
+      (t) async {
+        // flutter_lucia resolves (lucia_prime depends on it) but is not
+        // declared: importing it would trip depend_on_referenced_packages.
+        t.newPubspecYamlFile(t.testPackageRootPath, _pubspec('lucia_prime'));
+        final code = page(
+          "import 'package:flutter/widgets.dart';\n"
+              "import 'package:lucia/lucia.dart';",
+          'Cell',
+        );
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'signedIn.value'), 'signedIn.value'.length),
+        ]);
+        final fixed = await t.applyFix(
+          ReadOutsideWatch.code,
+          WrapInWatch.new,
+          code,
+        );
+        expect(fixed, contains("import 'package:lucia_prime/lucia_prime.dart'"));
+        expect(fixed, isNot(contains('package:flutter_lucia/')));
+        expect(
+          fixed,
+          contains("=> Watch((context) => Text('\${signedIn.value}'));"),
+        );
+      },
+    );
+
+    ruleTest(
+      'not offered when flutter_lucia is only a transitive dependency',
+      ReadOutsideWatch.new,
+      (t) async {
+        t.newPubspecYamlFile(t.testPackageRootPath, _pubspec('lucia'));
+        final code = page(
+          "import 'package:flutter/widgets.dart';\n"
+              "import 'package:lucia/lucia.dart';",
+          'Cell',
+        );
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'signedIn.value'), 'signedIn.value'.length),
+        ]);
+        expect(await t.countFixes(ReadOutsideWatch.code, WrapInWatch.new), 0);
+      },
+    );
+
+    ruleTest(
+      'dev_dependencies do not count in lib/',
+      ReadOutsideWatch.new,
+      (t) async {
+        t.newPubspecYamlFile(
+          t.testPackageRootPath,
+          'name: test\ndependencies:\n  lucia: any\n'
+          'dev_dependencies:\n  flutter_lucia: any  # tests only\n',
+        );
+        final code = page(
+          "import 'package:flutter/widgets.dart';\n"
+              "import 'package:lucia/lucia.dart';",
+          'Cell',
+        );
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'signedIn.value'), 'signedIn.value'.length),
+        ]);
+        expect(await t.countFixes(ReadOutsideWatch.code, WrapInWatch.new), 0);
+      },
+    );
+
+    ruleTest('uses the import prefix', ReadOutsideWatch.new, (t) async {
+      final code = page(
+        "import 'package:flutter/widgets.dart';\n"
+            "import 'package:flutter_lucia/flutter_lucia.dart' as fl;",
+        'fl.Cell',
+      );
+      await t.assertDiagnostics(code, [
+        t.lint(at(code, 'signedIn.value'), 'signedIn.value'.length),
+      ]);
+      final fixed = await t.applyFix(
+        ReadOutsideWatch.code,
+        WrapInWatch.new,
+        code,
+      );
+      expect(
+        fixed,
+        contains("=> fl.Watch((context) => Text('\${signedIn.value}'));"),
+      );
+      expect(fixed, isNot(contains('=> Watch(')));
+    });
+  });
+}
+
+/// A pubspec for the test package with [dependency] as its only direct
+/// dependency (besides flutter).
+String _pubspec(String dependency) =>
+    'name: test\n'
+    'dependencies:\n'
+    '  flutter:\n'
+    '    sdk: flutter\n'
+    '  $dependency: any\n';

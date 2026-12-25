@@ -1964,7 +1964,16 @@ no memory copy.
 current state in memory and save again at their next change. The built-in
 storages can clear; a storage you wrote needs `implements ClearableStorage`
 and a `clear()` method (adding a method to `LuciaStorage` itself would
-break existing storages).
+break existing storages). Every key your stores and persisted cells save
+in `Lucia.storage` is deleted, whatever its shape (`cart.items:user1`
+too). On the web there are two exceptions: a key that starts with another
+`WebStorage`'s prefix (a key `admin:x` while `WebStorage(prefix:
+'lucia:admin:')` is in use), and, once, on a site that ran lucia_paths
+0.8.1, the `lucia:<name>:` items found next to that version's
+`lucia:lucia_state.json:` items when `storageInAppData()` first opens
+(they are taken to be 0.8.1's named storages and are kept). A storage you opened under its own file name (for example
+lucia_paths' `storageInAppData(fileName: 'notes.json')`) is a separate storage: clear it as
+well (`(storage as ClearableStorage).clear()`).
 
 ```dart
 import 'package:flutter_lucia/flutter_lucia.dart';

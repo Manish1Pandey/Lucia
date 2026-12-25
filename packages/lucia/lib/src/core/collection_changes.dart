@@ -122,29 +122,87 @@ bool _wantsBefore(Object cell) => _changeEmitters?[cell] != null;
 /// without one links none of it.
 void Function(Object cell)? _collectionSaver;
 
+/// The change emits in progress, innermost last, as pairs of the cell and
+/// its [_EmitFrame] (see [_emitCollectionChange]).
+List<Object>? _emittingCells;
+
+/// The emitters one change of a cell calls, and the index of the one
+/// running.
+final class _EmitFrame {
+  _EmitFrame(this.emitters);
+
+  final List<void Function(Object before)> emitters;
+  int index = -1;
+}
+
 /// Called by a collection cell after a change, with a copy of its contents
 /// from before (null when only saving needs to know, see [_wantsBefore]).
 void _emitCollectionChange(_StoreCore<Object?> cell, Object? before) {
-  final at = _listOpAt;
-  final removed = _listOpRemoved;
-  final added = _listOpAdded;
+  // The hint belongs to [cell] only when [cell] set it: a change made from
+  // another cell's observer or listener must not take that cell's position.
+  final outerCell = _listOpCell;
+  final outerAt = _listOpAt;
+  final outerRemoved = _listOpRemoved;
+  final outerAdded = _listOpAdded;
+  final hinted = identical(outerCell, cell);
+  final at = hinted ? outerAt : -1;
+  _listOpCell = null;
   _listOpAt = -1;
-  _collectionSaver?.call(cell);
-  if (before == null) return;
-  final emitters = _changeEmitters?[cell];
-  if (emitters == null) return;
-  for (final emitter in List.of(emitters)) {
-    // Set again for each: a listener may change a cell itself.
-    _listOpAt = at;
-    _listOpRemoved = removed;
-    _listOpAdded = added;
+  try {
+    _collectionSaver?.call(cell);
+    if (before == null) return;
+    final emitters = _changeEmitters?[cell];
+    if (emitters == null) return;
+    // A listener that changes [cell] while an earlier change of it is being
+    // emitted: the listeners that have not had that earlier change yet skip
+    // this one. They get one change from the earlier contents to the
+    // newest instead, so the changes each listener gets replay in order.
+    List<void Function(Object before)>? waiting;
+    final active = _emittingCells ??= [];
+    for (var i = active.length - 2; i >= 0; i -= 2) {
+      if (identical(active[i], cell)) {
+        final outer = active[i + 1] as _EmitFrame;
+        waiting = outer.emitters.sublist(outer.index + 1);
+        break;
+      }
+    }
+    final frame = _EmitFrame(List.of(emitters));
+    active
+      ..add(cell)
+      ..add(frame);
     try {
-      emitter(before);
-    } catch (error, stackTrace) {
-      Zone.current.handleUncaughtError(error, stackTrace);
+      for (final emitter in frame.emitters) {
+        frame.index++;
+        if (waiting != null && waiting.any((e) => identical(e, emitter))) {
+          continue;
+        }
+        // Set again for each: a listener may change a cell itself.
+        _listOpCell = cell;
+        _listOpAt = at;
+        _listOpRemoved = outerRemoved;
+        _listOpAdded = outerAdded;
+        try {
+          emitter(before);
+        } catch (error, stackTrace) {
+          Zone.current.handleUncaughtError(error, stackTrace);
+        }
+      }
+    } finally {
+      active.length -= 2;
+    }
+  } finally {
+    // Give an outer cell, whose observer made this change before its own
+    // change was emitted, its hint back (set aside by [_hintListOp] when
+    // this change hinted over it).
+    if (hinted) {
+      _endListHint(cell);
+    } else {
+      _listOpCell = outerCell;
+      _listOpAt = outerAt;
+      _listOpRemoved = outerRemoved;
+      _listOpAdded = outerAdded;
     }
   }
-  _listOpAt = -1;
 }
 
 /// The [ListCell] change being emitted as the call that made it knows it:
@@ -154,13 +212,44 @@ void _emitCollectionChange(_StoreCore<Object?> cell, Object? before) {
 /// at 1), so `removeAt(i)`, `insert(i, x)` and the like say where.
 int _listOpAt = -1;
 int _listOpRemoved = 0;
+/// The cell that set the hint above ([_hintListOp]).
+Object? _listOpCell;
 int _listOpAdded = 0;
+
+/// Hints of outer cells set aside while a change made from their observer
+/// is emitted: groups of (cell, at, removed, added, inner cell).
+List<Object?>? _heldListOps;
+
+/// Ends the hint [cell] set: gives an outer cell, set aside by
+/// [_hintListOp], its hint back, or clears it.
+void _endListHint(Object cell) {
+  final held = _heldListOps;
+  if (held != null && held.isNotEmpty && identical(held.last, cell)) {
+    held.removeLast();
+    _listOpAdded = held.removeLast()! as int;
+    _listOpRemoved = held.removeLast()! as int;
+    _listOpAt = held.removeLast()! as int;
+    _listOpCell = held.removeLast();
+  } else {
+    _listOpCell = null;
+    _listOpAt = -1;
+  }
+}
 
 /// Called by a [ListCell] change right before `_changed`; only a cell with
 /// change hooks, whose `_changed` emits (and so clears it).
 @pragma('vm:prefer-inline')
 void _hintListOp(_StoreCore<Object?> cell, int at, int removed, int added) {
   if (cell._bits & _hookFlag == 0) return;
+  final outer = _listOpCell;
+  if (outer != null && !identical(outer, cell)) {
+    // Another cell's change, not yet emitted, is changing this one from
+    // its observer: keep its hint for when this change has been emitted.
+    (_heldListOps ??= <Object?>[]).addAll(
+      [outer, _listOpAt, _listOpRemoved, _listOpAdded, cell],
+    );
+  }
+  _listOpCell = cell;
   _listOpAt = at;
   _listOpRemoved = removed;
   _listOpAdded = added;
@@ -172,6 +261,10 @@ extension ListCellChanges<E> on ListCell<E> {
   /// right after the change and before widgets rebuild: drive an
   /// `AnimatedList` from it. Returns a [Disposable] that stops it.
   ///
+  /// When a listener changes the cell itself, the listeners after it get
+  /// one change covering both, so the changes each listener gets replay in
+  /// order.
+  ///
   /// ```dart
   /// todos.onChange((c) {
   ///   if (c.kind == ChangeKind.insert) listKey.currentState!.insertItem(c.index);
@@ -182,10 +275,14 @@ extension ListCellChanges<E> on ListCell<E> {
         final change = _listChange<E>(
           before as List<E>,
           _value,
-          _listOpAt,
+          identical(_listOpCell, this) ? _listOpAt : -1,
           _listOpRemoved,
           _listOpAdded,
         );
+        // Clear the hint before user code: a change it makes to another
+        // ListCell must not read this cell's position.
+        _listOpCell = null;
+        _listOpAt = -1;
         if (change != null) listener(change);
       });
 }

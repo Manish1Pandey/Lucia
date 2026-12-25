@@ -7,6 +7,7 @@
 
 ## Unreleased
 
+- Web: on a site that ran 0.8.1 (its default storage left `lucia:lucia_state.json:<key>` items), the first `storageInAppData()` registers the other `lucia:<fileName>:` groups found then as named storages (any name, with or without a `.`), so clearing the default storage no longer removes the items those named storages saved. Without those 0.8.1 items nothing is registered, so default-storage keys such as `cart.items:user1` are still removed by `clear()` and `Lucia.clearPersisted()`.
 - `storageInAppData()` on the web now opens Lucia's default storage (`lucia:<key>`), the same one Lucia and `openStorage()` use; items saved under the old `lucia:lucia_state.json:` prefix are moved over. Other file names are registered like flutter_lucia's `FileStorage`, so clearing the default storage there leaves them alone.
 - README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
 

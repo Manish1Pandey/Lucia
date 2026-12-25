@@ -7,6 +7,51 @@
 
 ## Unreleased
 
+- `autoEndDetour` no longer opens the detour screen again (dropping an
+  extra query) on every guard input change when its path value is a custom
+  `Param` type without `==`: path values are compared as written.
+- A `backTo`, `remove` or tab reset waiting on an async leave check now
+  replaces an older `push` or `go` whose async guard answers first; when
+  the leave check says no, that older navigation lands.
+- A store-driven recheck or `refresh()` held back while a `go` waited for
+  a slow async guard now runs when a navigation that changes nothing (a
+  guard saying `Nav.stay`, a leave check saying no) replaces that `go`:
+  after sign-out the guarded screen moves on instead of staying.
+- A `backTo`, `remove` or tab reset now always replaces a `go` still
+  waiting for its async guard; before, with no leave check registered,
+  the old `go` landed on top once its guard answered.
+- `closeOverlays()` now closes every dialog and sheet screen when one of
+  them has an async leave check that says yes; before, the one still
+  asking stayed open because closing the others cancelled it. They now
+  close as one change: if a leave check says no, none of them close.
+- A navigation replaced by a newer one while its slow async guard still
+  waits no longer holds back store-driven rechecks and `refresh()`: after
+  sign-out a guarded screen already showing moves on at once.
+- A `backTo`, `remove` or tab reset that a leave check refuses no longer
+  cancels a recheck or a `go` still waiting for its async guard.
+- A path value starting with `%` that has non-ASCII text (`tag('%é')`,
+  `files('a/%日本')`) opens its screen again instead of the not-found page.
+- URLs written by earlier releases for values starting with `%` (such as
+  `/tags/%25off` or `/tags/%2541`) open that value again. Only the exact
+  escapes now written (`%25`, `%252E`, `%252E%252E`, and `%2525...`) read
+  differently: an old `/tags/%25` now opens `tag('')`, not `tag('%')`.
+- `autoEndDetour` no longer re-opens the sign-in screen (dropping an extra
+  query such as `mode=otp`) when a guard input changes while still signed
+  out and the detour URL is written differently from what the guard writes.
+- Path parameters (and `*rest` pieces) that are empty, `.` or `..`, such
+  as `tag('..')`, `files('dir/')` or `files('')`, no longer make `go` or
+  `push` throw: they are written escaped (`%25`, `%252E`, `%252E%252E`;
+  a plain `%2E` is a dot segment to `Uri` and browsers) and read back to
+  the same value, so the intended screen opens from `go`, deep links and
+  browser URLs. A value starting with `%` has its `%` written as `%2525`.
+  This replaces the `ArgumentError` entry below.
+- `autoEndDetour`: once the guards no longer send the interrupted location
+  back to the detour screen (for example after sign-in), the detour ends by
+  itself: to that location when allowed, else to wherever its redirects
+  lead (with the usual loop limit), instead of staying on the sign-in
+  screen. It stays while the location still resolves to the detour screen,
+  and when its guard fails (even if `onError` sends it elsewhere).
+  This replaces the `autoEndDetour` entry below.
 - A guard recheck still running when the user goes back (pop, back button,
   tab reset) no longer applies its answer to the screen now shown: it is
   dropped and the location now shown is checked instead (FR-58).

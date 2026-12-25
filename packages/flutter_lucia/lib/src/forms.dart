@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:lucia/lucia.dart';
 
+import 'child_stores.dart';
 import 'text_cell.dart';
 
 /// Ready-made checks for `TextCell(validate: ...)`. Each returns a function
@@ -91,6 +92,7 @@ final class FormCells implements Disposable {
   FormCells(List<TextCell> fields)
     : fields = List.unmodifiable(fields),
       _initial = [for (final f in fields) f.peek] {
+    noteChildStoreOwner(this);
     isValid = Derived<bool>(
       () => fields.fold(true, (all, f) => f.isValid.state && all),
     );
@@ -195,14 +197,14 @@ final class FormCells implements Disposable {
   /// was made or at the last [markSaved]: ask "discard changes?" before
   /// leaving, or enable a Save button. Made on first use.
   Derived<bool> get isDirty {
-    final saved = _savedAt ??= Cell<int>(0);
-    return _dirty ??= Derived<bool>(() {
+    final saved = _savedAt ??= markChildStore(Cell<int>(0), this);
+    return _dirty ??= markChildStore(Derived<bool>(() {
       saved.state; // recompute after markSaved
       for (var i = 0; i < fields.length; i++) {
         if (fields[i].state != _initial[i]) return true;
       }
       return false;
-    });
+    }), this);
   }
 
   /// Takes the current texts as the saved ones: [isDirty] turns false and

@@ -26,6 +26,14 @@ abstract final class LuciaScreen {
       (_observer ??= _ScreenObserver()).ratio;
 }
 
+/// Whether [store] is one of [LuciaScreen]'s app-lifetime cells, which
+/// test cleanup (`StoreTracker`) must not dispose. Internal: not exported.
+bool isLuciaScreenStore(Object? store) {
+  final observer = LuciaScreen._observer;
+  return observer != null &&
+      (identical(store, observer.cell) || identical(store, observer.ratio));
+}
+
 class _ScreenObserver with WidgetsBindingObserver {
   _ScreenObserver() {
     WidgetsFlutterBinding.ensureInitialized().addObserver(this);

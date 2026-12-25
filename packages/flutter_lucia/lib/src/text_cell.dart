@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:lucia/annotations.dart' as lucia;
 import 'package:lucia/lucia.dart';
 
+import 'child_stores.dart';
+
 /// When a [TextCell] with `validate` checks its text.
 enum ValidateOn {
   /// After every change of the text (default).
@@ -66,6 +68,7 @@ final class TextCell extends Store<String> {
   }) : _validate = validate,
        _validateOn = validateOn,
        super(text) {
+    noteChildStoreOwner(this);
     if (validate != null) addListener(_revalidate);
   }
 
@@ -76,13 +79,15 @@ final class TextCell extends Store<String> {
 
   /// The current error message, null when the text is fine or not checked
   /// yet. Reading `error.state` inside a `Watch` subscribes.
-  Readable<String?> get error => _errorCell ??= Cell<String?>(null);
+  Readable<String?> get error =>
+      _errorCell ??= markChildStore(Cell<String?>(null), this);
 
   /// Whether the text passes `validate` right now, whether or not an error
   /// is shown yet; always true without `validate`. Use it to enable a
   /// submit button.
-  Derived<bool> get isValid => _validCell ??= Derived<bool>(
-    () => _validate == null || _validate(state) == null,
+  Derived<bool> get isValid => _validCell ??= markChildStore(
+    Derived<bool>(() => _validate == null || _validate(state) == null),
+    this,
   );
 
   /// Checks the text now, shows the error and returns whether it passed.
@@ -121,7 +126,7 @@ final class TextCell extends Store<String> {
   bool _clearOnEdit = false;
 
   void _setError(String? message) {
-    final cell = _errorCell ??= Cell<String?>(null);
+    final cell = _errorCell ??= markChildStore(Cell<String?>(null), this);
     if (cell.peek == message || cell.isDisposed) return;
     Lucia.action('validate', () => cell.set(message));
   }

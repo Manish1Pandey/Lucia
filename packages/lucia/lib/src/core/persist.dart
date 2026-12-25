@@ -176,8 +176,16 @@ mixin Persist<T> on Store<T> implements _OptIn {
   /// Deletes the saved state. The current state is kept.
   Future<void> clearPersisted() {
     final deleted = _storage.delete(persistKey);
-    _markCleared(persistKey);
-    return deleted;
+    // The save still scheduled for a change made before this call is
+    // dropped, and put back when the delete fails.
+    final clear = _dropSavesForKey(persistKey);
+    return deleted.then<void>(
+      (_) => clear.succeeded(),
+      onError: (Object error, StackTrace stackTrace) {
+        clear.failed();
+        return Future<void>.error(error, stackTrace);
+      },
+    );
   }
 
   LuciaStorage get _storage => _requireStorage("persistKey '$persistKey'");
@@ -240,6 +248,7 @@ mixin Persist<T> on Store<T> implements _OptIn {
     if (_persistable(current)) {
       _unsaved = current;
       _scheduledAt = _saveEpoch;
+      _newestSaveOf[persistKey] = _saveEpoch;
     }
     if (_saveScheduled) return;
     _saveScheduled = true;
@@ -253,6 +262,7 @@ mixin Persist<T> on Store<T> implements _OptIn {
     if (_scheduledAt > clearEpoch) return;
     if (identical(_unsaved, _nothingToSave)) _unsaved = unsaved;
     _scheduledAt = _saveEpoch;
+    _newestSaveOf[persistKey] = _saveEpoch;
     if (_saveScheduled) return;
     _saveScheduled = true;
     _pendingSaves[persistKey] = this;
@@ -323,6 +333,11 @@ int _clearedAll = -1;
 /// The [_saveEpoch] of the last clear of each key.
 final Map<String, int> _clearedKeys = {};
 
+/// The [_saveEpoch] of the newest save scheduled for each key, by any store
+/// or collection cell instance: a failed clear does not put back an older
+/// instance's dropped save over a newer one of the same key.
+final Map<String, int> _newestSaveOf = {};
+
 /// Records a clear of [key], or of every key when [key] is null.
 void _markCleared(String? key) {
   if (key == null) {
@@ -334,10 +349,10 @@ void _markCleared(String? key) {
   _saveEpoch++;
 }
 
-/// Records a clear of every key (see [_markCleared]) and returns what puts
-/// back the saves it drops: called when the storage then fails to clear, so
-/// changes made just before a failed clear are still written.
-void Function() _dropSavesForClear() {
+/// Records a clear of every key (see [_markCleared]) and returns it as a
+/// [_Clear]: its `failed` puts back the saves it drops, so changes made just
+/// before a failed clear are still written.
+_Clear _dropSavesForClear() {
   final stores = [
     for (final store in _pendingSaves.values)
       if (store._saveScheduled && !identical(store._unsaved, _nothingToSave))
@@ -349,14 +364,135 @@ void Function() _dropSavesForClear() {
   ];
   final clearEpoch = _saveEpoch;
   _markCleared(null);
-  return () {
+  return _Clear(null, clearEpoch, () {
     for (final (store, unsaved) in stores) {
-      store._resaveAfterFailedClear(unsaved, clearEpoch);
+      _resaveUnlessClearedAgain(
+        store.persistKey,
+        clearEpoch,
+        () => store._resaveAfterFailedClear(unsaved, clearEpoch),
+      );
     }
     for (final hooks in cells) {
-      hooks.resaveAfterFailedClear(clearEpoch);
+      final key = hooks.key;
+      if (key == null) continue;
+      _resaveUnlessClearedAgain(
+        key,
+        clearEpoch,
+        () => hooks.resaveAfterFailedClear(clearEpoch),
+      );
     }
-  };
+  });
+}
+
+/// Records a clear of [key] (see [_markCleared]) and returns it as a
+/// [_Clear]: its `failed` puts back the save it drops (of a store or a
+/// collection cell with that key), so a change made just before a failed
+/// `clearPersisted` is still written.
+_Clear _dropSavesForKey(String key) {
+  final store = _pendingSaves[key];
+  final unsaved =
+      store != null &&
+          store._saveScheduled &&
+          !identical(store._unsaved, _nothingToSave)
+      ? store._unsaved
+      : _nothingToSave;
+  final hooks = _pendingCollectionSaves[key];
+  final cell = hooks != null && hooks.saveScheduled ? hooks : null;
+  final clearEpoch = _saveEpoch;
+  _markCleared(key);
+  return _Clear(key, clearEpoch, () {
+    if (!identical(unsaved, _nothingToSave)) {
+      _resaveUnlessClearedAgain(
+        key,
+        clearEpoch,
+        () => store!._resaveAfterFailedClear(unsaved, clearEpoch),
+      );
+    }
+    if (cell != null) {
+      _resaveUnlessClearedAgain(
+        key,
+        clearEpoch,
+        () => cell.resaveAfterFailedClear(clearEpoch),
+      );
+    }
+  });
+}
+
+/// A clear of saved state whose storage call has not finished yet, made by
+/// [_dropSavesForClear] / [_dropSavesForKey]. The caller reports the
+/// outcome with [succeeded] or [failed].
+final class _Clear {
+  _Clear(this.key, this.epoch, this._undo) {
+    _pendingClears.add(this);
+  }
+
+  /// The key cleared, or null for every key.
+  final String? key;
+
+  /// The [_saveEpoch] this clear was recorded at.
+  final int epoch;
+
+  final void Function() _undo;
+
+  /// Saves an earlier failed clear put off until this one ends: run when
+  /// this one fails too, dropped when it succeeds.
+  final List<void Function()> _onFail = [];
+
+  void succeeded() {
+    _pendingClears.remove(this);
+    if (key == null) {
+      if (epoch > _succeededAll) _succeededAll = epoch;
+    } else if (epoch > (_succeededKeys[key!] ?? -1)) {
+      _succeededKeys[key!] = epoch;
+    }
+    _onFail.clear();
+  }
+
+  void failed() {
+    _pendingClears.remove(this);
+    _undo();
+    final waiting = [..._onFail];
+    _onFail.clear();
+    for (final resave in waiting) {
+      resave();
+    }
+  }
+}
+
+/// Clears whose storage call has not finished, oldest first.
+final List<_Clear> _pendingClears = [];
+
+/// The [_saveEpoch] of the newest clear of everything that succeeded, or -1.
+int _succeededAll = -1;
+
+/// The [_saveEpoch] of the newest clear of each key that succeeded.
+final Map<String, int> _succeededKeys = {};
+
+/// Runs [resave] (the save a clear at [clearEpoch] dropped, put back as that
+/// clear failed) unless [key] was cleared again after it (not when a later
+/// clear succeeded, and only once a later clear still running fails) or a
+/// newer save of [key] was scheduled after it.
+void _resaveUnlessClearedAgain(
+  String key,
+  int clearEpoch,
+  void Function() resave,
+) {
+  if (_succeededAll > clearEpoch ||
+      (_succeededKeys[key] ?? -1) > clearEpoch) {
+    return;
+  }
+  // A change after the clear, by this or another instance with the same key,
+  // was saved or is waiting: the older dropped value must not overwrite it.
+  if ((_newestSaveOf[key] ?? -1) > clearEpoch) return;
+  for (final later in _pendingClears) {
+    if (later.epoch > clearEpoch && (later.key == null || later.key == key)) {
+      later._onFail.add(
+        () => _resaveUnlessClearedAgain(key, clearEpoch, resave),
+      );
+      return;
+    }
+  }
+  resave();
 }
 
 /// Whether [key] was cleared after a change made at [epoch].

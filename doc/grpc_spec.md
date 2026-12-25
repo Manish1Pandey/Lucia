@@ -292,9 +292,12 @@ abstract interface class GrpcCall<Res> {
   Future<Map<String, String>> get trailers; void cancel();
 }
 final class GrpcError implements Exception, ReportableError {
-  GrpcError(int code, [String? message], {List<int>? details, Map<String, String> trailers,
-      Object? cause, bool unprocessed = false});
-  final int code; final String? message; final List<int>? details; ...
+  GrpcError(int code, [String? message]);
+  GrpcError.full(int code, String? message, {Uint8List? details,
+      Map<String, String> trailers = const {}, Object? cause});
+  GrpcError.unprocessed(String message, {Object? cause}); // code unavailable, unprocessed true
+  final bool unprocessed;
+  final int code; final String? message; final Uint8List? details; ...
   String get codeName; List<GrpcStatusDetail> get statusDetails; bool get isBug;
 }
 abstract final class StatusCode { static const ok = 0, cancelled = 1, ... unauthenticated = 16; }
@@ -413,7 +416,7 @@ final class GzipCodec implements GrpcCodec { const GzipCodec(); }
     `content-type`. `send()` after `closeSend()` or `cancel()` throws `StateError` (the channel
     never does it). `send()` completes when the message is accepted (for gRPC-Web: buffered).
     A transport that knows the server never saw the call fails `incoming` with
-    `GrpcError(StatusCode.unavailable, ..., unprocessed: true)`.
+    `GrpcError.unprocessed('...')` (code `StatusCode.unavailable`, `unprocessed` true).
 - **Q4 (grpcweb -> grpc): browser limits.** gRPC-Web in a browser can only send the whole
   request body before the response starts, so `GrpcWebTransport.start` buffers `send()`
   until `closeSend()` and then issues the fetch. Client-streaming therefore works only as

@@ -40,7 +40,7 @@ echo $$ > $LK/pid; trap 'rm -rf $LK' EXIT INT TERM HUP
 ABS=()
 for f in $FOLDERS; do
   ABS+=($(cd $HOME/Desktop && find $f \( -name build -o -name .dart_tool -o -name node_modules \) -prune -o -name pubspec.yaml -print \
-          | xargs grep -lE '$HOME/|/private/tmp/claude-502/' 2>/dev/null || true))
+          | xargs grep -lE "$HOME/|/private/tmp/claude-502/" 2>/dev/null || true))
 done
 AEXCL=(); for a in $ABS; do AEXCL+=(--exclude "/$a"); done
 
