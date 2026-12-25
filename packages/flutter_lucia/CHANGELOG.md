@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.2
 
 - `disposeStoresAfterEachTest` / `StoreTracker`: no longer disposes the
   stores that a store made before the test creates lazily during it with

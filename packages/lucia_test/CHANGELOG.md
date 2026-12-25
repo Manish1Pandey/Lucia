@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.2
 
 - README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
 

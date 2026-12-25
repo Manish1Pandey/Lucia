@@ -3,7 +3,7 @@ description: >-
   Optional router for Lucia. Typed screens without code generation, guards
   that follow your stores, the whole stack in browser history, tabs and
   dialogs without a BuildContext.
-version: 0.8.0
+version: 0.8.1
 homepage: https://github.com/Manish1Pandey/Lucia
 repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_router
 issue_tracker: https://github.com/Manish1Pandey/Lucia/issues
@@ -22,8 +22,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_lucia: ^0.8.0
-  lucia: ^0.8.0
+  flutter_lucia: ^0.8.2
+  lucia: ^0.8.4
 
 dev_dependencies:
   flutter_test:

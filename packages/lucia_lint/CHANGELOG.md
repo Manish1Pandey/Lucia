@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.11.1
 
 - "Wrap in Watch" and "Change to WatchText" fixes in a `part of` file now see the library's imports: with `import 'package:flutter_lucia/flutter_lucia.dart' as fl;` in the library they write `fl.Watch` / `fl.WatchText` instead of adding a second, unprefixed flutter_lucia import (or offering no fix).
 - "Wrap in Watch" and "Change to WatchText" fixes pick the import from the package's own pubspec: `flutter_lucia` when it is a direct dependency, else `lucia_prime` (an app that depends only on lucia_prime no longer gets an undeclared `flutter_lucia` import and a `depend_on_referenced_packages` warning). When neither is a direct dependency the fix is not offered.

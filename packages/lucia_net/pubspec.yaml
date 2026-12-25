@@ -2,7 +2,7 @@ name: lucia_net
 description: >-
   Optional HTTP layer for Lucia. Typed JSON, retry, cancellation tied to
   store tasks, interceptors, cache and progress, on a swappable transport.
-version: 0.8.0
+version: 0.8.1
 homepage: https://github.com/Manish1Pandey/Lucia
 repository: https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_net
 issue_tracker: https://github.com/Manish1Pandey/Lucia/issues
@@ -17,7 +17,7 @@ environment:
   sdk: ^3.8.0
 
 dependencies:
-  lucia: ^0.8.0
+  lucia: ^0.8.4
 
 dev_dependencies:
   # One test builds a widget.

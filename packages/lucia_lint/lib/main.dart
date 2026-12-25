@@ -3,7 +3,7 @@
 /// ```yaml
 /// # analysis_options.yaml
 /// plugins:
-///   lucia_lint: ^0.11.0
+///   lucia_lint: ^0.11.1
 ///     # opt in to the strict rule:
 ///     # diagnostics:
 ///     #   lucia_change_outside_action: true

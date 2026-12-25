@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.2
 
 - Fixed: a `timeout` or `cancel` token that a `GrpcInterceptor.onCall` returned was ignored, so the call sent no `grpc-timeout` and could hang forever; both now apply (the timeout counted from the start of the call).
 - Fixed: `retry` and `idempotent` returned by `GrpcInterceptor.onCall` were ignored, so the call was not retried; they now decide whether the attempt is retried.

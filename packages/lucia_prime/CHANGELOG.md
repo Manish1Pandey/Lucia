@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.1
 
 - The README imports `annotations.dart` with a prefix (`as lucia`, used as
   `@lucia.protected`); without one, `@protected` is ambiguous in files that

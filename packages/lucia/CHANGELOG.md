@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.4
 
 - `ListCell.onChange` no longer reports a stale index after an observer disposed the cell's last change listener during a `removeAt` / `insert` / `remove` / `removeRange`: that change's position is dropped, so a later change made without a position (such as `removeLast` or `set`) next to equal elements gets its own index.
 - Hot reload no longer recompiles an inline `Derived` formula in an instance member that reads a local variable or parameter whose value is an instance of the same class (and does not read `this`): it was compiled in instance scope, where a same-named field took the local's place. It keeps its old code until a hot restart, as documented.

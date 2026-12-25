@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.1
 
 - `NetSocket`: calling `close()` (or disposing the owning store) from a
   state listener when the socket turns `open` no longer raises an uncaught

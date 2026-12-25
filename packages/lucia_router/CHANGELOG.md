@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-## Unreleased
+## 0.8.1
 
 - `autoEndDetour` no longer opens the detour screen again (dropping an
   extra query) on every guard input change when its path value is a custom

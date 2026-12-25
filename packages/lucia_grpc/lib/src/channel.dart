@@ -16,7 +16,7 @@ import 'status.dart';
 import 'transport.dart';
 
 /// The version sent in `user-agent`.
-const String luciaGrpcVersion = '0.8.1';
+const String luciaGrpcVersion = '0.8.2';
 
 /// A call in progress (FR-GRPC-03): its response messages, headers and
 /// trailers. `GrpcChannel.call` returns one; the four call methods are

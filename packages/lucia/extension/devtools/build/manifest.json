@@ -1,11 +1,11 @@
 {
-    "name": "lucia_devtools_extension",
-    "short_name": "lucia_devtools_extension",
+    "name": "Lucia DevTools panel",
+    "short_name": "Lucia",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#1B1B1F",
+    "theme_color": "#195BB9",
+    "description": "Live stores, change timeline and time travel for apps built with Lucia.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
