@@ -19,6 +19,11 @@ final class _Run {
   /// The call's stack when [name] was not read at call time (`_traceNow`).
   final StackTrace? trace;
   bool cancelled = false;
+
+  /// Set when a newer call of the same task (a `restartable`, `debounced`
+  /// or restartable action) cancelled this run: its result is then stale
+  /// even where a cancelled run's result may otherwise still land (FR-06).
+  bool superseded = false;
   List<void Function()>? _onCancel;
 
   void cancel() {
@@ -86,11 +91,17 @@ final class _TaskState {
   /// Runs started by `runTask` that have not finished.
   int live = 0;
 
-  void stop() {
+  /// Stops what waits. With [keepWindow] (`cancelPending`) a throttle's
+  /// window stays open, so it still runs at most once per `wait`.
+  void stop({bool keepWindow = false}) {
     timer?.cancel();
     timer = null;
     fire = null;
-    pacer?.cancel();
+    if (keepWindow) {
+      pacer?.drop();
+    } else {
+      pacer?.cancel();
+    }
     final waiter = waiting;
     waiting = null;
     if (waiter != null && !waiter.isCompleted) waiter.complete();
@@ -262,10 +273,14 @@ abstract class _StoreCore<T> extends _Base<T> {
     Effect? created;
     var fired = false;
     created = effect(() {
-      if (!condition()) return;
+      // Already fired on the first run: a rerun of that run (the action
+      // changed something the run read) must not run the action again.
+      if (fired || !condition()) return;
       fired = true;
-      action();
+      // Stops following first: an action that throws must not run again
+      // on the next change.
       created?.dispose(); // null on the first run: disposed below
+      action();
     });
     if (fired) created.dispose();
     return created;
@@ -433,13 +448,34 @@ abstract class _StoreCore<T> extends _Base<T> {
       for (final task in extras.tasks.values) {
         task.stop();
       }
-      for (final owned in extras.owned.reversed) {
-        owned.dispose();
+      // Every owned resource is disposed even when one throws, and the
+      // store is marked disposed in all cases; the first error is thrown
+      // again once the store is fully disposed, later ones go to the zone.
+      Object? firstError;
+      StackTrace? firstTrace;
+      for (final owned in extras.owned.reversed.toList()) {
+        try {
+          owned.dispose();
+        } catch (error, stackTrace) {
+          if (firstError == null) {
+            firstError = error;
+            firstTrace = stackTrace;
+          } else {
+            Zone.current.handleUncaughtError(error, stackTrace);
+          }
+        }
       }
       extras.owned.clear();
       extras.runs.clear();
       extras.tasks.clear();
       super.dispose();
+      if (firstError != null) {
+        if (identical(_lastStore, this)) _forgetLastLine();
+        if (_observing && _observerSet) {
+          _guardObserver((o) => o.onDispose(this));
+        }
+        Error.throwWithStackTrace(firstError, firstTrace!);
+      }
     } else {
       // `super.dispose()` for a store without extras, with the flags
       // read once.
@@ -708,7 +744,7 @@ abstract class _StoreCore<T> extends _Base<T> {
     final method = action is _Action
         ? action.name
         : _methodName(name, Zone.current[_runKey], fallback);
-    _markReported(error);
+    _markReported(error, stackTrace);
     _guardObserver(
       (observer) => observer.onError(this, method, error, stackTrace),
     );
@@ -736,6 +772,69 @@ abstract class _StoreCore<T> extends _Base<T> {
 
   /// Whether [value] is a [T] (for `TransitionLog.fromJson`).
   bool _accepts(Object? value) => value is T;
+
+  /// Decoded JSON [value] as a [T] where it can be typed (for
+  /// `TransitionLog.fromJson`): a `List<dynamic>` becomes a list like the
+  /// current state's, a `Map<String, dynamic>` a `Map<String, V>` for a
+  /// common `V`. May throw when the items do not fit; else [value] as is.
+  Object? _importable(Object? value) {
+    if (value is T) return value;
+    final current = _value;
+    if (value is List && current is List) {
+      // `toList` keeps the runtime element type; `add` checks each item
+      // (`addAll` would reject the whole `List<dynamic>`).
+      final typed = current.toList()..clear();
+      for (final item in value) {
+        typed.add(item);
+      }
+      return typed;
+    }
+    if (value is List) {
+      // No list to copy the element type from (a null state): try the
+      // JSON element types that [T] may name.
+      return _jsonList<Object?>(value) ??
+          _jsonList<Object>(value) ??
+          _jsonList<String>(value) ??
+          _jsonList<int>(value) ??
+          _jsonList<double>(value) ??
+          _jsonList<num>(value) ??
+          _jsonList<bool>(value) ??
+          _jsonList<String?>(value) ??
+          _jsonList<int?>(value) ??
+          _jsonList<double?>(value) ??
+          _jsonList<num?>(value) ??
+          _jsonList<bool?>(value) ??
+          value;
+    }
+    if (value is Map) {
+      return _jsonMap<Object?>(value) ??
+          _jsonMap<Object>(value) ??
+          _jsonMap<String>(value) ??
+          _jsonMap<int>(value) ??
+          _jsonMap<double>(value) ??
+          _jsonMap<num>(value) ??
+          _jsonMap<bool>(value) ??
+          _jsonMap<String?>(value) ??
+          _jsonMap<int?>(value) ??
+          _jsonMap<double?>(value) ??
+          _jsonMap<num?>(value) ??
+          _jsonMap<bool?>(value) ??
+          value;
+    }
+    return value;
+  }
+
+  /// [json] as a `List<E>` when that is exactly [T] (or `T?`).
+  List<E>? _jsonList<E>(List<Object?> json) =>
+      <List<E>>[] is List<T> && <T>[] is List<List<E>?>
+      ? List<E>.from(json)
+      : null;
+
+  /// [json] as a `Map<String, V>` when that is exactly [T] (or `T?`).
+  Map<String, V>? _jsonMap<V>(Map<Object?, Object?> json) =>
+      <Map<String, V>>[] is List<T> && <T>[] is List<Map<String, V>?>
+      ? Map<String, V>.from(json)
+      : null;
 
   /// Notifies everyone who follows this store although the state object
   /// stayed the same: after changing a mutable state object in place (a
@@ -827,7 +926,9 @@ abstract class _StoreCore<T> extends _Base<T> {
     String? name, [
     StackTrace? trace,
   ]) {
-    task.current?.cancel();
+    task.current
+      ?..superseded = true
+      ..cancel();
     final (run, future) = _start(body, name, trace);
     task.current = run;
     return future;
@@ -848,7 +949,10 @@ abstract class _StoreCore<T> extends _Base<T> {
       await runZoned(() => Future<void>.sync(body), zoneValues: {_runKey: run});
     } catch (error, stackTrace) {
       if (run.cancelled || _disposed) return;
-      _reportError(error, stackTrace, _nameFrom(run.name, run.trace));
+      // Already reported on its way out (by an action or update inside).
+      if (!_wasReported(error, stackTrace)) {
+        _reportError(error, stackTrace, _nameFrom(run.name, run.trace));
+      }
       rethrow;
     } finally {
       _extras?.runs.remove(run);
@@ -902,7 +1006,9 @@ abstract class Store<T> extends _StoreCore<T> {
     try {
       next = change(_value);
     } catch (error, stackTrace) {
-      _reportError(error, stackTrace, null);
+      if (!_wasReported(error, stackTrace)) {
+        _reportError(error, stackTrace, null);
+      }
       rethrow;
     }
     set(next);
@@ -915,7 +1021,9 @@ abstract class Store<T> extends _StoreCore<T> {
     try {
       next = change(_value);
     } catch (error, stackTrace) {
-      _reportError(error, stackTrace, null, 'update');
+      if (!_wasReported(error, stackTrace)) {
+        _reportError(error, stackTrace, null, 'update');
+      }
       rethrow;
     }
     _set(next, null, 'update');

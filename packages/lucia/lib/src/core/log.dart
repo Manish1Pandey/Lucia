@@ -82,7 +82,10 @@ final class TransitionLog {
   /// The kept transitions as JSON-ready maps: `seq`, `store`, `method`,
   /// `data` (only for actions, FR-71), `previous`, `next` (via the store's `toJson` for `Persist` stores, the
   /// value itself when JSON-encodable, otherwise its `toString()`) and `time`
-  /// (ISO 8601).
+  /// (ISO 8601). Entries of a `PersistedAsyncStore` also carry
+  /// `previousAsync` and `nextAsync`: the kind of each state (`data`,
+  /// `loading`, `error`, or `text` when it was exported as text), so
+  /// [TransitionLog.fromJson] rebuilds those states.
   List<Map<String, Object?>> toJson() => [
     for (var i = 0; i < _entries.length; i++) _entryJson(i),
   ];
@@ -92,12 +95,16 @@ final class TransitionLog {
     return {
       'seq': _dropped + i,
       'store': luciaShownType(entry.store).toString(),
-      if (_labels[entry.store] case final label?) 'label': label,
+      if (_labelOf(entry.store) case final label?) 'label': label,
       'method': entry.method,
       if (entry.data != null)
         'data': _jsonValue(entry.store, entry.data, plain: true),
       'previous': _jsonValue(entry.store, entry.previous),
       'next': _jsonValue(entry.store, entry.next),
+      if (entry.store case final PersistedAsyncStore<Object?> store) ...{
+        'previousAsync': _asyncKind(store, entry.previous),
+        'nextAsync': _asyncKind(store, entry.next),
+      },
       'time': entry.time.toIso8601String(),
     };
   }
@@ -171,6 +178,24 @@ final class TransitionLog {
       }
     }
   }
+}
+
+/// The kind of a [PersistedAsyncStore] state for export (see
+/// `PersistedAsyncStore._logState`), its data and error text redacted
+/// like values with [Lucia.redact] set.
+Map<String, Object?> _asyncKind(
+  PersistedAsyncStore<Object?> store,
+  Object? value,
+) {
+  final kind = store._logState(value);
+  final redact = Lucia.redact;
+  if (redact == null) return kind;
+  return {
+    for (final e in kind.entries)
+      e.key: e.key == 'previousData' || e.key == 'error'
+          ? _redactValue(e.value, redact)
+          : e.value,
+  };
 }
 
 /// [value] as JSON for export and DevTools; with [Lucia.redact] set,

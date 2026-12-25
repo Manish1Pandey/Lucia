@@ -5,6 +5,51 @@
   </picture>
 </p>
 
+## Unreleased
+
+- `React`: when its `watch` function changes (for example a new id on a
+  parent rebuild), later changes are compared with what the new `watch`
+  returns, so a real change is no longer missed and `when` gets the right
+  previous value.
+- DevTools panel: changes arriving faster than one round trip to the app no
+  longer starve the panel (the list refreshes and the spinner stops), and a
+  failed query or sync action still shows its error when a refresh overlaps.
+- Web `FileStorage.clear()` on the default storage now keeps the items of
+  any other `WebStorage` whose prefix starts with `lucia:` (such as
+  `WebStorage(prefix: 'lucia:admin:')`), as `WebStorage().clear()` does.
+- `FormCells.validate()` / `submit()` return false again, instead of
+  throwing 'Binding has not yet been initialized', when a field fails in a
+  plain unit test or store test with no Flutter binding.
+- `CellsState.dispose` disposes every owned object even when one throws,
+  still runs `super.dispose()`, and rethrows the first error at the end.
+- `FormCells.validate()` / `submit()` now focus the first bad `TextField`
+  even when it is not given `focusNode: cell.focusNode` (it finds the field
+  showing the cell's `controller`).
+- DevTools panel: calls still running when the app disconnects no longer
+  show their late result or error on the disconnected panel.
+- README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
+- `storeTest` / `runStoreTest` put `Lucia.observer` and the temporary
+  `Lucia.storage` back even when `store.dispose()` throws, and report the
+  failed check rather than the dispose error.
+- A `Scope(lazy: false)` whose store creation throws now detaches its
+  `ScopeLink`, so `Scope.linked` no longer hands out its disposed stores.
+- A paused `LuciaLogView` keeps counting new lines ("Resume +N") after the
+  buffer is full.
+- Web `FileStorage`: `clear()` on the default storage no longer removes the
+  items of storages opened with another `fileName`.
+- `RestoreStores` now removes its store listeners when it is unmounted.
+- A `Scope` rebuilt with a different `link:` attaches the new `ScopeLink`
+  and detaches the old one.
+- Swapping a `Scope` and a `Scope.override` at the same spot no longer
+  makes later overrides (or eager creation) silently stop working.
+- `StoreRef.of` no longer throws under a dead `Scope.linked` when a nested
+  `Scope` sits in between; it falls back as documented.
+- `storeTest` / `runStoreTest` now pass `onCreate`, `onAction` and
+  `onDispose` on to the app's own `Lucia.observer`, not only transitions
+  and errors.
+- `isAsyncData(null)` and `isAsyncError(null)` now check for a null
+  value instead of matching any data or error.
+
 ## 0.8.1
 
 - The logo in the README shows on pub.dev.

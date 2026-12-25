@@ -53,7 +53,14 @@ final class _CollectionHooks<C extends Object> {
   /// at the next change after the batch, or when the history is read.
   C? pending;
   bool replaying = false;
+
+  /// Followed by readers of `canUndo` / `canRedo`, so `clearHistory`
+  /// updates them without a change of contents. Made by the first read.
+  Atom? history;
   bool saveScheduled = false;
+
+  /// `_saveEpoch` at the newest change waiting in the scheduled save.
+  int scheduledAt = 0;
 
   /// The version a change by time travel or `debugReplaceState` produced:
   /// not recorded, not saved (like `Persist` and `Undo` stores).
@@ -110,7 +117,20 @@ final class _CollectionHooks<C extends Object> {
 
   /// After each change of a cell with a `persistKey`.
   void scheduleSave() {
-    if (key == null || saveScheduled || cell._version == skipVersion) return;
+    if (key == null || cell._version == skipVersion) return;
+    scheduledAt = _saveEpoch;
+    if (saveScheduled) return;
+    saveScheduled = true;
+    _pendingCollectionSaves[key!] = this;
+    scheduleMicrotask(_save);
+  }
+
+  /// Saves the contents again after a clear of everything failed, unless a
+  /// change after the clear is already waiting (see `_dropSavesForClear`).
+  void resaveAfterFailedClear(int clearEpoch) {
+    if (key == null || scheduledAt > clearEpoch) return;
+    scheduledAt = _saveEpoch;
+    if (saveScheduled) return;
     saveScheduled = true;
     _pendingCollectionSaves[key!] = this;
     scheduleMicrotask(_save);
@@ -162,10 +182,17 @@ final class _CollectionHooks<C extends Object> {
     if (identical(_pendingCollectionSaves[key], this)) {
       _pendingCollectionSaves.remove(key);
     }
+    // A clear after the change: it must not be written back.
+    if (_clearedSince(key!, scheduledAt)) return;
     final storage = _currentStorage();
     if (storage == null) return;
     try {
-      final contents = cell._snapshot();
+      // During time travel the cell shows a past state: save the live one
+      // (a change made in the same turn as `jumpTo`).
+      final live = _traveling ? Lucia._log?._live : null;
+      final contents = live != null && live.containsKey(cell)
+          ? live[cell] as C
+          : cell._snapshot();
       final json = encode!(contents);
       final expires = expiresAt?.call(contents)?.millisecondsSinceEpoch;
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -173,7 +200,8 @@ final class _CollectionHooks<C extends Object> {
         expires,
         maxAge == null ? null : now + maxAge!.inMilliseconds,
       );
-      final Object? sealed = version == 1 && expiry == null
+      final Object? sealed =
+          version == 1 && expiry == null && !_looksSealed(json)
           ? json
           : _sealSaved(json, version, now, expiry);
       storage.write(key!, sealed).catchError(_storageError);
@@ -184,22 +212,44 @@ final class _CollectionHooks<C extends Object> {
 
   void undoStep() {
     flush();
-    if (past.isEmpty || cell._disposed) return;
-    final step = past.removeLast();
+    if (past.isEmpty || cell._disposed || _refused) return;
+    final step = past.last;
+    // Worked out before the history moves: if it throws, nothing moved.
+    final target = step.revert(cell._value);
+    past.removeLast();
     future.add(step);
-    _replay(step.revert(cell._value), 'undo', step, past, future);
+    _replay(target, 'undo', step, past, future);
   }
 
   void redoStep() {
     flush();
-    if (future.isEmpty || cell._disposed) return;
-    final step = future.removeLast();
+    if (future.isEmpty || cell._disposed || _refused) return;
+    final step = future.last;
+    final target = step.reapply(cell._value);
+    future.removeLast();
     past.add(step);
-    _replay(step.reapply(cell._value), 'redo', step, future, past);
+    _replay(target, 'redo', step, future, past);
+  }
+
+  /// Whether the cell would refuse a change now (time travel, a cancelled
+  /// run): the history then stays as it is, as for `Undo` stores. While
+  /// time traveling the contents are a past state that the steps do not
+  /// apply to.
+  bool get _refused =>
+      _traveling || (_cancelledLive > 0 && cell._inCancelledRun());
+
+  /// Forgets all history; readers of `canUndo` / `canRedo` update.
+  void clear() {
+    final had = past.isNotEmpty || future.isNotEmpty || pending != null;
+    past.clear();
+    future.clear();
+    pending = null;
+    if (had) history?.reportChanged();
   }
 
   /// Applies [target]; if nothing changed (the cell refused: a cancelled
-  /// run, time travel), puts [step] back on [from] and takes it off [to].
+  /// run, time travel; or the change threw), puts [step] back on [from] and
+  /// takes it off [to].
   void _replay(
     C target,
     String name,
@@ -215,10 +265,11 @@ final class _CollectionHooks<C extends Object> {
     } finally {
       _actionExempt--;
       replaying = false;
-    }
-    if (cell._version == before && !cell._sameContents(target)) {
-      to.removeLast();
-      from.add(step);
+      // Also when the change threw: the history matches the contents.
+      if (cell._version == before && !cell._sameContents(target)) {
+        to.removeLast();
+        from.add(step);
+      }
     }
   }
 }
@@ -327,6 +378,7 @@ mixin _CollectionExtras<C extends Object> on _InPlace<C> {
     _track();
     final hooks = _hooks;
     if (hooks == null) return false;
+    _trackHistory(hooks);
     hooks.flush();
     return hooks.past.isNotEmpty;
   }
@@ -336,8 +388,13 @@ mixin _CollectionExtras<C extends Object> on _InPlace<C> {
     _track();
     final hooks = _hooks;
     if (hooks == null) return false;
+    _trackHistory(hooks);
     hooks.flush();
     return hooks.future.isNotEmpty;
+  }
+
+  void _trackHistory(_CollectionHooks<C> hooks) {
+    if (_current != null) (hooks.history ??= Atom()).reportRead();
   }
 
   /// Goes back to the contents before the last change (a `batch` is one
@@ -349,13 +406,7 @@ mixin _CollectionExtras<C extends Object> on _InPlace<C> {
   void redo() => _hooks?.redoStep();
 
   /// Forgets all undo and redo history.
-  void clearHistory() {
-    final hooks = _hooks;
-    if (hooks == null) return;
-    hooks.past.clear();
-    hooks.future.clear();
-    hooks.pending = null;
-  }
+  void clearHistory() => _hooks?.clear();
 
   /// Deletes the saved copy. The current contents are kept (and saved again
   /// at the next change). Does nothing unless the cell has a `persistKey`.
@@ -364,7 +415,9 @@ mixin _CollectionExtras<C extends Object> on _InPlace<C> {
     if (key == null) return Future<void>.value();
     final storage = _currentStorage();
     if (storage == null) return Future<void>.value();
-    return storage.delete(key);
+    final deleted = storage.delete(key);
+    _markCleared(key);
+    return deleted;
   }
 
   @override
@@ -375,7 +428,13 @@ mixin _CollectionExtras<C extends Object> on _InPlace<C> {
 
   @override
   void _replaceForTest(C value) {
-    _hooks?.skipVersion = _version + _versionStep;
+    final hooks = _hooks;
+    hooks?.skipVersion = _version + _versionStep;
+    if (hooks != null && !_disposed && !_sameContents(value)) {
+      // The recorded steps describe the contents being replaced: applied
+      // to the new ones they would go wrong.
+      hooks.clear();
+    }
     super._replaceForTest(value);
   }
 }

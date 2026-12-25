@@ -56,9 +56,110 @@ abstract class PersistedAsyncStore<T> extends AsyncStore<T>
     return AsyncData<T>(value, fromCache: true);
   }
 
+  /// [data] as JSON for the transition log, `(false, null)` when it does
+  /// not convert.
+  (bool, Object?) _dataJson(T data) {
+    try {
+      final json = dataToJson(data);
+      jsonEncode(json);
+      return (true, json);
+    } catch (_) {
+      return (false, null);
+    }
+  }
+
+  /// The kind of [state] for a `TransitionLog` export, so an import can
+  /// rebuild loading and error states and tell exported text from data:
+  /// `{'kind': 'data', 'fromCache': ...}` (the data itself is the entry's
+  /// value), `{'kind': 'loading', 'previousData': ..., ...}`,
+  /// `{'kind': 'error', 'error': text, ...}` or `{'kind': 'text'}` when
+  /// the data did not convert.
+  Map<String, Object?> _logState(Object? state) {
+    const text = {'kind': 'text'};
+    Map<String, Object?>? previous(T? data) {
+      if (data == null) return const {};
+      final (ok, json) = _dataJson(data);
+      return ok ? {'previousData': json} : null;
+    }
+
+    switch (state) {
+      case AsyncData<T>(:final value, :final fromCache):
+        return _dataJson(value).$1
+            ? {'kind': 'data', 'fromCache': fromCache}
+            : text;
+      case AsyncLoading<T>(
+        :final previousData,
+        :final progress,
+        :final attempt,
+      ):
+        final data = previous(previousData);
+        if (data == null) return text;
+        return {
+          'kind': 'loading',
+          ...data,
+          if (progress != null) 'progress': progress,
+          if (attempt != 0) 'attempt': attempt,
+        };
+      case AsyncError<T>(:final error, :final previousData):
+        final data = previous(previousData);
+        if (data == null) return text;
+        return {'kind': 'error', 'error': '$error', ...data};
+      default:
+        return text;
+    }
+  }
+
+  /// A state rebuilt from a `TransitionLog` export ([json] is the entry's
+  /// value, [kind] its [_logState]), with no effect on this store (unlike
+  /// [fromJson], which marks the saved copy). Throws when it is not one.
+  Async<T> _logImport(Object? json, Object? kind) {
+    if (kind is! Map) {
+      // An export without kinds: the value is data or text.
+      return AsyncData<T>(dataFromJson(json), fromCache: true);
+    }
+    T? previous() => kind.containsKey('previousData')
+        ? dataFromJson(kind['previousData'])
+        : null;
+    switch (kind['kind']) {
+      case 'data':
+        return AsyncData<T>(
+          dataFromJson(json),
+          fromCache: kind['fromCache'] == true,
+        );
+      case 'loading':
+        final progress = kind['progress'];
+        final attempt = kind['attempt'];
+        return AsyncLoading<T>(
+          previousData: previous(),
+          progress: progress is num ? progress.toDouble() : null,
+          attempt: attempt is int ? attempt : 0,
+        );
+      case 'error':
+        return AsyncError<T>(
+          '${kind['error']}',
+          StackTrace.empty,
+          previousData: previous(),
+        );
+    }
+    throw const FormatException('not a state');
+  }
+
   @override
   bool _persistable(Async<T> state) =>
       state is AsyncData<T> && !state.fromCache;
+
+  // Fresh data ends the cached copy at once, not when [isFromCache] is next
+  // read: a fresh value identical to the cached one (a small int, a bool)
+  // would otherwise count as cached in the next `AsyncLoading`.
+  @override
+  void _scheduleSave() {
+    final current = _value;
+    if (current is AsyncData<T> && !current.fromCache) {
+      _cached = null;
+      _hasCached = false;
+    }
+    super._scheduleSave();
+  }
 
   /// Whether the data the state shows is still the saved copy: true from
   /// the restored `AsyncData`, through `AsyncLoading` and `AsyncError`
@@ -174,6 +275,8 @@ final class PersistedAsyncCell<T> extends PersistedAsyncStore<T> {
   /// [AsyncStore.load].
   @override
   Future<void> load(FutureOr<T> Function() fetch, {RetryPolicy? retry}) {
+    // From a cancelled run nothing changes, not even what [reload] repeats.
+    if (_cancelledLive > 0 && _inCancelledRun()) return Future<void>.value();
     _lastFetch = fetch;
     _lastRetry = retry;
     return super.load(fetch, retry: retry);

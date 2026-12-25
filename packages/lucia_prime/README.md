@@ -34,11 +34,12 @@ That one import gives you everything in:
 | [lucia_grpc](https://pub.dev/packages/lucia_grpc) | gRPC client with its own HTTP/2 |
 | [lucia_paths](https://pub.dev/packages/lucia_paths) | The app's data and cache folders on every system |
 
-Two more imports, when you need them:
+Three more imports, when you need them:
 
 ```dart
-import 'package:lucia_prime/io.dart';      // dart:io transports for lucia_net and lucia_grpc
-import 'package:lucia_prime/testing.dart'; // test helpers (lucia_test), in test files
+import 'package:lucia_prime/io.dart';          // dart:io transports for lucia_net and lucia_grpc
+import 'package:lucia_prime/testing.dart';     // test helpers (lucia_test) and lucia_net's FakeTransport, in test files
+import 'package:lucia_prime/annotations.dart'; // Lucia's `protected`, kept apart so it never clashes with Flutter's
 ```
 
 ## One package or several

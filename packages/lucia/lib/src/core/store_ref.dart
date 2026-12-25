@@ -142,15 +142,9 @@ final class StoreRef<T extends Object> {
   }
 
   /// [reset] for every reference and family with an app-wide instance
-  /// (test `tearDown`).
-  static void resetAll() {
-    for (final ref in List.of(_live)) {
-      ref.reset();
-    }
-    for (final family in List.of(StoreFamilyRef._live)) {
-      family.resetAll();
-    }
-  }
+  /// (test `tearDown`). A `dispose` that throws does not stop the others:
+  /// all are reset, then the first error is rethrown.
+  static void resetAll() => resetStoreRefsExcept(const {});
 
   /// Calls [body] with [T] as its type argument, for scope lookups.
   R withType<R>(R Function<X extends Object>() body) => body<T>();
@@ -237,11 +231,24 @@ final class StoreFamilyRef<K, T extends Object> {
     if (existing is Disposable) existing.dispose();
   }
 
-  /// Disposes and forgets every app-wide member.
+  /// Disposes and forgets every app-wide member. A `dispose` that throws
+  /// does not stop the others: all are reset, then the first error is
+  /// rethrown.
   void resetAll() {
+    Object? firstError;
+    StackTrace? firstStack;
     for (final key in List.of(_instances.keys)) {
-      reset(key as K);
+      try {
+        reset(key as K);
+      } catch (error, stackTrace) {
+        if (firstError == null) {
+          firstError = error;
+          firstStack = stackTrace;
+        }
+      }
     }
+    final error = firstError;
+    if (error != null) Error.throwWithStackTrace(error, firstStack!);
   }
 
   @override

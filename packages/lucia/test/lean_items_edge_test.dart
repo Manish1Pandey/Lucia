@@ -503,7 +503,8 @@ void main() {
       items[0] = 9;
       items.set([5]);
       items.clear();
-      expect(items.removeLast(), 2);
+      // A removal that returns the element throws: nothing came out.
+      expect(items.removeLast, throwsStateError);
       expect(items.state, [1, 2]);
       expect(heard, 0);
     });

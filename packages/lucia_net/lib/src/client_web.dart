@@ -30,8 +30,10 @@ final class PlatformClient {
 
   /// There is no client object to wrap on web (`httpTransportWith` lives in
   /// `package:lucia_net/io.dart`, which needs `dart:io`).
-  factory PlatformClient.wrap(Object client) =>
-      throw UnsupportedError('httpTransportWith needs dart:io');
+  factory PlatformClient.wrap(
+    Object client, {
+    bool allowHttpsToHttpRedirect = false,
+  }) => throw UnsupportedError('httpTransportWith needs dart:io');
 
   final bool _withCredentials;
   bool _closed = false;

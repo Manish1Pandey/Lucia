@@ -238,6 +238,8 @@ final class Http2Transport implements GrpcTransport {
 
   H2Connection? _conn;
   final Set<H2Connection> _all = {};
+  // Set by terminate(): open calls end as CANCELLED, not connection lost.
+  bool _terminated = false;
   String _authority = '';
   Future<void>? _connecting;
   final List<_H2Call> _waiting = [];
@@ -443,6 +445,7 @@ final class Http2Transport implements GrpcTransport {
   @override
   Future<void> terminate() async {
     _shutdown = true;
+    _terminated = true;
     _backoff?.cancel();
     _state.set(ChannelState.shutdown);
     for (final call in List.of(_waiting)) {
@@ -581,6 +584,9 @@ final class _H2Call implements GrpcStream, GrpcMessageLimit, H2StreamHandler {
   }
 
   void _onMessage(Uint8List payload, int flags) {
+    // A listener may cancel (or the channel fail the call) while an
+    // earlier message from the same DATA piece is delivered: drop the rest.
+    if (_ended || _in.isClosed) return;
     if (flags > 1) {
       throw GrpcError(StatusCode.internal, 'bad message flags $flags');
     }
@@ -645,7 +651,9 @@ final class _H2Call implements GrpcStream, GrpcMessageLimit, H2StreamHandler {
   }) {
     if (_ended) return;
     final GrpcError error;
-    if (unprocessed) {
+    if (_transport._terminated && errorCode == connectionLost) {
+      error = GrpcError(StatusCode.cancelled, 'channel terminated');
+    } else if (unprocessed) {
       error = GrpcError.unprocessed(reason);
     } else {
       error = GrpcError(_codeFor(errorCode), reason);

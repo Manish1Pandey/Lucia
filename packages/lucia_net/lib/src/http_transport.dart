@@ -78,8 +78,15 @@ final class HttpTransport implements Transport {
 
 /// An [HttpTransport] on [client], a `dart:io` `HttpClient` (used by
 /// `httpTransportWith` in `package:lucia_net/io.dart`). Internal.
-HttpTransport httpTransportOn(Object client) =>
-    HttpTransport._(PlatformClient.wrap(client));
+HttpTransport httpTransportOn(
+  Object client, {
+  bool allowHttpsToHttpRedirect = false,
+}) => HttpTransport._(
+  PlatformClient.wrap(
+    client,
+    allowHttpsToHttpRedirect: allowHttpsToHttpRedirect,
+  ),
+);
 
 /// An [HttpTransport] on [client] (internal, for tests).
 HttpTransport httpTransportOnPlatform(PlatformClient client) =>

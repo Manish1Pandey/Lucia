@@ -5,6 +5,29 @@
   </picture>
 </p>
 
+## Unreleased
+
+- Fixed: pausing a gRPC-Web response stream before the response arrived gave no backpressure; the whole body was read into memory.
+- Fixed: `Http2Channel.terminate()` now ends open calls with `cancelled`, as documented, instead of `unavailable` (which retried idempotent calls).
+- Fixed: a call on a `GrpcWebTransport` that was shut down directly fails with `unavailable` instead of `internal`.
+
+- README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
+- Fixed: cancelling a server stream (`.first`, `break`) while more messages sat in the same DATA frame threw an uncaught `StateError` and broke the HTTP/2 connection for every other call.
+- Fixed: two calls with header blocks of 8 KiB or more opened together could send the wrong (corrupted) headers for the first call.
+- Fixed: `grpc-message` with a bare `%` (such as `100% done`) no longer turns into control characters.
+- Fixed: `ConnectionOptions.connectionWindowSize` below 65535 caused a false FLOW_CONTROL_ERROR; the connection window is now at least 65535.
+- Fixed: a long-lived `CancelToken` no longer keeps finished calls in memory.
+- Metadata values must be printable ASCII; other characters fail the call with `internal` instead of being cut to their low byte on the wire.
+- Metadata keys must be printable ASCII (no space or control character); other keys fail the call with `internal` instead of going out under another header name.
+- A `userAgent` with characters outside printable ASCII is sent percent-encoded (UTF-8) instead of as raw or cut bytes.
+- Fixed: a gRPC-Web trailer frame is limited to 64 KiB; a larger length prefix fails the call with `resourceExhausted` instead of buffering up to 2 GiB.
+- Fixed: a long-lived `CancelToken` shared by many calls no longer grows by a listener per call.
+- A server SETTINGS frame with ENABLE_PUSH=1 is now a PROTOCOL_ERROR (RFC 9113 6.5.2).
+- The `user-agent` now reports the package version 0.8.1 (it said 0.8.0).
+- Fixed: a gRPC-Web call whose `Transport` threw something other than a `NetError` (such as an unsupported URL scheme) never ended and raised an uncaught error; it now fails with `internal`.
+- Fixed: a `GrpcTransport` whose `start()` or stream `send()` threw a non-`GrpcError` left the call hanging with an uncaught error; it now fails with `internal`.
+- Fixed: `ConnectionOptions.connectTimeout` is one budget for TCP, TLS and the server's SETTINGS; a slow server could hold a connect for up to twice the limit.
+
 ## 0.8.1
 
 - Braces on every `if` body in the HTTP/2 connection; no behaviour change.

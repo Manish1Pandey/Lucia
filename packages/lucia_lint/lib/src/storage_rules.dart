@@ -60,21 +60,21 @@ class _StorageAfterRunAppVisitor extends SimpleAstVisitor<void> {
         !isClass(setter.enclosingElement, 'Lucia', 'lucia')) {
       return;
     }
-    // The statement holding the assignment, directly inside a block.
-    AstNode? statement = node;
-    while (statement != null &&
-        !(statement is Statement && statement.parent is Block)) {
-      statement = statement.parent;
-    }
-    if (statement == null) return;
-    final block = statement.parent! as Block;
-    for (final earlier in block.statements) {
-      if (identical(earlier, statement)) break;
-      final finder = _RunAppFinder();
-      earlier.accept(finder);
-      if (finder.found) {
-        rule.reportAtNode(node);
-        return;
+    // Each statement holding the assignment directly inside a block, from
+    // the innermost block out to the function body (`runApp(...); if (x)
+    // { Lucia.storage = ...; }`), and the statements before it there.
+    for (AstNode? at = node; at != null; at = at.parent) {
+      if (at is FunctionBody) return;
+      final parent = at.parent;
+      if (at is! Statement || parent is! Block) continue;
+      for (final earlier in parent.statements) {
+        if (identical(earlier, at)) break;
+        final finder = _RunAppFinder();
+        earlier.accept(finder);
+        if (finder.found) {
+          rule.reportAtNode(node);
+          return;
+        }
       }
     }
   }

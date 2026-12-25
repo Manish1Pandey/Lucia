@@ -8,6 +8,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_lucia/flutter_lucia.dart';
 final count = Cell(0);
 final bold = Cell(false);
+class Looks extends Store<bool> {
+  Looks() : super(false);
+  Object get style => state ? 1 : 2;
+  Object colorFor(int x) => state ? x : 0;
+}
+final looks = Looks();
+Object styleOf(Looks l) => l.state;
 ''';
 
 String _widget(String body) =>
@@ -44,6 +51,11 @@ void main() {
       "Watch((c) => Text('\${count.value}', style: c))",
       // Two keys.
       "Watch((context) => Text('\${count.value}', key: 1), key: 2)",
+      // A store getter, method or the store itself would no longer be
+      // followed either.
+      "Watch((context) => Text('\${count.value}', style: looks.style))",
+      "Watch((context) => Text('\${count.value}', style: looks.colorFor(1)))",
+      "Watch((context) => Text('\${count.value}', style: styleOf(looks)))",
       // Already WatchText.
       "WatchText(() => '\${count.value}')",
     ]) {

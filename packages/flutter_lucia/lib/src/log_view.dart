@@ -83,6 +83,10 @@ class LuciaLogBuffer extends LogSink with ChangeNotifier {
   final bool transitions;
 
   final ListQueue<LogViewEntry> _entries = ListQueue();
+
+  /// Entries ever added, evicted ones included: a paused view counts the
+  /// lines it missed from this, as the length stops growing at [limit].
+  int _added = 0;
   late final _Observer _observer = _Observer(this);
   Logger? _logger;
   bool _notifyScheduled = false;
@@ -153,6 +157,7 @@ class LuciaLogBuffer extends LogSink with ChangeNotifier {
 
   void _add(LogViewEntry entry) {
     _entries.addLast(entry);
+    _added++;
     if (_entries.length > limit) _entries.removeFirst();
     _changed();
   }
@@ -326,7 +331,7 @@ class _LuciaLogViewState extends State<LuciaLogView> {
   void _onBuffer() {
     if (!mounted) return;
     if (_paused) {
-      setState(() => _missed = widget.buffer._entries.length - _total);
+      setState(() => _missed = widget.buffer._added - _total);
       return;
     }
     _refilter();
@@ -340,7 +345,7 @@ class _LuciaLogViewState extends State<LuciaLogView> {
         tag: _tag,
         search: _search.text,
       );
-      _total = widget.buffer._entries.length;
+      _total = widget.buffer._added;
       _missed = 0;
       _copied = null;
       _perLevel = List.filled(LogLevel.values.length, 0);

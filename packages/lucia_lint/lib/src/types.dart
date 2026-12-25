@@ -1,4 +1,5 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
@@ -264,4 +265,124 @@ class _Returns extends RecursiveAstVisitor<void> {
     final value = node.expression;
     if (value != null) values.add(value);
   }
+}
+
+/// The parameter [argument] is passed to, by position or by name.
+FormalParameterElement? parameterOf(Expression argument) {
+  final parent = argument.parent;
+  return parent is NamedArgument
+      ? parent.correspondingParameter
+      : argument.correspondingParameter;
+}
+
+/// The `Widget` type among [type] and its supertypes.
+DartType? widgetTypeOf(DartType? type) {
+  if (type is! InterfaceType) return null;
+  for (final t in [type, ...type.allSupertypes]) {
+    if (isClass(t.element, 'Widget', 'flutter')) return t;
+  }
+  return null;
+}
+
+/// The type the place of [expression] takes, or null when unknown (callers
+/// then accept any widget there, as before slots were checked).
+DartType? slotTypeOf(Expression expression) {
+  AstNode child = expression;
+  var parent = expression.parent;
+  // `cond ? A() : B()`, `(A())`, `[if (c) A()]`, `switch (m) { _ => A() }`,
+  // `x ?? A()`: the place around.
+  while (parent is ParenthesizedExpression ||
+      (parent is ConditionalExpression && parent.condition != child) ||
+      parent is IfElement ||
+      parent is ForElement ||
+      (parent is SwitchExpressionCase && parent.expression == child) ||
+      (parent is BinaryExpression &&
+          parent.operator.type == TokenType.QUESTION_QUESTION &&
+          parent.rightOperand == child)) {
+    if (parent is IfElement && parent.expression == child) return null;
+    if (parent is SwitchExpressionCase) {
+      // The case's own place is the switch expression's.
+      child = parent.parent!;
+      parent = child.parent;
+      continue;
+    }
+    child = parent!;
+    parent = parent.parent;
+  }
+  // `w = Text('x');`: the type the assigned variable or property takes.
+  if (parent is AssignmentExpression && parent.rightHandSide == child) {
+    final operator = parent.operator.type;
+    return operator == TokenType.EQ ||
+            operator == TokenType.QUESTION_QUESTION_EQ
+        ? parent.writeType
+        : null;
+  }
+  if (parent is NamedArgument || parent is ArgumentList) {
+    if (child is! Expression) return null;
+    final parameter = parameterOf(child);
+    // `foo<T>(T x)`: T is inferred from the argument itself, so unknown.
+    if (parameter == null || parameter.baseElement.type is TypeParameterType) {
+      return null;
+    }
+    return parameter.type;
+  }
+  if (parent is ListLiteral) {
+    // `<Widget>[Text('x')]`: the written element type.
+    final written = parent.typeArguments?.arguments;
+    if (written != null && written.length == 1) return written.single.type;
+    // `[Text('x')]`: the element type was inferred, from the list's own
+    // place when it has one (`children: [...]`), else from the elements.
+    final outer = slotTypeOf(parent);
+    if (outer is InterfaceType && outer.typeArguments.length == 1) {
+      return outer.typeArguments.single;
+    }
+    return null;
+  }
+  // `Widget w = Text('x');`: the variable's written type. An untyped
+  // `final w = Text('x')` takes its type from the widget, so unknown.
+  if (parent is VariableDeclaration && parent.initializer == child) {
+    final list = parent.parent;
+    if (list is! VariableDeclarationList || list.type == null) return null;
+    return parent.declaredFragment?.element.type;
+  }
+  if (parent is ExpressionFunctionBody || parent is ReturnStatement) {
+    final function = parent!.thisOrAncestorMatching(
+      (n) => n is FunctionExpression || n is MethodDeclaration,
+    );
+    final body = switch (function) {
+      FunctionExpression() => function.body,
+      MethodDeclaration() => function.body,
+      _ => null,
+    };
+    if (body == null || body.isAsynchronous || body.isGenerator) return null;
+    // `Widget header() => Text('x');`: a function declaration (top-level or
+    // local) has its own return type.
+    final declaration = function?.parent;
+    if (declaration is FunctionDeclaration) {
+      // A local function without a written return type infers it from
+      // its body: unknown.
+      if (declaration.returnType == null) return null;
+      return declaration.declaredFragment?.element.returnType;
+    }
+    return switch (function) {
+      // A closure's own return type is inferred from its body (`AppBar`),
+      // so use the return type of the parameter it is passed to, unless
+      // that is a type parameter inferred from the closure itself
+      // (`items.map((s) => Text(s))`).
+      FunctionExpression() => switch (parameterOf(function)) {
+        final parameter? => switch ((
+          parameter.baseElement.type,
+          parameter.type,
+        )) {
+          (FunctionType(returnType: TypeParameterType()), _) => null,
+          (_, FunctionType(:final returnType)) => returnType,
+          _ => null,
+        },
+        _ => null,
+      },
+      MethodDeclaration() => function.declaredFragment?.element.returnType,
+      _ => null,
+    };
+  }
+  return null;
 }

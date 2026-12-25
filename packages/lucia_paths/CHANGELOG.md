@@ -5,6 +5,11 @@
   </picture>
 </p>
 
+## Unreleased
+
+- `storageInAppData()` on the web now opens Lucia's default storage (`lucia:<key>`), the same one Lucia and `openStorage()` use; items saved under the old `lucia:lucia_state.json:` prefix are moved over. Other file names are registered like flutter_lucia's `FileStorage`, so clearing the default storage there leaves them alone.
+- README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
+
 ## 0.8.1
 
 - The logo in the README shows on pub.dev.

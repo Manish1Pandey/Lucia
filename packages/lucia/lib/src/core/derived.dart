@@ -67,13 +67,21 @@ final class Derived<T> extends _Base<T> {
   static List<Derived<Object?>> _debugHot = const [];
 
   static bool _debugReloadInline() {
-    _debugHot = [
-      for (final ref in _debugLive)
-        if (ref.target case final derived? when !derived._disposed) derived,
-    ];
-    reloadInlineFormulas(_debugHot);
+    reloadInlineFormulas(_debugHotList, _debugUseHot);
     return true;
   }
+
+  // The live derived values, taken when a reload starts (a reload asked
+  // for while one runs waits, and then takes its own list).
+  static List<Object> _debugHotList() => [
+    for (final ref in _debugLive)
+      if (ref.target case final derived? when !derived._disposed) derived,
+  ];
+
+  // Set by the reload for as long as it runs, then emptied, so the list
+  // keeps no Derived alive after it.
+  static void _debugUseHot(List<Object> deriveds) =>
+      _debugHot = [for (final d in deriveds) d as Derived<Object?>];
 
   // ignore: unused_element
   static Object? _debugHotGet(int index) =>
@@ -93,7 +101,10 @@ final class Derived<T> extends _Base<T> {
   }
 
   void _debugReassemble() {
-    if (_disposed || _computing || !_hasValue) return;
+    if (_disposed || _computing) return;
+    // A followed Derived in its error state: the new code may fix it, and
+    // the followers hear the recovery (see [_store]).
+    if (!_hasValue && !(_verifiedAt == _failedMark && _hasListeners)) return;
     if (!_hasListeners) {
       // Unwatched: recompute on the next read.
       _hasValue = false;
@@ -104,8 +115,11 @@ final class Derived<T> extends _Base<T> {
       _recompute();
     } catch (_) {
       // The new code throws: let the readers hit the error on their rebuild.
-      _hasValue = false;
-      _verifiedAt = -1;
+      // A new version, so tracking readers (Effect, Derived, Watch) run
+      // again, not only plain listeners.
+      _failed();
+      _bits += _versionStep;
+      _tick();
       _notify();
     }
   }
@@ -114,12 +128,100 @@ final class Derived<T> extends _Base<T> {
   T Function() _compute;
   final Tracker _tracker = Tracker(_noop);
 
-  // A computation that threw, ended by `_unwindTo` (see [_onSourceChanged]).
-  void _aborted() {
+  // A computation that threw, ended by `_unwindTo` (see [_onSourceChanged]);
+  // [error] is what it threw.
+  void _aborted(Object? error, StackTrace? stackTrace) {
     _computing = false;
+    _failed();
     final tracker = _tracker;
     if (tracker._holds) _releaseHeld(tracker, tracker._outer);
+    // A new version, and the tracking readers (a Derived that catches this
+    // error, an Effect, a Watch) run again and meet the error themselves.
+    // The error itself is still reported by the caller; plain listeners
+    // are not called (they hear the recovery, see [_store]).
+    if (_disposed) return;
+    final link = _link;
+    final many = link is _Many ? link : null;
+    final observer = link is _Dep ? link : many?.observer;
+    final list = many?.observers;
+    if (observer == null && list == null) return;
+    _bits += _versionStep;
+    _tick();
+    if (error == null || stackTrace == null) {
+      if (observer != null) {
+        _callObserver(observer);
+      } else if (list != null) {
+        for (final dep in List.of(list)) {
+          _callObserver(dep);
+        }
+      }
+      return;
+    }
+    // While the readers run, a read of this Derived rethrows [error] (its
+    // sources are unchanged, so computing again would only throw again),
+    // and a reader that fails with that same error is not reported: the
+    // caller reports it once. A Derived reader is then aborted with it in
+    // turn, so a chain reports one error once and computes it once.
+    _echoes.add((this, error, stackTrace));
+    try {
+      if (observer != null) {
+        _callEchoing(observer, error);
+      } else if (list != null) {
+        for (final dep in List.of(list)) {
+          _callEchoing(dep, error);
+        }
+      }
+    } finally {
+      _echoes.removeLast();
+    }
   }
+
+  /// The failures being handed to the readers of aborted Derived values
+  /// (see [_aborted]): the Derived, its error and its trace.
+  static final List<(Derived<Object?>, Object, StackTrace)> _echoes = [];
+
+  /// [_callObserver] that does not report [error] again.
+  static void _callEchoing(_Dep dep, Object error) {
+    final saved = _current;
+    try {
+      dep._sourceChanged();
+    } catch (thrown, stackTrace) {
+      _unwindTo(saved, thrown, stackTrace);
+      if (!identical(thrown, error)) {
+        Zone.current.handleUncaughtError(thrown, stackTrace);
+      }
+    }
+  }
+
+  /// Rethrows the error this Derived is handing to its readers (see
+  /// [_aborted]), when none of its sources changed since it threw.
+  void _rethrowEcho() {
+    for (final (derived, error, stackTrace) in _echoes) {
+      if (identical(derived, this)) {
+        bool stale;
+        try {
+          stale = _tracker.isStale;
+        } catch (_) {
+          stale = true;
+        }
+        if (!stale) Error.throwWithStackTrace(error, stackTrace);
+        return;
+      }
+    }
+  }
+
+  /// After a computation threw: the cached value is out of date (its
+  /// sources were already recorded at their new versions), so the next
+  /// read computes again, and throws again while the error lasts.
+  /// Marked with [_failedMark], so the value computed after it is a change
+  /// that the followers hear (see [_store]).
+  void _failed() {
+    _hasValue = false;
+    _verifiedAt = _failedMark;
+  }
+
+  /// [_verifiedAt] after a computation threw (the clock is never negative).
+  static const int _failedMark = -2;
 
   late T _cache;
 
@@ -160,34 +262,56 @@ final class Derived<T> extends _Base<T> {
     if (_computing) return;
     final now = _clockNow;
     if (_hasValue && _verifiedAt == now) return;
-    if (!_hasValue || _tracker.isStale) {
+    if (_echoes.isNotEmpty && !_hasValue) _rethrowEcho();
+    if (!_hasValue || _sourcesStale()) {
       _recompute();
     } else {
       _verifiedAt = now;
     }
   }
 
+  /// [Tracker.isStale], where a source that throws while it is checked (a
+  /// [Derived] whose own compute fails) counts as a change: the compute
+  /// then meets the error itself, and may catch it.
+  bool _sourcesStale() {
+    try {
+      return _tracker.isStale;
+    } catch (_) {
+      return true;
+    }
+  }
+
   @override
   void _onFirstListener() {
-    if (!_hasValue) {
-      _recompute();
-    } else if (_tracker.isStale) {
-      final link = _link;
-      if (link is _Dep || link is _Many && link.observer != null) {
+    // A compute that throws is not rethrown here: the reader saw (or will
+    // see) the error on its own read, and the follower stays subscribed to
+    // what the computation read, so it hears the recovery. Rethrowing
+    // would end, say, an Effect whose body caught the error.
+    // The first follower comes after the error: what it reads now is a
+    // catch-up, not a recovery it hears (F1).
+    if (_verifiedAt == _failedMark) _verifiedAt = -1;
+    try {
+      if (!_hasValue) {
         _recompute();
-      } else {
-        // The first follower is a listener: it hears only changes made
-        // after it was added, not this catching up (F1). Without a value
-        // the recompute stores the new one without notifying.
-        _hasValue = false;
-        try {
+      } else if (_tracker.isStale) {
+        final link = _link;
+        if (link is _Dep || link is _Many && link.observer != null) {
           _recompute();
-        } catch (_) {
-          _hasValue = true;
-          rethrow;
+        } else {
+          // The first follower is a listener: it hears only changes made
+          // after it was added, not this catching up (F1). Without a value
+          // the recompute stores the new one without notifying.
+          _hasValue = false;
+          _recompute();
         }
+      } else {
+        _tracker.subscribe();
       }
-    } else {
+    } catch (_) {
+      // [_recompute] marked the value out of date and subscribed; when the
+      // throw came from a deeper Derived in the staleness check, nothing
+      // did yet: do it here, so the follower hears the recovery.
+      _failed();
       _tracker.subscribe();
     }
   }
@@ -229,6 +353,7 @@ final class Derived<T> extends _Base<T> {
       value = tracker.track(_compute, subscribe: _hasListeners);
     } catch (_) {
       _computing = false;
+      _failed();
       if (tracker._holds) _releaseHeld(tracker, outer);
       rethrow;
     }
@@ -242,6 +367,10 @@ final class Derived<T> extends _Base<T> {
   @pragma('vm:prefer-inline')
   void _store(T value, int startedAt, Tracker? outer) {
     final hadValue = _hasValue;
+    // A value again after an error is a change the followers hear, also
+    // when a read brings it before the push does (only the F1 catch-up of
+    // a first follower stays silent, see [_onFirstListener]).
+    final notifies = hadValue || _verifiedAt == _failedMark;
     _verifiedAt = startedAt;
     if (hadValue &&
         (_bits & _hookFlag != 0 && _customEquals != null
@@ -257,7 +386,7 @@ final class Derived<T> extends _Base<T> {
     _hasValue = true;
     _bits += _versionStep;
     assert(hadValue || _debugDerivedReadSomething(this));
-    if (hadValue) {
+    if (notifies) {
       if (outer == null) {
         _notify();
       } else {

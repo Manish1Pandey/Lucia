@@ -43,12 +43,30 @@ mixin CellsState<W extends StatefulWidget> on State<W> {
   MapCell<K, V> mapCell<K, V>([Map<K, V> initial = const {}]) =>
       own(MapCell<K, V>(initial));
 
+  /// Disposes every owned object, newest first. One whose `dispose`
+  /// throws does not stop the rest: all are disposed, `super.dispose()`
+  /// runs, and the first error is rethrown at the end.
   @override
   void dispose() {
-    for (final owned in _owned.reversed) {
-      owned.dispose();
+    Object? firstError;
+    StackTrace? firstStack;
+    try {
+      for (final owned in _owned.reversed) {
+        try {
+          owned.dispose();
+        } catch (error, stack) {
+          if (firstError == null) {
+            firstError = error;
+            firstStack = stack;
+          }
+        }
+      }
+      _owned.clear();
+    } finally {
+      super.dispose();
     }
-    _owned.clear();
-    super.dispose();
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError, firstStack!);
+    }
   }
 }

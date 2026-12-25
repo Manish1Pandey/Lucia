@@ -12,6 +12,11 @@ import 'src/http_transport.dart' show httpTransportOn;
 /// (`findProxy`), certificates (`SecurityContext`, `badCertificateCallback`),
 /// user agent, idle timeout. Closing the transport closes [client].
 ///
+/// Redirects are followed by Lucia, not by [client], with the same rules
+/// as the default transport: only a safe header allow-list goes to another
+/// origin, and a redirect from `https` to plain `http` fails unless
+/// [allowHttpsToHttpRedirect] is set.
+///
 /// ```dart
 /// final net = Net(
 ///   baseUrl: 'https://api.shop.dev',
@@ -21,7 +26,11 @@ import 'src/http_transport.dart' show httpTransportOn;
 ///   ),
 /// );
 /// ```
-HttpTransport httpTransportWith(HttpClient client) => httpTransportOn(client);
+HttpTransport httpTransportWith(
+  HttpClient client, {
+  bool allowHttpsToHttpRedirect = false,
+}) =>
+    httpTransportOn(client, allowHttpsToHttpRedirect: allowHttpsToHttpRedirect);
 
 /// A [FormFile] read from [path] while it is sent.
 FormFile fileFromPath(
@@ -31,9 +40,9 @@ FormFile fileFromPath(
   String contentType = 'application/octet-stream',
 }) {
   final file = File(path);
-  return FormFile.stream(
+  return FormFile.open(
     field,
-    file.openRead(),
+    file.openRead,
     file.lengthSync(),
     filename: filename ?? file.uri.pathSegments.last,
     contentType: contentType,

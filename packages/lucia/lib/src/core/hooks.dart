@@ -345,7 +345,9 @@ R _laneAction<R>(
     case Concurrency.droppable:
       if (running is R) return running as R;
     case Concurrency.restartable:
-      lane.run?.cancel();
+      lane.run
+        ?..superseded = true
+        ..cancel();
     case Concurrency.sequential:
       if (running != null && running is R) {
         // `whenComplete` and `catchError` keep the running future's own
@@ -385,7 +387,7 @@ TransitionLog _importLog(
   final byType = <String, _StoreCore<Object?>>{};
   for (final store in stores) {
     if (store is! _StoreCore<Object?>) continue;
-    final label = _labels[store];
+    final label = store.label;
     if (label != null) byLabel.putIfAbsent(label, () => store);
     byType.putIfAbsent('${luciaShownType(store)}', () => store);
   }
@@ -397,8 +399,12 @@ TransitionLog _importLog(
     final store =
         (label is String ? byLabel[label] : null) ?? byType[item['store']];
     if (store == null) continue;
-    final (okPrevious, previous) = _importValue(store, item['previous']);
-    final (okNext, next) = _importValue(store, item['next']);
+    final (okPrevious, previous) = _importValue(
+      store,
+      item['previous'],
+      item['previousAsync'],
+    );
+    final (okNext, next) = _importValue(store, item['next'], item['nextAsync']);
     if (!okPrevious || !okNext) continue;
     final seq = item['seq'];
     if (first && seq is int) log._dropped = seq;
@@ -424,15 +430,24 @@ TransitionLog _importLog(
 }
 
 /// [json] as a state of [store]: through `fromJson` for a [Persist] store,
-/// else as is; `(false, null)` when it is not a state of that store.
-(bool, Object?) _importValue(_StoreCore<Object?> store, Object? json) {
-  Object? value = json;
-  if (store is Persist) {
-    try {
-      value = store.fromJson(json);
-    } catch (_) {
-      return (false, null);
-    }
+/// else typed by `_importable` (a decoded list or map as the store's own
+/// collection type); `(false, null)` when it is not a state of that store.
+/// A [PersistedAsyncStore] value is rebuilt from its exported [asyncKind]
+/// instead, without `fromJson`'s mark on the live store.
+(bool, Object?) _importValue(
+  _StoreCore<Object?> store,
+  Object? json, [
+  Object? asyncKind,
+]) {
+  final Object? value;
+  try {
+    value = switch (store) {
+      PersistedAsyncStore<Object?>() => store._logImport(json, asyncKind),
+      Persist() => store.fromJson(json),
+      _ => store._importable(json),
+    };
+  } catch (_) {
+    return (false, null);
   }
   return store._accepts(value) ? (true, value) : (false, null);
 }

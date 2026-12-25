@@ -24,7 +24,8 @@ import 'lambda_source.dart';
 const _core = 'package:lucia/src/core.dart';
 
 bool _running = false;
-List<Object>? _again;
+bool _again = false;
+List<Object> _inUse = const [];
 bool _warned = false;
 
 /// Where each Derived's formula sits in its file, kept after a swap: the
@@ -42,26 +43,40 @@ final class _Site {
   bool inInstance = false;
 }
 
-/// Reloads the inline formulas of [deriveds] (the live Derived values, in
-/// the order `Derived._debugHotGet` and `Derived._debugHotSwap` index them).
-void reloadInlineFormulas(List<Object> deriveds) {
-  if (deriveds.isEmpty) return;
+/// Reloads the inline formulas of the live Derived values that [live]
+/// returns. [use] hands the list to `Derived._debugHotGet` and
+/// `Derived._debugHotSwap`, which index it, for as long as the reload
+/// runs; it is emptied afterwards, so it keeps no Derived alive. A reload
+/// asked for while one runs waits for it and then takes its own list: the
+/// running one keeps indexing the list it started with.
+void reloadInlineFormulas(
+  List<Object> Function() live,
+  void Function(List<Object> deriveds) use,
+) {
   if (_running) {
-    _again = deriveds;
+    _again = true;
     return;
   }
+  final deriveds = live();
+  if (deriveds.isEmpty) return;
   _running = true;
+  use(_inUse = deriveds);
   unawaited(
     _reload(deriveds)
         .catchError((Object e) => _warn('inline formula reload failed: $e'))
         .whenComplete(() {
+          use(_inUse = const []);
           _running = false;
           final next = _again;
-          _again = null;
-          if (next != null) reloadInlineFormulas(next);
+          _again = false;
+          if (next) reloadInlineFormulas(live, use);
         }),
   );
 }
+
+/// The Derived values the running reload indexes (empty when none runs).
+/// For tests.
+List<Object> debugInlineReloadDeriveds() => List.of(_inUse);
 
 void _warn(String message) {
   if (_warned) return;

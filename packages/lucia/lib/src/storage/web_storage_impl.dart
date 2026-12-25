@@ -42,6 +42,38 @@ final class WebStorage implements ClearableStorage {
     } catch (error) {
       throw StateError('This browser does not allow localStorage: $error');
     }
+    _register(prefix);
+  }
+
+  /// The `localStorage` item listing every prefix a [WebStorage] used on
+  /// this site, so [clear] can leave the items of a longer prefix alone
+  /// (`'lucia:'` and `'lucia:admin:'`) even when that storage is not open.
+  static const String _prefixesItem = '\u0000lucia.webStoragePrefixes';
+
+  static List<String> _prefixes() {
+    try {
+      final text = _localStorage.getItem(_prefixesItem);
+      if (text == null) return const [];
+      final list = jsonDecode(text);
+      return list is List
+          ? [
+              for (final p in list)
+                if (p is String) p,
+            ]
+          : const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static void _register(String prefix) {
+    try {
+      final known = _prefixes();
+      if (known.contains(prefix)) return;
+      _localStorage.setItem(_prefixesItem, jsonEncode([...known, prefix]));
+    } catch (_) {
+      // Only [clear] uses the list; storing still works without it.
+    }
   }
 
   /// Same as [WebStorage.new], as a future: the same call shape as
@@ -95,14 +127,26 @@ final class WebStorage implements ClearableStorage {
   }
 
   /// Removes every item that starts with this storage's prefix (other
-  /// items of the site are left alone).
+  /// items of the site are left alone). Items of another [WebStorage]
+  /// whose prefix starts with this one (`'lucia:admin:'` under the default
+  /// `'lucia:'`) are kept too, so such a key of this storage (`'admin:y'`)
+  /// is not cleared: avoid keys that start with another storage's prefix.
   @override
   Future<void> clear() {
     try {
+      final others = [
+        for (final p in _prefixes())
+          if (p.length > _prefix.length && p.startsWith(_prefix)) p,
+      ];
       final names = <String>[];
       for (var i = 0; i < _localStorage.length; i++) {
         final name = _localStorage.key(i);
-        if (name != null && name.startsWith(_prefix)) names.add(name);
+        if (name != null &&
+            name != _prefixesItem &&
+            name.startsWith(_prefix) &&
+            !others.any(name.startsWith)) {
+          names.add(name);
+        }
       }
       for (final name in names) {
         _localStorage.removeItem(name);

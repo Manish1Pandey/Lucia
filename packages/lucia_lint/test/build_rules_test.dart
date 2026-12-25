@@ -196,6 +196,302 @@ class Bad extends StatelessWidget {
     });
   });
 
+  group('WrapInWatch and typed slots', () {
+    Future<String> fix(LuciaRuleTest t, String body) async {
+      final code =
+          '''$_head
+final signedIn = Cell(false);
+class Page extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => $body;
+}
+''';
+      await t.assertDiagnostics(code, [
+        t.lint(at(code, 'signedIn.value'), 'signedIn.value'.length),
+      ]);
+      return t.applyFix(ReadOutsideWatch.code, WrapInWatch.new, code);
+    }
+
+    ruleTest('wraps the Scaffold, not the AppBar', ReadOutsideWatch.new, (
+      t,
+    ) async {
+      final fixed = await fix(
+        t,
+        'Scaffold(appBar: AppBar(centerTitle: signedIn.value))',
+      );
+      expect(
+        fixed,
+        contains(
+          '=> Watch((context) => '
+          'Scaffold(appBar: AppBar(centerTitle: signedIn.value)));',
+        ),
+      );
+    });
+
+    ruleTest(
+      'wraps past an AppBar with a read in actions',
+      ReadOutsideWatch.new,
+      (t) async {
+        final fixed = await fix(
+          t,
+          'Scaffold(appBar: AppBar(actions: [if (signedIn.value) SizedBox()]))',
+        );
+        expect(fixed, contains('=> Watch((context) => Scaffold(appBar:'));
+      },
+    );
+
+    ruleTest(
+      'wraps a widget in a switch-expression arm',
+      ReadOutsideWatch.new,
+      (t) async {
+        // Inside a Column, so a slot left unknown would wrap the Column.
+        final fixed = await fix(
+          t,
+          'Column(children: [switch (signedIn.hashCode) '
+          "{ _ => Text('\${signedIn.value}') }])",
+        );
+        expect(
+          fixed,
+          contains("_ => Watch((context) => Text('\${signedIn.value}'))"),
+        );
+      },
+    );
+
+    ruleTest('wraps the right side of ??', ReadOutsideWatch.new, (t) async {
+      final fixed = await fix(
+        t,
+        "Column(children: [(null as Widget?) ?? Text('\${signedIn.value}')])",
+      );
+      expect(
+        fixed,
+        contains("?? Watch((context) => Text('\${signedIn.value}'))"),
+      );
+    });
+
+    ruleTest('wraps a widget assigned to a variable', ReadOutsideWatch.new, (
+      t,
+    ) async {
+      final code = '''$_head
+final signedIn = Cell(false);
+class Page extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    Widget w;
+    w = Text('\${signedIn.value}');
+    return w;
+  }
+}
+''';
+      await t.assertDiagnostics(code, [
+        t.lint(at(code, 'signedIn.value'), 'signedIn.value'.length),
+      ]);
+      final fixed = await t.applyFix(
+        ReadOutsideWatch.code,
+        WrapInWatch.new,
+        code,
+      );
+      expect(
+        fixed,
+        contains("w = Watch((context) => Text('\${signedIn.value}'));"),
+      );
+    });
+
+    ruleTest(
+      'no fix for a widget assigned to a variable that needs a subtype',
+      ReadOutsideWatch.new,
+      (t) async {
+        // `bar` takes a PreferredSizeWidget, which a Watch is not.
+        final code = '''$_head
+final signedIn = Cell(false);
+class Page extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    PreferredSizeWidget? bar;
+    bar = AppBar(centerTitle: signedIn.value);
+    return Scaffold(appBar: bar);
+  }
+}
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'signedIn.value'), 'signedIn.value'.length),
+        ]);
+        expect(await t.countFixes(ReadOutsideWatch.code, WrapInWatch.new), 0);
+      },
+    );
+
+    ruleTest('wraps a widget in a builder closure', ReadOutsideWatch.new, (
+      t,
+    ) async {
+      final fixed = await fix(
+        t,
+        "Builder(builder: (c) => Text('\${signedIn.value}'))",
+      );
+      expect(
+        fixed,
+        contains(
+          "Builder(builder: (c) => Watch((context) => Text('\${signedIn.value}')))",
+        ),
+      );
+    });
+
+    ruleTest(
+      'does not climb out of an itemBuilder closure',
+      ReadOutsideWatch.new,
+      (t) async {
+        final fixed = await fix(
+          t,
+          'ListView.builder(itemBuilder: (context, i) { '
+          "final title = Text('\${signedIn.value}'); "
+          'return Column(children: [title]); })',
+        );
+        expect(
+          fixed,
+          contains(
+            "final title = Watch((context) => Text('\${signedIn.value}'));",
+          ),
+        );
+        expect(fixed, isNot(contains('Watch((context) => ListView')));
+      },
+    );
+  });
+
+  group('lucia_read_outside_watch in WatchWidget', () {
+    ruleTest('leaves reads in WatchWidget.build', ReadOutsideWatch.new, (
+      t,
+    ) async {
+      await t.assertNoDiagnostics('''$_head
+final count = Cell(0);
+class Total extends WatchWidget {
+  @override
+  Widget build(BuildContext c) => Column(children: [
+    Text('\${count.value}'),
+    for (final n in [1, 2].map((i) => i + count.value)) Text('\$n'),
+  ]);
+}
+''');
+    });
+
+    ruleTest(
+      'leaves reads in State of WatchStatefulWidget',
+      ReadOutsideWatch.new,
+      (t) async {
+        await t.assertNoDiagnostics('''$_head
+final count = Cell(0);
+class Total extends WatchStatefulWidget {
+  const Total();
+}
+class _TotalState extends State<Total> {
+  @override
+  Widget build(BuildContext c) => Text('\${count.value}');
+}
+''');
+      },
+    );
+
+    ruleTest(
+      'leaves reads in ListCell.map and SetCell.where in WatchWidget.build',
+      ReadOutsideWatch.new,
+      collectionHelpers: true,
+      (t) async {
+        await t.assertNoDiagnostics('''$_head
+final mark = Cell('*');
+final todos = ListCell<String>();
+final tags = SetCell<String>();
+class Page extends WatchWidget {
+  @override
+  Widget build(BuildContext c) => Column(children: [
+    ...todos.map((t) => Text('\$t \${mark.value}')),
+    ...tags.where((t) => t != mark.value).map((t) => Text(t)),
+    ...todos.expand((t) => [Text('\$t \${mark.value}')]),
+  ]);
+}
+''');
+      },
+    );
+
+    ruleTest(
+      'still flags a Builder closure in WatchWidget.build',
+      ReadOutsideWatch.new,
+      (t) async {
+        final code = '''$_head
+final count = Cell(0);
+class Total extends WatchWidget {
+  @override
+  Widget build(BuildContext c) =>
+      Builder(builder: (context) => Text('\${count.value}'));
+}
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'count.value'), 'count.value'.length),
+        ]);
+      },
+    );
+
+    ruleTest(
+      'flags a builder handed to a non-widget object in WatchWidget.build',
+      ReadOutsideWatch.new,
+      (t) async {
+        final code = '''$_head
+final count = Cell(0);
+class ChildDelegate {
+  const ChildDelegate(this.builder);
+  final Widget Function(BuildContext, int) builder;
+}
+class Sliver extends Widget {
+  const Sliver({required this.delegate});
+  final ChildDelegate delegate;
+}
+class Total extends WatchWidget {
+  @override
+  Widget build(BuildContext c) => Sliver(
+    delegate: ChildDelegate((context, i) => Text('\${count.value}')),
+  );
+}
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'count.value'), 'count.value'.length),
+        ]);
+      },
+    );
+
+    ruleTest(
+      'flags a builder stored in a variable in WatchWidget.build',
+      ReadOutsideWatch.new,
+      (t) async {
+        final code = '''$_head
+final count = Cell(0);
+class Total extends WatchWidget {
+  @override
+  Widget build(BuildContext c) {
+    final b = (BuildContext context) => Text('\${count.value}');
+    return Builder(builder: b);
+  }
+}
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'count.value'), 'count.value'.length),
+        ]);
+      },
+    );
+
+    ruleTest(
+      'leaves widget closures run in place by dart:core in WatchWidget.build',
+      ReadOutsideWatch.new,
+      (t) async {
+        await t.assertNoDiagnostics('''$_head
+final count = Cell(0);
+class Total extends WatchWidget {
+  @override
+  Widget build(BuildContext c) => Column(children: [
+    ...[1, 2].map((i) => Text('\${i + count.value}')),
+    ...List.generate(2, (i) => Text('\${i + count.value}')),
+  ]);
+}
+''');
+      },
+    );
+  });
+
   group('lucia_change_during_build', () {
     const source = '''$_head
 class Bad extends StatelessWidget {

@@ -29,13 +29,29 @@ final class _Compiled {
   ]) {
     var p = 0;
     final path = <String>[];
+    // An empty, `.` or `..` segment has no URL of its own: `Uri` drops dot
+    // segments (even written as `%2E`) and an empty segment reads as a
+    // trailing slash, so the URL would open another screen.
+    String segment(String value, String name) {
+      if (value.isEmpty || value == '.' || value == '..') {
+        throw ArgumentError.value(
+          value,
+          name,
+          'Lucia Nav: a path segment of $template cannot be empty, "." or ".."',
+        );
+      }
+      return Uri.encodeComponent(value);
+    }
+
     for (final s in segments) {
       if (s.startsWith(':')) {
-        path.add(Uri.encodeComponent(params[p]!._format(args[p++])));
+        path.add(segment(params[p]!._format(args[p++]), s.substring(1)));
       } else if (s.startsWith('*')) {
         // The rest of the path: its slashes stay slashes.
         final rest = params[p]!._format(args[p++]);
-        path.addAll(rest.split('/').map(Uri.encodeComponent));
+        for (final piece in rest.split('/')) {
+          path.add(segment(piece, s.substring(1)));
+        }
       } else {
         path.add(Uri.encodeComponent(s));
       }
@@ -93,7 +109,14 @@ final class _Trie {
 
   static _Match? _read(_Compiled c, List<String> raw, Uri uri) {
     final args = List<Object?>.filled(raw.length, null);
+    // A value with an empty, `.` or `..` piece has no URL of its own
+    // ([_Compiled.uriFor] refuses it), so the URL opens no screen.
+    bool bad(String v) => v.isEmpty || v == '.' || v == '..';
+    final restAt = c.segments.isNotEmpty && c.segments.last.startsWith('*')
+        ? raw.length - 1
+        : -1;
     for (var p = 0; p < raw.length; p++) {
+      if (p == restAt ? raw[p].split('/').any(bad) : bad(raw[p])) return null;
       final value = c.params[p]!._parse(raw[p]);
       if (value == null) return null;
       args[p] = value;
@@ -139,9 +162,23 @@ final class _Trie {
 }
 
 final class _Decision {
-  _Decision.allowed(this.uri, _Match this.match) : stay = false, error = null;
-  _Decision.missing(this.uri, [this.error]) : match = null, stay = false;
-  const _Decision.stay() : uri = null, match = null, stay = true, error = null;
+  _Decision.allowed(this.uri, _Match this.match, {this.redirected = false})
+    : stay = false,
+      error = null;
+  _Decision.missing(this.uri, [this.error])
+    : match = null,
+      stay = false,
+      redirected = false;
+  const _Decision.stay()
+    : uri = null,
+      match = null,
+      stay = true,
+      error = null,
+      redirected = false;
+
+  /// Whether a guard sent the navigation somewhere else on the way to
+  /// [match] (it is not the location first asked for).
+  final bool redirected;
 
   final Uri? uri;
   final _Match? match;
@@ -163,6 +200,7 @@ final class _Request {
     this.replaceHistory = false,
     this.force = false,
     this.keep,
+    this.recovered = false,
   });
 
   final _Op op;
@@ -178,7 +216,54 @@ final class _Request {
 
   /// [Nav.pushAndClear]: the screen to keep (and everything below it).
   final bool Function(Uri location)? keep;
+
+  /// A guard recovered: this screen takes the place of the error page on
+  /// top, opening where a push of it would (inside the shell or tab below
+  /// it), not around it in new containers.
+  final bool recovered;
   int token = 0;
+
+  /// What the guards that decided this request read: followed from the
+  /// moment it is shown, dropped when it is not.
+  _GuardWatch? watch;
+
+  /// For a location from the platform: completes once the request was
+  /// shown, refused or replaced by a newer one.
+  Completer<void>? landed;
+
+  void land() {
+    final l = landed;
+    if (l != null && !l.isCompleted) l.complete();
+  }
+}
+
+/// What one decision's guards read, along the whole redirect chain: one
+/// tracker for the part before the first `await`, one more for each part
+/// that resumes after one. A part that resumes adds to the watch, never
+/// replaces what earlier parts read.
+final class _GuardWatch {
+  _GuardWatch(this.onStale);
+
+  final void Function() onStale;
+  final List<Tracker> _trackers = [];
+  bool closed = false;
+
+  /// Runs [fn], following what it reads (nothing once [closed]).
+  R track<R>(R Function() fn) {
+    if (closed) return fn();
+    final tracker = Tracker(onStale);
+    _trackers.add(tracker);
+    return tracker.track(fn);
+  }
+
+  /// Stops following everything.
+  void close() {
+    closed = true;
+    for (final t in _trackers) {
+      t.unsubscribe();
+    }
+    _trackers.clear();
+  }
 }
 
 /// One leave check of a screen ([ScreenBase.leave] or a [LeaveGuard]).
@@ -503,6 +588,19 @@ extension _Tree on Nav {
     WidgetsBinding.instance.addPostFrameCallback((_) => stack.hero?.dispose());
   }
 
+  /// The URL of [page], a screen above [leaf] on its path. A value with no
+  /// URL of its own (a parse that made it empty, `.` or `..`) keeps the
+  /// leaf's URL as it came, cut to [page]'s segments, instead of throwing
+  /// halfway through the change.
+  Uri _parentUri(_Compiled page, _PageNode leaf) {
+    try {
+      return page.uriFor(leaf.args.sublist(0, page.arity));
+    } on ArgumentError {
+      final pieces = leaf.uri.pathSegments.take(page.segments.length);
+      return Uri(path: '/${pieces.map(Uri.encodeComponent).join('/')}');
+    }
+  }
+
   /// Rebuilds the stack for [leaf] with its parents (go), keeping screens
   /// that stay (same screen, same location) and the other tabs' stacks.
   void _goTo(_PageNode leaf) {
@@ -532,7 +630,7 @@ extension _Tree on Nav {
         _root,
         steps.sublist(0, parentAt + 1),
         0,
-        _PageNode(parent, args, parent.uriFor(args), null),
+        _PageNode(parent, args, _parentUri(parent, leaf), null),
       );
     }
     final kept = <_Node>{};
@@ -541,9 +639,7 @@ extension _Tree on Nav {
       final page = steps[i].page;
       if (page == null) continue;
       final isLeaf = i == steps.length - 1;
-      final uri = isLeaf
-          ? leaf.uri
-          : page.uriFor(leaf.args.sublist(0, page.arity));
+      final uri = isLeaf ? leaf.uri : _parentUri(page, leaf);
       final previous = k < old.length ? old[k] : null;
       k++;
       if (previous != null &&
@@ -654,7 +750,7 @@ extension _Tree on Nav {
           if (same) kept.add(previous);
           _place(stack, node);
         } else {
-          final uri = page.uriFor(leaf.args.sublist(0, page.arity));
+          final uri = _parentUri(page, leaf);
           if (previous is _PageNode &&
               identical(previous.c, page) &&
               previous.uri == uri) {

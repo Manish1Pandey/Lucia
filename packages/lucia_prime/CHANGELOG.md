@@ -5,6 +5,15 @@
   </picture>
 </p>
 
+## Unreleased
+
+- The minimum Flutter version is now 3.47.0, the same as lucia_router needs.
+- `package:lucia_prime/testing.dart` also exports `lucia_net`'s test
+  transport (`FakeTransport`, `FakeRequest`), and the new
+  `package:lucia_prime/annotations.dart` exports Lucia's `protected`.
+- The README lists all three extra imports (`io.dart`, `testing.dart`,
+  `annotations.dart`).
+
 ## 0.8.0
 
 First release: re-exports `flutter_lucia` (with `lucia`), `lucia_router`,

@@ -117,6 +117,12 @@ void main() {
       await call.sendText('two');
       call.finish(StatusCode.dataLoss, message: 'lost');
     },
+    '/test.Echo/BigMeta': (call) async {
+      await call.messages.first;
+      final big = call.headers['x-big'] ?? '';
+      await call.sendText('${big.length}${big.isEmpty ? '' : big[0]}');
+      call.finish(0);
+    },
     '/test.Echo/Metadata': (call) async {
       await call.messages.first;
       final echo = {
@@ -295,6 +301,37 @@ void main() {
   });
 
   group('metadata and status', () {
+    test('user-agent carries the pubspec version', () async {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      final version = RegExp(
+        r'^version:\s*(\S+)',
+        multiLine: true,
+      ).firstMatch(pubspec)!.group(1);
+      final seen =
+          jsonDecode(await channel.unary(text('Metadata'), 'x'))
+              as Map<String, Object?>;
+      expect(seen['user-agent'], 'lucia-grpc-dart/$version');
+    });
+
+    test('two calls with header blocks over 8 KiB opened together', () async {
+      // Each block is queued before the flush; the second must not
+      // overwrite the first (HpackBuffer is reused per stream).
+      final a = channel.unary(
+        text('BigMeta'),
+        'a',
+        options: CallOptions(metadata: {'x-big': '~' * 9000}),
+      );
+      final b = channel.unary(
+        text('BigMeta'),
+        'b',
+        options: CallOptions(metadata: {'x-big': '|' * 9000}),
+      );
+      expect(await Future.wait([a, b]).timeout(const Duration(seconds: 10)), [
+        '9000~',
+        '9000|',
+      ]);
+    });
+
     test('headers, trailers and reserved names', () async {
       final call = channel.callSingle(
         text('Metadata'),
@@ -486,6 +523,31 @@ void main() {
   });
 
   group('deadlines and cancellation', () {
+    test('a live CancelToken does not keep finished calls', () async {
+      final token = CancelToken();
+      Future<WeakReference<Object>> run() async {
+        final call = channel.callSingle(
+          unaryM,
+          'x',
+          options: CallOptions(cancel: token),
+        );
+        await call.responses.toList();
+        await call.trailers;
+        return WeakReference(call);
+      }
+
+      final ref = await run();
+      for (var i = 0; i < 50 && ref.target != null; i++) {
+        // Allocate to force collections.
+        var junk = [for (var j = 0; j < 100; j++) Uint8List(100000)];
+        junk = const [];
+        expect(junk, isEmpty);
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(ref.target, isNull);
+      expect(token.isCancelled, isFalse);
+    });
+
     test('a deadline fails the call and resets the stream', () async {
       final watch = Stopwatch()..start();
       await expectLater(

@@ -218,7 +218,11 @@ final class NetSocket implements Disposable {
       channel.send(message);
       return;
     }
-    if (_queue.length >= _queueLimit) _queue.removeAt(0);
+    // A limit of 0 (or less) keeps nothing while offline: drop the message.
+    if (_queueLimit <= 0) return;
+    while (_queue.length >= _queueLimit) {
+      _queue.removeAt(0);
+    }
     _queue.add(message);
   }
 
@@ -287,6 +291,11 @@ final class NetSocket implements Disposable {
     _channel = channel;
     _openedAt = _clock.elapsedMicroseconds;
     _lastError = null;
+    // The queue goes out before the state turns open, so a message sent
+    // from an open listener follows the ones that waited.
+    final waiting = [..._queue];
+    _queue.clear();
+    waiting.forEach(channel.send);
     _state.set(SocketState.open);
     Lucia.logger.log(LogLevel.debug, 'socket ${url.path} open', tag: _tag);
     _subscription = channel.messages.listen(
@@ -315,9 +324,6 @@ final class NetSocket implements Disposable {
         );
       },
     );
-    final waiting = [..._queue];
-    _queue.clear();
-    waiting.forEach(channel.send);
   }
 
   /// The connection failed or ended with [error]: wait and try again, or

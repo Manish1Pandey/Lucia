@@ -228,13 +228,15 @@ void _listenToStream<T>(
     assert(_debugChangedAfterDispose(store));
     return;
   }
+  // From a cancelled run nothing changes, so nothing is dropped either.
+  if (_cancelledLive > 0 && store._inCancelledRun()) return;
   _stopListening(store);
   store._loadToken++; // a load still running is older: its result is dropped
   final run = _Run(name, trace);
   store._tasks.putIfAbsent(_listenToKey, _TaskState.new).current = run;
   store._more.runs.add(run);
   final now = store.peek;
-  if (now is! AsyncLoading<T> || now.progress != null) {
+  if (now is! AsyncLoading<T> || now.progress != null || now.attempt != 0) {
     store._set(AsyncLoading<T>(previousData: now.data), name);
   }
   final subscription = runZoned(
@@ -416,6 +418,18 @@ Future<void> _until(bool Function() condition, {Duration? timeout}) {
     if (met) {
       finish();
       return;
+    }
+    // Let go of the sources the condition no longer reads: their disposal
+    // cannot keep it from being met any more.
+    if (unhooks.isNotEmpty) {
+      final read = {for (final dep in tracker._deps) dep.source};
+      final gone = [
+        for (final source in unhooks.keys)
+          if (!read.contains(source)) source,
+      ];
+      for (final source in gone) {
+        unhooks.remove(source)!();
+      }
     }
     for (final dep in tracker._deps) {
       final source = dep.source;

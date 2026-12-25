@@ -2611,10 +2611,11 @@ void main() {
 
 ```yaml
 plugins:
-  lucia_lint: ^0.8.0
-  # Optional, the compile-time form of ActionRule.required:
-  #   diagnostics:
-  #     lucia_change_outside_action: true
+  lucia_lint:
+    version: ^0.11.0
+    # Optional, the compile-time form of ActionRule.required:
+    # diagnostics:
+    #   lucia_change_outside_action: true
 ```
 
 | Rule | Default | Catches |

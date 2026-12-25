@@ -178,14 +178,23 @@ final class SyncQueue extends Store<List<SyncJob>> {
 
   /// Saves a job for the handler [name] with JSON [data] and starts
   /// sending. Completes once the job is saved (not when it is sent).
-  Future<void> add(String name, [Object? data]) {
+  ///
+  /// Also from a store run that is later cancelled (its screen closed):
+  /// the queue's own changes are made outside the caller's run, so the
+  /// job is still saved and sent.
+  Future<void> add(String name, [Object? data]) =>
+      luciaOutsideRun(() => _add(name, data));
+
+  Future<void> _add(String name, Object? data) {
     if (isDisposed) {
       return Future<void>.error(StateError('SyncQueue used after dispose.'));
     }
     final id = '${DateTime.now().microsecondsSinceEpoch}-${_ids++}';
     set(List.unmodifiable([...state, SyncJob(id: id, name: name, data: data)]));
     final saved = _save();
-    unawaited(flush());
+    // A job waiting for its retry keeps waiting: only an explicit [flush]
+    // skips the backoff.
+    if (_retryTimer == null) unawaited(flush());
     return saved;
   }
 
@@ -194,12 +203,19 @@ final class SyncQueue extends Store<List<SyncJob>> {
   Future<void> flush() {
     _retryTimer?.cancel();
     _retryTimer = null;
-    return _flushing ??= _drain().whenComplete(() => _flushing = null);
+    // Outside the caller's store run: a run cancelled later (its screen
+    // closed) would otherwise make the queue's own changes refused, and
+    // the loop would send the same job again and again.
+    return _flushing ??= luciaOutsideRun(
+      _drain,
+    ).whenComplete(() => _flushing = null);
   }
 
   /// Moves the [failed] jobs back to the queue (with their failure count
   /// reset) and sends them.
-  Future<void> retryFailed() {
+  Future<void> retryFailed() => luciaOutsideRun(_retryFailed);
+
+  Future<void> _retryFailed() {
     final again = [
       for (final job in _failed.peek)
         SyncJob(id: job.id, name: job.name, data: job.data),
@@ -215,14 +231,19 @@ final class SyncQueue extends Store<List<SyncJob>> {
   }
 
   /// Forgets the [failed] jobs.
-  Future<void> discardFailed() {
+  Future<void> discardFailed() => luciaOutsideRun(() {
     _failed.set(const []);
     return _save();
-  }
+  });
 
   /// Forgets every waiting and failed job.
-  Future<void> clear() {
+  Future<void> clear() => luciaOutsideRun(_clear);
+
+  Future<void> _clear() {
     _epoch++;
+    // The job that caused the backoff is gone: a later add() sends at once.
+    _retryTimer?.cancel();
+    _retryTimer = null;
     batch(() {
       set(const []);
       _failed.set(const []);
@@ -263,7 +284,7 @@ final class SyncQueue extends Store<List<SyncJob>> {
       ];
       if (failure == null) {
         set(List.unmodifiable(rest));
-        unawaited(_save());
+        _saveInBackground();
         continue;
       }
       final failedJob = job._failed(failure);
@@ -272,11 +293,11 @@ final class SyncQueue extends Store<List<SyncJob>> {
           set(List.unmodifiable(rest));
           _failed.set(List.unmodifiable([..._failed.peek, failedJob]));
         });
-        unawaited(_save());
+        _saveInBackground();
         continue;
       }
       set(List.unmodifiable([failedJob, ...rest]));
-      unawaited(_save());
+      _saveInBackground();
       final factor = 1 << (failedJob.attempts - 1).clamp(0, 20);
       final wait = retryDelay * factor;
       _retryTimer = Timer(wait > maxDelay ? maxDelay : wait, () {
@@ -286,6 +307,17 @@ final class SyncQueue extends Store<List<SyncJob>> {
       return;
     }
     if (!isDisposed) _syncing.set(false);
+  }
+
+  /// [_save] that nobody awaits: a failed write is reported to the
+  /// observer and logger, not left as an uncaught error.
+  void _saveInBackground() {
+    unawaited(
+      _save().catchError(
+        (Object error, StackTrace stackTrace) =>
+            luciaReportStoreError(this, '<persist>', error, stackTrace),
+      ),
+    );
   }
 
   /// Saves both lists, one write after another, so the last state wins.

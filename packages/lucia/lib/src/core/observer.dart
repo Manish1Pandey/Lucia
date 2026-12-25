@@ -311,9 +311,11 @@ abstract final class Lucia {
   static Breadcrumbs? _breadcrumbs;
 
   /// The app-wide logger (FR-46). Defaults by [env]: development prints
-  /// everything, each store change included (`trace`); staging prints
-  /// `info` and up and keeps them in memory; production keeps `warn` and
-  /// up as crash breadcrumbs only.
+  /// `info` and up; staging prints `info` and up and keeps them in memory;
+  /// production keeps `warn` and up as crash breadcrumbs only. To see each
+  /// store change (`trace`) in development, set
+  /// `Lucia.logger = Logger(level: LogLevel.trace, sinks: [ConsoleSink()])`
+  /// or set `Logger.quietInTests = false` before the logger is first used.
   ///
   /// ```dart
   /// Lucia.logger.i('signed in', data: {'plan': 'pro'});
@@ -506,7 +508,22 @@ abstract final class Lucia {
   /// `IndexedDbStorage` and `CipherStorage` over those can.
   static Future<void> clearPersisted() {
     final current = _currentStorage();
-    return current == null ? Future<void>.value() : current.clear();
+    if (current == null) return Future<void>.value();
+    // A storage that cannot clear fails without deleting anything: the
+    // saves still scheduled are kept.
+    if (current is! ClearableStorage) return current.clear();
+    final cleared = current.clear();
+    // Saves still scheduled for changes made before this call are dropped,
+    // and put back when the clear fails (say a CipherStorage over a storage
+    // that cannot clear).
+    final undo = _dropSavesForClear();
+    return cleared.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        undo();
+        return Future<void>.error(error, stackTrace);
+      },
+    );
   }
 
   /// Adds [interceptor], called before every whole-state change (`set`,
@@ -659,8 +676,8 @@ void _reportActionError(
   Object error,
   StackTrace stackTrace,
 ) {
-  if (_wasReported(error)) return;
-  _markReported(error);
+  if (_wasReported(error, stackTrace)) return;
+  _markReported(error, stackTrace);
   if (store != null) {
     _guardObserver(
       (observer) => observer.onError(store, name, error, stackTrace),
@@ -672,13 +689,20 @@ void _reportActionError(
   _serviceError(store, name, error, stackTrace);
 }
 
-/// Errors already sent to the observer and services, so an error that
-/// passes through several layers (update, task, action) is reported once.
-final Expando<bool> _reportedErrors = Expando('lucia reported error');
+/// Errors already sent to the observer and services, with the stack trace
+/// they were reported with, so an error that passes through several layers
+/// (update, task, action) is reported once. The trace is checked too: a
+/// canonical const error (`throw const Offline()`) is one shared object,
+/// and each new throw of it has a new trace and is reported again.
+final Expando<StackTrace> _reportedErrors = Expando('lucia reported error');
 
 /// The last reported error that cannot be an [Expando] key (a string,
-/// number, bool or record thrown as an error).
+/// number, bool or record thrown as an error), with its stack trace: the
+/// same value thrown again later (a canonical string or small number) is
+/// a new error with a new trace, and is reported again. Passing through
+/// layers (rethrow, a future's error) keeps the trace object.
 Object? _lastReportedValue;
+StackTrace? _lastReportedTrace;
 
 /// Whether [error] can be an [Expando] key. The check comes first because
 /// a bad key throws a different error on each platform (`ArgumentError` on
@@ -686,17 +710,19 @@ Object? _lastReportedValue;
 bool _expandable(Object error) =>
     error is! String && error is! num && error is! bool && error is! Record;
 
-void _markReported(Object error) {
+void _markReported(Object error, StackTrace stackTrace) {
   if (_expandable(error)) {
-    _reportedErrors[error] = true;
+    _reportedErrors[error] = stackTrace;
   } else {
     _lastReportedValue = error;
+    _lastReportedTrace = stackTrace;
   }
 }
 
-bool _wasReported(Object error) => _expandable(error)
-    ? _reportedErrors[error] ?? false
-    : identical(_lastReportedValue, error);
+bool _wasReported(Object error, StackTrace stackTrace) => _expandable(error)
+    ? identical(_reportedErrors[error], stackTrace)
+    : identical(_lastReportedValue, error) &&
+          identical(_lastReportedTrace, stackTrace);
 
 /// Whether a change must be reported at all: its states (an observer, a
 /// log or `trace` logging) or only its name (a crash breadcrumb).

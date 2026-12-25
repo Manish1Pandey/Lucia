@@ -97,7 +97,7 @@ final class QueueCell<E> extends Store<Queue<E>>
   @override
   Queue<R> cast<R>() => Queue.castFrom<E, R>(this);
 
-  /// The elements, front first: `(a, b)`. Reading it subscribes.
+  /// The elements, front first: `{a, b}`. Reading it subscribes.
   @override
   String toString() {
     _track();
@@ -139,11 +139,12 @@ final class QueueCell<E> extends Store<Queue<E>>
   }
 
   /// Removes and returns the front element; throws a [StateError] when
-  /// empty, like `Queue`.
+  /// empty, like `Queue`, and when the change is refused (a disposed cell,
+  /// a cancelled run, time travel).
   @override
   E removeFirst() {
     final removed = _value.first; // throws StateError like Queue
-    if (!_open()) return removed;
+    if (!_open()) _refusedRemoval();
     final before = _before();
     _value.removeFirst();
     _changed(before);
@@ -151,11 +152,12 @@ final class QueueCell<E> extends Store<Queue<E>>
   }
 
   /// Removes and returns the back element; throws a [StateError] when
-  /// empty, like `Queue`.
+  /// empty, like `Queue`, and when the change is refused (a disposed cell,
+  /// a cancelled run, time travel).
   @override
   E removeLast() {
     final removed = _value.last;
-    if (!_open()) return removed;
+    if (!_open()) _refusedRemoval();
     final before = _before();
     _value.removeLast();
     _changed(before);

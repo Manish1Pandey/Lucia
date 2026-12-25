@@ -5,6 +5,47 @@
   </picture>
 </p>
 
+## Unreleased
+
+- `Net.close()` now also fails a call waiting on its cache read or on an
+  async `onError` interceptor with `NetCancelled`, instead of answering it
+  from stale cache or reporting the closed transport's `NetOffline`.
+- `Net.close()` now also fails a `shareInFlight` call that was waiting on
+  an identical one with `NetCancelled`, instead of sending it again.
+- `Net.stream`: a request whose body cannot be encoded (or a transport
+  whose `send` throws synchronously) no longer leaves its timeout timer
+  pending.
+- `Net.close()` now also stops calls waiting between retries or inside an
+  async `onRequest` interceptor: they fail with `NetCancelled` and send
+  nothing more, as documented.
+- README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
+- `NetSocket`: messages queued while offline now go out before a message
+  sent from a state listener when the socket opens, as documented.
+- Under `HttpOverrides`, the default `dart:io` transport now follows
+  redirects with the same rules as without them: an `https` to `http`
+  redirect is refused unless `allowHttpsToHttpRedirect` is set, only the
+  safe header allow-list goes to another origin, and a caller's
+  `content-length` / `transfer-encoding` header is ignored. The same rules
+  now apply to `httpTransportWith`, which gains an optional
+  `allowHttpsToHttpRedirect` (its `HttpClient` used to follow an `https`
+  to `http` redirect and send every header to the new origin).
+- `NetSocket.send` with `queueLimit: 0` (or less) no longer throws a
+  `RangeError` while not open; the message is dropped, as documented.
+- `FakeTransport` cancels its `delay` timer when a request is cancelled or
+  times out, so widget tests no longer fail with "A Timer is still pending".
+- A huge `cache-control: max-age` no longer makes later GETs to that URL
+  throw a `FormatException`; values past 2^31 seconds are capped.
+- The cache no longer stores or serves `206 Partial Content`, and requests
+  with a `range` header skip the cache.
+- The offline stale fallback now finds answers cached under a URL that an
+  interceptor rewrote.
+- `Net.deadline` now counts from the start of the call, so the first attempt
+  is included, as documented.
+- Multipart uploads can be sent again (retry, `AuthInterceptor` re-send):
+  files from bytes and `fileFromPath` reopen on each send. New
+  `FormFile.open` takes a function that returns a fresh stream;
+  `FormFile.stream` stays one-shot.
+
 ## 0.8.0
 
 First public release. Versions 0.5 to 0.7 were internal; their features are

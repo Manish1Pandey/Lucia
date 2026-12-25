@@ -125,17 +125,45 @@ void Function(Object cell)? _collectionSaver;
 /// Called by a collection cell after a change, with a copy of its contents
 /// from before (null when only saving needs to know, see [_wantsBefore]).
 void _emitCollectionChange(_StoreCore<Object?> cell, Object? before) {
+  final at = _listOpAt;
+  final removed = _listOpRemoved;
+  final added = _listOpAdded;
+  _listOpAt = -1;
   _collectionSaver?.call(cell);
   if (before == null) return;
   final emitters = _changeEmitters?[cell];
   if (emitters == null) return;
   for (final emitter in List.of(emitters)) {
+    // Set again for each: a listener may change a cell itself.
+    _listOpAt = at;
+    _listOpRemoved = removed;
+    _listOpAdded = added;
     try {
       emitter(before);
     } catch (error, stackTrace) {
       Zone.current.handleUncaughtError(error, stackTrace);
     }
   }
+  _listOpAt = -1;
+}
+
+/// The [ListCell] change being emitted as the call that made it knows it:
+/// at [_listOpAt] (-1: not known), [_listOpRemoved] elements out and
+/// [_listOpAdded] in. Next to equal elements the smallest range that
+/// differs is ambiguous (`removeAt(0)` of `[a, a, b]` looks like a remove
+/// at 1), so `removeAt(i)`, `insert(i, x)` and the like say where.
+int _listOpAt = -1;
+int _listOpRemoved = 0;
+int _listOpAdded = 0;
+
+/// Called by a [ListCell] change right before `_changed`; only a cell with
+/// change hooks, whose `_changed` emits (and so clears it).
+@pragma('vm:prefer-inline')
+void _hintListOp(_StoreCore<Object?> cell, int at, int removed, int added) {
+  if (cell._bits & _hookFlag == 0) return;
+  _listOpAt = at;
+  _listOpRemoved = removed;
+  _listOpAdded = added;
 }
 
 /// Change listeners for [ListCell].
@@ -151,7 +179,13 @@ extension ListCellChanges<E> on ListCell<E> {
   /// ```
   Disposable onChange(void Function(ListChange<E> change) listener) =>
       _addChangeEmitter(this, (before) {
-        final change = _listChange<E>(before as List<E>, _value);
+        final change = _listChange<E>(
+          before as List<E>,
+          _value,
+          _listOpAt,
+          _listOpRemoved,
+          _listOpAdded,
+        );
         if (change != null) listener(change);
       });
 }
@@ -198,9 +232,26 @@ extension MapCellChanges<K, V> on MapCell<K, V> {
 }
 
 /// The smallest single range where [before] and [after] differ, or null.
-ListChange<E>? _listChange<E>(List<E> before, List<E> after) {
+/// When the call that made the change said where ([at], with [removed] and
+/// [added] counts) and that matches the contents, that range instead.
+ListChange<E>? _listChange<E>(
+  List<E> before,
+  List<E> after, [
+  int at = -1,
+  int removed = 0,
+  int added = 0,
+]) {
   final oldLength = before.length;
   final newLength = after.length;
+  if (at >= 0 &&
+      (removed > 0 || added > 0) &&
+      _rangeFits(before, after, at, removed, added)) {
+    return ListChange<E>(
+      at,
+      List<E>.unmodifiable(before.sublist(at, at + removed)),
+      List<E>.unmodifiable(after.sublist(at, at + added)),
+    );
+  }
   final shorter = oldLength < newLength ? oldLength : newLength;
   var start = 0;
   while (start < shorter && before[start] == after[start]) {
@@ -217,4 +268,30 @@ ListChange<E>? _listChange<E>(List<E> before, List<E> after) {
     List<E>.unmodifiable(before.sublist(start, oldLength - end)),
     List<E>.unmodifiable(after.sublist(start, newLength - end)),
   );
+}
+
+/// Whether [after] is [before] with [removed] elements at [at] replaced by
+/// [added] others (the elements around them equal).
+bool _rangeFits<E>(
+  List<E> before,
+  List<E> after,
+  int at,
+  int removed,
+  int added,
+) {
+  final oldLength = before.length;
+  final newLength = after.length;
+  if (at + removed > oldLength ||
+      at + added > newLength ||
+      oldLength - removed != newLength - added) {
+    return false;
+  }
+  for (var i = 0; i < at; i++) {
+    if (before[i] != after[i]) return false;
+  }
+  final tail = oldLength - at - removed;
+  for (var i = 0; i < tail; i++) {
+    if (before[at + removed + i] != after[at + added + i]) return false;
+  }
+  return true;
 }

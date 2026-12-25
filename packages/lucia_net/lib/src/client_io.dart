@@ -18,7 +18,8 @@ void setNativeSockets(bool on) => nativeConnectHook = on ? connectNative : null;
 /// or certificate override set with `HttpOverrides.global`), it runs on
 /// `HttpClient` instead, so those overrides keep working; a request made
 /// while overrides are in place uses `HttpClient` even on a client made
-/// before they were set.
+/// before they were set. Redirects keep the same rules on both: see
+/// [HttpEngine].
 final class PlatformClient {
   /// A new client with [connectTimeout]. [withCredentials] is a web
   /// setting and has no effect here. [allowHttpsToHttpRedirect] lets a
@@ -36,16 +37,21 @@ final class PlatformClient {
                allowHttpsToHttpRedirect: allowHttpsToHttpRedirect,
              )
            : null,
-       _connectTimeout = connectTimeout;
+       _connectTimeout = connectTimeout,
+       _allowHttpsToHttpRedirect = allowHttpsToHttpRedirect;
 
-  /// Runs on [client], which must be a `dart:io` `HttpClient`.
-  PlatformClient.wrap(Object client)
+  /// Runs on [client], which must be a `dart:io` `HttpClient`. Redirects
+  /// keep the [HttpEngine] rules; [allowHttpsToHttpRedirect] lets one go
+  /// from `https` to plain `http`.
+  PlatformClient.wrap(Object client, {bool allowHttpsToHttpRedirect = false})
     : _engine = null,
       _connectTimeout = null,
+      _allowHttpsToHttpRedirect = allowHttpsToHttpRedirect,
       _client = client as HttpClient;
 
   final HttpEngine? _engine;
   final Duration? _connectTimeout;
+  final bool _allowHttpsToHttpRedirect;
   HttpClient? _client;
   HttpClient get _http =>
       _client ??= HttpClient()..connectionTimeout = _connectTimeout;
@@ -172,38 +178,116 @@ final class PlatformClient {
       return error;
     }
 
-    final HttpClientResponse response;
+    // Redirects are followed here, not by HttpClient, so they keep the
+    // same rules as HttpEngine: no https -> http unless allowed, only
+    // HttpEngine.crossOriginHeaders go to another origin, 303 -> GET.
+    var currentMethod = method;
+    var currentUrl = url;
+    var currentHeaders = request.headers;
+    var currentBody = request.body;
+    var currentLength = request.contentLength;
+    HttpClientResponse response;
     try {
-      final opened = await _http.openUrl(method, url);
-      out = opened;
-      if (stopped) {
-        opened.abort(NetCancelled(method, url));
-        throw NetCancelled(method, url);
-      }
-      opened
-        ..followRedirects = true
-        ..maxRedirects = 5
-        ..persistentConnection = true;
-      // Only a known length is set: -1 would switch on chunked encoding
-      // even for a request without a body.
-      if (request.contentLength case final length?) {
-        opened.contentLength = length;
-      }
-      for (final MapEntry(:key, :value) in request.headers.entries) {
-        opened.headers.set(key, value, preserveHeaderCase: true);
-      }
-      final body = request.body;
-      if (body != null) {
-        try {
-          await opened.addStream(body);
-        } catch (error, stack) {
-          // The body failed (or the connection did while sending it): close
-          // the socket rather than send a truncated request.
-          opened.abort(error, stack);
-          rethrow;
+      for (var redirects = 0; ; redirects++) {
+        onStop = () => out?.abort(NetCancelled(method, url));
+        final opened = await _http.openUrl(currentMethod, currentUrl);
+        out = opened;
+        if (stopped) {
+          opened.abort(NetCancelled(method, url));
+          throw NetCancelled(method, url);
         }
+        opened
+          ..followRedirects = false
+          ..persistentConnection = true;
+        // Only a known length is set: -1 would switch on chunked encoding
+        // even for a request without a body.
+        if (currentLength case final length?) {
+          opened.contentLength = length;
+        }
+        for (final MapEntry(:key, :value) in currentHeaders.entries) {
+          // Framing is the client's own: a caller's header is ignored.
+          final lower = key.toLowerCase();
+          if (lower == 'content-length' || lower == 'transfer-encoding') {
+            continue;
+          }
+          opened.headers.set(key, value, preserveHeaderCase: true);
+        }
+        final body = currentBody;
+        if (body != null) {
+          try {
+            await opened.addStream(body);
+          } catch (error, stack) {
+            // The body failed (or the connection did while sending it):
+            // close the socket rather than send a truncated request.
+            opened.abort(error, stack);
+            rethrow;
+          }
+        }
+        response = await opened.close();
+        final status = response.statusCode;
+        final location = response.headers.value('location');
+        final follow =
+            location != null &&
+            (status == 303 ||
+                ((status == 301 ||
+                        status == 302 ||
+                        status == 307 ||
+                        status == 308) &&
+                    (currentMethod == 'GET' || currentMethod == 'HEAD')));
+        if (!follow) break;
+        // The redirect's own body is read and dropped, so the connection
+        // can be used again. A stop meanwhile ends the wait at once.
+        final drained = Completer<void>();
+        final sub = response.listen(
+          null,
+          onDone: () {
+            if (!drained.isCompleted) drained.complete();
+          },
+          onError: (Object error, StackTrace stack) {
+            if (!drained.isCompleted) drained.completeError(error, stack);
+          },
+          cancelOnError: true,
+        );
+        onStop = () {
+          unawaited(sub.cancel());
+          if (!drained.isCompleted) {
+            drained.completeError(NetCancelled(method, url));
+          }
+        };
+        if (stopped) onStop();
+        await drained.future;
+        if (redirects >= HttpEngine.maxRedirects) {
+          throw HttpException('Redirect limit exceeded', uri: currentUrl);
+        }
+        final next = currentUrl.resolve(location);
+        if (next.scheme != 'http' && next.scheme != 'https') {
+          throw HttpException('Redirect to an unsupported scheme', uri: next);
+        }
+        if (currentUrl.scheme == 'https' &&
+            next.scheme == 'http' &&
+            !_allowHttpsToHttpRedirect) {
+          throw HttpException('Redirect from https to http refused', uri: next);
+        }
+        if (status == 303 && currentMethod != 'HEAD') {
+          currentMethod = 'GET';
+          currentBody = null;
+          currentLength = null;
+          currentHeaders = {
+            for (final MapEntry(:key, :value) in currentHeaders.entries)
+              if (key.toLowerCase() != 'content-type') key: value,
+          };
+        }
+        if (next.host != currentUrl.host ||
+            next.port != currentUrl.port ||
+            next.scheme != currentUrl.scheme) {
+          currentHeaders = {
+            for (final MapEntry(:key, :value) in currentHeaders.entries)
+              if (HttpEngine.crossOriginHeaders.contains(key.toLowerCase()))
+                key: value,
+          };
+        }
+        currentUrl = next;
       }
-      response = await opened.close();
     } catch (error, stack) {
       final result = mapped(error);
       if (identical(result, error)) rethrow;

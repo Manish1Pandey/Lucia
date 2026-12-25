@@ -306,6 +306,7 @@ are in [benchmarks/](benchmarks).
 | [`lucia_paths`](packages/lucia_paths) | Gives the app a folder to save files in, on each system. |
 | [`lucia_test`](packages/lucia_test) | For older tests only: the helpers now come with `flutter_lucia` (`package:flutter_lucia/testing.dart`). |
 | [`lucia_lint`](packages/lucia_lint) | Editor warnings and quick fixes for Lucia code. |
+| [`lucia_prime`](packages/lucia_prime) | Optional. All of Lucia in one dependency: state, widgets, routing, networking, gRPC, app folders and test helpers. |
 
 ## Learn
 
@@ -367,7 +368,7 @@ Dart VM without Flutter.
 
 | Folder | What |
 |---|---|
-| `packages/` | The eight packages. Run `flutter pub get` here once to set them all up (a pub workspace). |
+| `packages/` | The nine packages. Run `flutter pub get` once at the repository root to set up all of them except `lucia_lint` (a pub workspace); run it inside `packages/lucia_lint` for that one. |
 | `doc/` | The guides above. |
 | `devtools_extension/` | Source of the DevTools tab. It is built into `packages/lucia/extension/devtools`. |
 | `benchmarks/` | Every comparison behind the scorecard: core speed (`comparison`, `scale`), app size (`size`), routing (`router`), networking (`net`), gRPC (`grpc`), observability (`observe`), learnability (`learnability`). |

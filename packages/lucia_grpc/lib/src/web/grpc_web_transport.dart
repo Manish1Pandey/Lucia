@@ -147,8 +147,14 @@ final class _WebStream implements GrpcStream, GrpcMessageLimit {
     _headers.future.ignore();
     _trailers.future.ignore();
     _out = StreamController<GrpcMessage>(
-      onPause: () => _body?.pause(),
-      onResume: () => _body?.resume(),
+      onPause: () {
+        _paused = true;
+        _body?.pause();
+      },
+      onResume: () {
+        _paused = false;
+        _body?.resume();
+      },
       onCancel: () {
         if (!_done) cancel();
       },
@@ -164,6 +170,9 @@ final class _WebStream implements GrpcStream, GrpcMessageLimit {
   final Completer<void> _abort = Completer<void>.sync();
   late final StreamController<GrpcMessage> _out;
   StreamSubscription<List<int>>? _body;
+  // Paused by the listener (not "no listener yet", which isPaused also
+  // reports); applied to the body when it arrives.
+  bool _paused = false;
   bool _sent = false;
   bool _done = false;
   int _maxMessage = 4 * 1024 * 1024;
@@ -183,9 +192,12 @@ final class _WebStream implements GrpcStream, GrpcMessageLimit {
 
   @override
   Future<void> send(GrpcMessage message) {
-    if (_sent || _done) {
+    if (_sent || _cancelled) {
       throw StateError('gRPC-Web: send() after closeSend() or cancel()');
     }
+    // Already ended (the transport was shut down): the message is dropped
+    // and [incoming] reports why, as the HTTP/2 transport does.
+    if (_done) return Future<void>.value();
     _requests.add(message);
     return Future<void>.value();
   }
@@ -268,6 +280,10 @@ final class _WebStream implements GrpcStream, GrpcMessageLimit {
       return _fail(
         GrpcError.full(StatusCode.unavailable, error.message, cause: error),
       );
+    } on Object catch (error) {
+      // A Transport may throw anything (a bad URL scheme, a custom
+      // Transport's own bug): the call still ends, with the error.
+      return _fail(GrpcError.full(StatusCode.internal, '$error', cause: error));
     }
     if (_done) {
       // Cancelled while the headers were on their way.
@@ -327,6 +343,8 @@ final class _WebStream implements GrpcStream, GrpcMessageLimit {
       },
       cancelOnError: true,
     );
+    // Paused before the response arrived: hold the body back too.
+    if (_paused && !_done) _body!.pause();
   }
 }
 
@@ -463,10 +481,24 @@ final class _Deframer {
     }
   }
 
-  /// Refuses a message over [maxMessage] from its prefix, before any of
-  /// it is buffered. The trailer frame is not a message.
+  /// The largest trailer frame taken: 64 KiB, as HTTP/2's default
+  /// `ConnectionOptions.maxHeaderListSize`.
+  static const maxTrailers = 64 * 1024;
+
+  /// Refuses a message over [maxMessage], or a trailer frame over
+  /// [maxTrailers], from its prefix, before any of it is buffered.
   void _check(int flags, int n) {
-    if (flags & 0x80 == 0 && n > maxMessage) {
+    if (flags & 0x80 != 0) {
+      if (n > maxTrailers) {
+        _ended = true;
+        throw GrpcError(
+          StatusCode.resourceExhausted,
+          'trailer frame of $n bytes, limit $maxTrailers',
+        );
+      }
+      return;
+    }
+    if (n > maxMessage) {
       _ended = true;
       throw GrpcError(
         StatusCode.resourceExhausted,

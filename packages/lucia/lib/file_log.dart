@@ -57,16 +57,36 @@ final class FileSink extends LogSink {
   @override
   void write(LogRecord record) {
     final bytes = utf8.encode('$record\n');
+    if ((_open != null || _size > 0) && !_current.existsSync()) {
+      // The app deleted the file (say after uploading [files]), maybe
+      // before the first write or after [close]: an open handle writes to
+      // the removed file, and the old size no longer counts, so start a
+      // new one.
+      try {
+        _open?.closeSync();
+      } catch (_) {}
+      _open = null;
+      _size = 0;
+    }
     if (_size > 0 && _size + bytes.length > maxBytes) _roll();
-    (_open ??= _current.openSync(mode: FileMode.append)).writeFromSync(bytes);
+    (_open ??= _openCurrent()).writeFromSync(bytes);
     _size += bytes.length;
   }
 
+  RandomAccessFile _openCurrent() {
+    if (!directory.existsSync()) directory.createSync(recursive: true);
+    return _current.openSync(mode: FileMode.append);
+  }
+
   void _roll() {
+    // The size resets even when a rename fails, so the next write opens a
+    // fresh file instead of rolling (and throwing) again; files the app
+    // deleted (say after uploading [files]) are skipped.
+    _size = 0;
     _open?.closeSync();
     _open = null;
     if (keep == 0) {
-      _current.deleteSync();
+      if (_current.existsSync()) _current.deleteSync();
     } else {
       final oldest = _rolled(keep);
       if (oldest.existsSync()) oldest.deleteSync();
@@ -74,9 +94,8 @@ final class FileSink extends LogSink {
         final file = _rolled(i);
         if (file.existsSync()) file.renameSync(_rolled(i + 1).path);
       }
-      _current.renameSync(_rolled(1).path);
+      if (_current.existsSync()) _current.renameSync(_rolled(1).path);
     }
-    _size = 0;
   }
 
   @override

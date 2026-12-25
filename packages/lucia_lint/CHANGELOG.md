@@ -5,6 +5,48 @@
   </picture>
 </p>
 
+## Unreleased
+
+- "Wrap in Watch" fix no longer wraps a widget outside the `itemBuilder` / `Builder` closure that holds the read (that read stayed untracked); it wraps the widget inside the closure.
+- "Convert to WatchWidget" assist drops an import prefix (`extends w.StatelessWidget` now becomes `extends WatchWidget`, not the undefined `w.WatchWidget`).
+- `lucia_change_outside_action`: a doc comment that names a torn-off method (`/// Runs [_save].`) no longer cancels its exemption.
+- "Wrap in Watch" fix and "Wrap with Watch" assist are offered again for a widget in a switch-expression arm, on the right of `??`, or assigned to a variable; a place of unknown type is offered as before.
+- README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
+- README: the `lucia_read_outside_watch` row lists the `WatchWidget` / `WatchStatefulWidget` build exemption and its builder exception.
+- Example README: the sample imports `package:flutter/widgets.dart`, so it compiles, and shows the count with `WatchText`, so it raises only the two promised diagnostics (no `lucia_read_outside_watch`).
+- README: the Quick start points to the Rules table for the full list of rules; example/README.md shows only two of them.
+- `lucia_read_outside_watch` no longer reports reads in the `build` of a
+  `WatchWidget`, or of the `State` of a `WatchStatefulWidget`, where every
+  read is tracked. A read there is still reported when it sits in a builder
+  handed to anything but a `dart:core` collection helper (a
+  `SliverChildBuilderDelegate`, a route), which runs outside the tracked
+  build.
+- `lucia_change_outside_action` no longer reports changes in a private
+  method whose every use in the file is a tear-off into `action`, `effect`
+  or `once` (`action('save', _save)`). A public method, or one that is also
+  called directly, handed to `listen` or stored in a variable, is still
+  reported.
+- `lucia_prefer_watch_text` no longer offers to move a `Text` argument that
+  calls a store's own getter or method (`looks.style`) or passes a store
+  out of the tracked builder.
+- `lucia_storage_after_run_app` also reports `Lucia.storage = ...` set in a
+  nested block after `runApp`.
+- The README, example and guide show the plugin in its map form
+  (`version: ^0.11.0`), so the commented `diagnostics:` block that turns on
+  `lucia_change_outside_action` is valid YAML when uncommented; the example
+  no longer pins the old `^0.8.0`.
+- "Wrap in Watch" quick fix: wraps the nearest widget whose place takes any
+  `Widget` (not an `AppBar` in `Scaffold.appBar`).
+- "Wrap in action" quick fix: an `async` body gets an `async` closure, and
+  a `$` in the method name is escaped in the action name.
+- "Replace with set" quick fix is no longer offered for a cascade
+  (`state..add(x)`), where it produced broken code.
+- "Wrap with Watch" assist is no longer offered inside a `const` creation.
+- "Wrap with Watch" assist is no longer offered in a slot that needs a
+  subtype of `Widget` (`AppBar` in `Scaffold.appBar`).
+- "Wrap with Watch" and "Convert to WatchWidget" assists are offered when
+  `Watch` comes through a re-export such as `package:lucia_prime`.
+
 ## 0.11.0
 
 - New hint `lucia_prefer_lean_int_cell`: a `final` local or private

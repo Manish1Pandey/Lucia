@@ -16,7 +16,7 @@ topics:
 
 environment:
   sdk: ^3.8.0
-  flutter: ">=3.35.0"
+  flutter: ">=3.47.0"
 
 resolution: workspace
 

@@ -234,6 +234,10 @@ final class QueryCell<K, T> extends AsyncStore<T> with StoreHooks<Async<T>> {
   Timer? _freshTimer;
   Timer? _removeTimer;
   Timer? _poll;
+
+  /// [CachedQuery.keepFor] ran out while a fetch was running: start it
+  /// again once the fetch ends.
+  bool _removeAfterFetch = false;
   bool _stale = true;
   bool _active = false;
 
@@ -367,6 +371,7 @@ final class QueryCell<K, T> extends AsyncStore<T> with StoreHooks<Async<T>> {
           if (identical(_inFlight, run)) {
             _inFlight = null;
             if (!_isProduct) _QueryDevTools.fetchEnded(this);
+            _removeLater();
           }
         });
     _inFlight = run;
@@ -377,6 +382,7 @@ final class QueryCell<K, T> extends AsyncStore<T> with StoreHooks<Async<T>> {
     if (_inFlight == null) return;
     _inFlight = null;
     unawaited(restartable(_fetchTask, () {}));
+    _removeLater();
   }
 
   Future<void> _invalidate() {
@@ -412,8 +418,21 @@ final class QueryCell<K, T> extends AsyncStore<T> with StoreHooks<Async<T>> {
     _removeTimer?.cancel();
     _removeTimer = Timer(keep, () {
       _removeTimer = null;
-      if (!_active) query._forget(this);
+      if (_active) return;
+      // keepFor is how long an idle cell stays cached, not a limit on how
+      // long a request may take: wait for the fetch to end.
+      if (_inFlight != null) {
+        _removeAfterFetch = true;
+        return;
+      }
+      query._forget(this);
     });
+  }
+
+  void _removeLater() {
+    if (!_removeAfterFetch) return;
+    _removeAfterFetch = false;
+    _scheduleRemoval();
   }
 }
 

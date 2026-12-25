@@ -33,6 +33,8 @@ class ReplaceAddWithSet extends ResolvedCorrectionProducer {
   Future<void> compute(ChangeBuilder builder) async {
     final invocation = node.thisOrAncestorOfType<MethodInvocation>();
     if (invocation == null || invocation.methodName.name != 'add') return;
+    // `state..add(x)`: only the `..add(x)` section would be replaced.
+    if (invocation.isCascaded) return;
     final target = invocation.realTarget;
     // Only the store's own `state` (implicit this) and a list.
     if (target is! SimpleIdentifier || !isStateRead(target)) return;
@@ -81,10 +83,14 @@ class WrapInAction extends ResolvedCorrectionProducer {
     if (method == null || body is! ExpressionFunctionBody) return;
     _method = method.name.lexeme;
     final expression = utils.getNodeText(body.expression);
+    // `$` would start an interpolation in the string literal.
+    final name = _method.replaceAll(r'$', r'\$');
+    // An `await` in the body needs an async closure.
+    final closure = body.isAsynchronous ? '() async =>' : '() =>';
     await builder.addDartFileEdit(file, (edit) {
       edit.addSimpleReplacement(
         range.node(body.expression),
-        "action('$_method', () => $expression)",
+        "action('$name', $closure $expression)",
       );
     });
   }
@@ -165,12 +171,59 @@ class WrapInWatch extends ResolvedCorrectionProducer {
   Future<void> compute(ChangeBuilder builder) async {
     final site = buildSiteOf(node);
     if (site == null) return;
-    final widget = enclosingWidget(node, site.method);
+    final widget = _wrappableWidget(node, site.method);
     if (widget == null) return;
     await builder.addDartFileEdit(file, (edit) {
       edit.addSimpleInsertion(widget.offset, 'Watch((context) => ');
       edit.addSimpleInsertion(widget.end, ')');
     });
+  }
+
+  /// The widget closest around [node] inside [method] whose place takes
+  /// any `Widget`, so a `Watch` can stand there. `Scaffold(appBar:
+  /// AppBar(...))` needs a `PreferredSizeWidget`: the `AppBar` is skipped
+  /// and the widget around it is wrapped instead. When no widget's place
+  /// is known to take a `Widget`, the closest one whose place is unknown
+  /// is wrapped. The climb never leaves the closure that holds the read
+  /// (an `itemBuilder` or `Builder` closure runs outside the wrapping
+  /// `Watch`), unless no widget lies inside that closure at all.
+  InstanceCreationExpression? _wrappableWidget(
+    AstNode node,
+    MethodDeclaration method,
+  ) {
+    InstanceCreationExpression? unknown;
+    InstanceCreationExpression? last;
+    for (
+      var widget = enclosingWidget(node, method);
+      widget != null;
+      last = widget, widget = enclosingWidget(widget, method)
+    ) {
+      // A closure between the widgets already seen and this one: wrapping
+      // it would not track the read. Keep the closest unknown-slot widget
+      // found inside the closure instead.
+      if (last != null && _closureBetween(last, widget)) break;
+      final widgetType = widgetTypeOf(widget.staticType);
+      if (widgetType == null) continue;
+      final slot = slotTypeOf(widget);
+      if (slot == null) {
+        unknown ??= widget;
+      } else if (typeSystem.isSubtypeOf(widgetType, slot)) {
+        return widget;
+      }
+    }
+    return unknown;
+  }
+
+  /// Whether a closure lies between [inner] and its ancestor [outer].
+  static bool _closureBetween(AstNode inner, AstNode outer) {
+    for (
+      AstNode? at = inner.parent;
+      at != null && at != outer;
+      at = at.parent
+    ) {
+      if (at is FunctionExpression) return true;
+    }
+    return false;
   }
 }
 

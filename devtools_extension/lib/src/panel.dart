@@ -56,8 +56,18 @@ class _LuciaPanelState extends State<LuciaPanel> {
   final _filterFocus = FocusNode(debugLabel: 'filter');
   final _panelFocus = FocusNode(debugLabel: 'panel', skipTraversal: true);
 
-  /// Bumped by each refresh: an older answer that arrives late is dropped.
+  /// Bumped by each call to the app.
   int _request = 0;
+
+  /// The newest call whose answer is shown: an older answer that arrives
+  /// later is dropped, but a newer request still running does not stop an
+  /// answer from showing (changes coming faster than a round trip must not
+  /// starve the panel).
+  int _applied = 0;
+
+  /// Calls up to this one belong to another tab or connection: their late
+  /// answers and errors are dropped.
+  int _floor = 0;
 
   bool get _connected =>
       widget.connection.status.value.state == LinkState.connected;
@@ -94,7 +104,10 @@ class _LuciaPanelState extends State<LuciaPanel> {
       // Connected (again): the first refresh is on its way.
       if (_connected) _loading = true;
       if (!_connected) {
-        // What was shown belongs to an app that is gone.
+        // What was shown belongs to an app that is gone. Calls still on
+        // their way to it are dropped too: their late answers or errors
+        // must not show on the disconnected panel.
+        _floor = _request;
         _storeList = StoreList.empty;
         _log = LogInfo.off;
         _queries = QueryList.none;
@@ -116,16 +129,18 @@ class _LuciaPanelState extends State<LuciaPanel> {
     final request = ++_request;
     try {
       final value = await load();
-      if (!mounted) return;
+      // An answer older than the one shown, or from another tab or
+      // connection, is dropped.
+      if (!mounted || request <= _floor || request <= _applied) return;
+      _applied = request;
       setState(() {
         apply(value);
-        if (request == _request) {
-          _error = null;
-          _loading = false;
-        }
+        _error = null;
+        _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      // A failure shows unless it belongs to another tab or connection.
+      if (!mounted || request <= _floor) return;
       setState(() {
         _error = describeError(error);
         _loading = false;
@@ -157,6 +172,8 @@ class _LuciaPanelState extends State<LuciaPanel> {
 
   void _select(PanelTab tab) {
     if (tab == _tab) return;
+    // Answers still on their way for the old tab must not show here.
+    _floor = _request;
     setState(() {
       _tab = tab;
       _loading = _connected;

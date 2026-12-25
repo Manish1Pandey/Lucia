@@ -127,6 +127,7 @@ Future<void> runStoreTest<S extends Readable<Object?>>({
   }
   final emitted = <Object?>[];
   void record() => emitted.add(store.peek);
+  var bodyFailed = true;
   try {
     if (seed != null) {
       if (!isLuciaStore(store)) {
@@ -142,14 +143,24 @@ Future<void> runStoreTest<S extends Readable<Object?>>({
       t.expect(recorder.errors, errors, reason: 'reported errors');
     }
     if (verify != null) await verify(store);
+    bodyFailed = false;
   } finally {
-    store.removeListener(record);
-    store.dispose();
-    // Saves are scheduled as microtasks: let the last ones reach the
-    // temporary storage before it is removed.
-    if (installedStorage) await Future<void>.value();
-    Lucia.observer = previous;
-    if (installedStorage) Lucia.storage = null;
+    try {
+      try {
+        store.removeListener(record);
+        store.dispose();
+      } finally {
+        // Saves are scheduled as microtasks: let the last ones reach the
+        // temporary storage before it is removed.
+        if (installedStorage) await Future<void>.value();
+        Lucia.observer = previous;
+        if (installedStorage) Lucia.storage = null;
+      }
+    } catch (_) {
+      // Keep the first error: a failed check is more useful than the
+      // dispose error that followed it.
+      if (!bodyFailed) rethrow;
+    }
   }
 }
 
@@ -337,8 +348,18 @@ class _ErrorRecorder extends LuciaObserver {
   final List<Object> errors = [];
 
   @override
+  void onCreate(Readable<Object?> store) => _next?.onCreate(store);
+
+  @override
   void onTransition(Transition<Object?> transition) =>
       _next?.onTransition(transition);
+
+  @override
+  void onDispose(Readable<Object?> store) => _next?.onDispose(store);
+
+  @override
+  void onAction(Readable<Object?>? store, String name, Object? data) =>
+      _next?.onAction(store, name, data);
 
   @override
   void onError(
@@ -579,11 +600,12 @@ final Matcher isAsyncLoading = const _AsyncMatcher<AsyncLoading<Object?>>(
 /// expect(results, isAsyncData(hasLength(2)));
 /// expect(results.state, isAsyncData());
 /// ```
-Matcher isAsyncData([Object? value]) => _AsyncMatcher<AsyncData<Object?>>(
-  'AsyncData',
-  value == null ? null : (s) => (s as AsyncData<Object?>).value,
-  value,
-);
+Matcher isAsyncData([Object? value = _none]) =>
+    _AsyncMatcher<AsyncData<Object?>>(
+      'AsyncData',
+      identical(value, _none) ? null : (s) => (s as AsyncData<Object?>).value,
+      value,
+    );
 
 /// Matches an [AsyncError] state, or a store whose state is one. With
 /// [error] (a value or a matcher) the error must match it too.
@@ -592,11 +614,19 @@ Matcher isAsyncData([Object? value]) => _AsyncMatcher<AsyncData<Object?>>(
 /// expect(results, isAsyncError());
 /// expect(results, isAsyncError(isA<StateError>()));
 /// ```
-Matcher isAsyncError([Object? error]) => _AsyncMatcher<AsyncError<Object?>>(
-  'AsyncError',
-  error == null ? null : (s) => (s as AsyncError<Object?>).error,
-  error,
-);
+Matcher isAsyncError([Object? error = _none]) =>
+    _AsyncMatcher<AsyncError<Object?>>(
+      'AsyncError',
+      identical(error, _none) ? null : (s) => (s as AsyncError<Object?>).error,
+      error,
+    );
+
+/// Marks an argument that was left out, so an explicit `null` can be matched.
+const Object _none = _None();
+
+final class _None {
+  const _None();
+}
 
 class _AsyncMatcher<S> extends Matcher {
   const _AsyncMatcher(this._name, this._pick, [this._inner]);

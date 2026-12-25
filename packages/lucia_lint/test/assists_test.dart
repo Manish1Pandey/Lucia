@@ -93,6 +93,19 @@ void main() {
       );
     });
 
+    ruleTest('not offered inside a const creation', ReadOutsideWatch.new, (
+      t,
+    ) async {
+      final code = _widget.replaceFirst(
+        'const SizedBox()',
+        'const Column(children: [SizedBox()])',
+      );
+      expect(
+        await applyAssist(t, WrapWithWatch.new, code, 'SizedBox()'),
+        isNull,
+      );
+    });
+
     ruleTest('not offered on a Watch itself', ReadOutsideWatch.new, (t) async {
       final code = _widget.replaceFirst(
         'const SizedBox()',
@@ -100,6 +113,144 @@ void main() {
       );
       expect(await applyAssist(t, WrapWithWatch.new, code, 'Watch(('), isNull);
     });
+  });
+
+  group('Wrap with Watch, slots and imports', () {
+    ruleTest(
+      'not offered in a slot that needs a subtype',
+      ReadOutsideWatch.new,
+      (t) async {
+        final code = _widget.replaceFirst(
+          'const SizedBox()',
+          'Scaffold(appBar: AppBar(centerTitle: true))',
+        );
+        expect(
+          await applyAssist(t, WrapWithWatch.new, code, 'AppBar('),
+          isNull,
+        );
+        expect(
+          await applyAssist(t, WrapWithWatch.new, code, 'Scaffold('),
+          contains('=> Watch((context) => Scaffold(appBar: AppBar('),
+        );
+      },
+    );
+
+    ruleTest('offered in a switch-expression arm', ReadOutsideWatch.new, (
+      t,
+    ) async {
+      final inSwitch = _widget.replaceFirst(
+        'const SizedBox()',
+        'switch (hits.hashCode) { _ => Text(\'a\') }',
+      );
+      expect(
+        await applyAssist(t, WrapWithWatch.new, inSwitch, 'Text('),
+        contains("_ => Watch((context) => Text('a'))"),
+      );
+    });
+
+    ruleTest(
+      'offered on a widget assigned to a variable',
+      ReadOutsideWatch.new,
+      (t) async {
+        final assigned = _widget.replaceFirst(
+          '=> const SizedBox();',
+          "{ Widget w; w = Text('a'); return w; }",
+        );
+        expect(
+          await applyAssist(t, WrapWithWatch.new, assigned, 'Text('),
+          contains("w = Watch((context) => Text('a'));"),
+        );
+      },
+    );
+
+    ruleTest(
+      'not offered in a switch arm, ?? or assignment that needs a subtype',
+      ReadOutsideWatch.new,
+      (t) async {
+        final inSwitch = _widget.replaceFirst(
+          'const SizedBox()',
+          'Scaffold(appBar: switch (hits.hashCode) { _ => AppBar() })',
+        );
+        expect(
+          await applyAssist(t, WrapWithWatch.new, inSwitch, 'AppBar('),
+          isNull,
+        );
+        final ifNull = _widget.replaceFirst(
+          'const SizedBox()',
+          'Scaffold(appBar: (null as PreferredSizeWidget?) ?? AppBar())',
+        );
+        expect(
+          await applyAssist(t, WrapWithWatch.new, ifNull, 'AppBar('),
+          isNull,
+        );
+        final assigned = _widget.replaceFirst(
+          '=> const SizedBox();',
+          '{ PreferredSizeWidget? bar; bar = AppBar(); '
+              'return Scaffold(appBar: bar); }',
+        );
+        expect(
+          await applyAssist(t, WrapWithWatch.new, assigned, 'AppBar('),
+          isNull,
+        );
+      },
+    );
+
+    ruleTest('offered through lucia_prime', ReadOutsideWatch.new, (t) async {
+      final code = _widget.replaceFirst(
+        'package:flutter_lucia/flutter_lucia.dart',
+        'package:lucia_prime/lucia_prime.dart',
+      );
+      expect(
+        await applyAssist(t, WrapWithWatch.new, code, 'SizedBox()'),
+        contains('=> Watch((context) => const SizedBox());'),
+      );
+      expect(
+        await applyAssist(t, ConvertToWatchWidget.new, code, 'Hello extends'),
+        contains('class Hello extends WatchWidget {'),
+      );
+    });
+
+    ruleTest('not offered when Watch is hidden', ReadOutsideWatch.new, (
+      t,
+    ) async {
+      final code = _widget.replaceFirst(
+        "flutter_lucia.dart';",
+        "flutter_lucia.dart' hide Watch, WatchWidget;",
+      );
+      expect(
+        await applyAssist(t, WrapWithWatch.new, code, 'SizedBox()'),
+        isNull,
+      );
+      expect(
+        await applyAssist(t, ConvertToWatchWidget.new, code, 'Hello extends'),
+        isNull,
+      );
+    });
+
+    ruleTest(
+      'offered in a helper function and a typed variable',
+      ReadOutsideWatch.new,
+      (t) async {
+        const code = '''
+import 'package:flutter/widgets.dart';
+import 'package:flutter_lucia/flutter_lucia.dart';
+final hits = Cell<int>(0);
+Widget header() => const SizedBox();
+Widget footer() {
+  Widget w = const Text('x');
+  return w;
+}
+''';
+        expect(
+          await applyAssist(t, WrapWithWatch.new, code, 'SizedBox()'),
+          contains('Widget header() => Watch((context) => const SizedBox());'),
+        );
+        expect(
+          await applyAssist(t, WrapWithWatch.new, code, "Text('x')"),
+          contains("Widget w = Watch((context) => const Text('x'));"),
+        );
+      },
+    );
   });
 
   group('Convert to WatchWidget', () {
@@ -112,6 +263,31 @@ void main() {
       );
       expect(edited, contains('class Hello extends WatchWidget {'));
     });
+
+    ruleTest(
+      'drops an import prefix on StatelessWidget',
+      ReadOutsideWatch.new,
+      (t) async {
+        final code = _widget
+            .replaceFirst(
+              "import 'package:flutter/widgets.dart';",
+              "import 'package:flutter/widgets.dart';\n"
+                  "import 'package:flutter/widgets.dart' as w;",
+            )
+            .replaceFirst(
+              'extends StatelessWidget',
+              'extends w.StatelessWidget',
+            );
+        final edited = await applyAssist(
+          t,
+          ConvertToWatchWidget.new,
+          code,
+          'Hello extends',
+        );
+        expect(edited, contains('class Hello extends WatchWidget {'));
+        expect(edited, isNot(contains('w.WatchWidget')));
+      },
+    );
 
     ruleTest('not offered inside the body', ReadOutsideWatch.new, (t) async {
       expect(

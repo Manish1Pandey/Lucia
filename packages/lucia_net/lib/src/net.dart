@@ -55,17 +55,31 @@ final class FormFile {
     List<int> bytes, {
     required this.filename,
     this.contentType = 'application/octet-stream',
-  }) : _stream = Stream.value(bytes),
+  }) : _open = (() => Stream.value(bytes)),
        length = bytes.length;
 
   /// A file from a stream of [length] bytes, read while sending.
+  ///
+  /// A stream can be listened to once, so a request with this file cannot
+  /// be sent again (a retry or an `AuthInterceptor` re-send fails). Use
+  /// [FormFile.open] when the file must survive a re-send.
   FormFile.stream(
     this.field,
     Stream<List<int>> stream,
     this.length, {
     required this.filename,
     this.contentType = 'application/octet-stream',
-  }) : _stream = stream;
+  }) : _open = (() => stream);
+
+  /// A file of [length] bytes whose content [open] returns as a new stream
+  /// each time the request is sent, so retries and re-sends work.
+  FormFile.open(
+    this.field,
+    Stream<List<int>> Function() open,
+    this.length, {
+    required this.filename,
+    this.contentType = 'application/octet-stream',
+  }) : _open = open;
 
   /// The form field name.
   final String field;
@@ -79,7 +93,7 @@ final class FormFile {
   /// The size in bytes.
   final int length;
 
-  final Stream<List<int>> _stream;
+  final Stream<List<int>> Function() _open;
 }
 
 /// A request (FR-51). `Net`'s methods build one; interceptors may change it
@@ -720,6 +734,13 @@ final class Net {
   /// The timeouts of the calls in flight, on one shared timer.
   final _Timeouts _timeouts = _Timeouts();
 
+  /// How many times [close] has run. A call that sees it change since it
+  /// started stops with `NetCancelled` instead of sending again.
+  int _closeCount = 0;
+
+  /// Retry waits in progress; [close] wakes them.
+  final Set<void Function()> _closeWaiters = {};
+
   /// Whether typed calls ([get], [getList], [post], ...) may decode the
   /// JSON body while it arrives, without keeping the bytes: true when no
   /// interceptor can look at the response (only `AuthInterceptor`s, whose
@@ -1066,6 +1087,7 @@ final class Net {
     if (inCancelledRun || (token?.isCancelled ?? false)) {
       throw _cancelled(request);
     }
+    final closes = _closeCount;
     final out = Completer<NetResponse>();
     var cancelledHere = false;
     void stop() {
@@ -1090,10 +1112,12 @@ final class Net {
     try {
       shared = await out.future;
     } on NetCancelled {
-      // The first caller was cancelled, not this one: send again.
+      // The first caller was cancelled, not this one: send again, unless
+      // close() ran meanwhile (then this call fails too and sends nothing).
       if (cancelledHere || inCancelledRun || (token?.isCancelled ?? false)) {
         rethrow;
       }
+      if (_closeCount != closes) throw _cancelled(request);
       return _sendShared(request);
     } finally {
       removeRunListener?.call();
@@ -1162,19 +1186,22 @@ final class Net {
   ) async {
     final perCall = request.timeout ?? timeout;
     final budget = deadline > perCall ? deadline : perCall;
-    Stopwatch? clock;
+    // The budget counts from the start of the call, the first attempt
+    // included.
+    final clock = Stopwatch()..start();
     var current = request;
     var recovered = false;
+    final closes = _closeCount;
     for (var attempt = 0; ; attempt++) {
       var limit = perCall;
-      if (clock != null) {
-        final left = budget - clock.elapsed;
-        if (left < limit) limit = left;
-      }
+      final left = budget - clock.elapsed;
+      if (left < limit) limit = left;
       try {
+        // Closed since the call started (in a retry wait, an interceptor):
+        // no new attempt goes out.
+        if (_closeCount != closes) throw _cancelled(current);
         return await once(current, limit, early);
       } on NetError catch (error) {
-        clock ??= Stopwatch()..start();
         if (error is NetCancelled) {
           _report(error, current);
           rethrow;
@@ -1198,10 +1225,23 @@ final class Net {
             await interceptor.onError(error, current);
           }
         }
-        if (fallback != null) {
-          final answer = await fallback(error, current);
-          if (answer != null) return answer;
+        // Closed while this attempt ran (or while an interceptor heard of
+        // its error): the call fails with NetCancelled; a closed Net never
+        // serves a stale answer or reports the closed transport's error.
+        if (_closeCount != closes) {
+          final cancelled = _cancelled(current);
+          _report(cancelled, current);
+          throw cancelled;
         }
+        final answer =
+            fallback == null ? null : await fallback(error, current);
+        // Closed while the fallback read the cache: no stale answer either.
+        if (_closeCount != closes) {
+          final cancelled = _cancelled(current);
+          _report(cancelled, current);
+          throw cancelled;
+        }
+        if (answer != null) return answer;
         final wait = _retryDelay(error, attempt);
         if (wait != null && clock.elapsed + wait < budget) {
           if (Lucia.logger.enabled(LogLevel.debug)) {
@@ -1259,7 +1299,10 @@ final class Net {
     timer = Timer(early, exact ? wake : check);
     final removeRunListener = onRunCancel(wake);
     if (token != null) unawaited(token.whenCancelled.then((_) => wake()));
+    // Net.close ends the wait too; the caller sees the close and stops.
+    _closeWaiters.add(wake);
     await done.future;
+    _closeWaiters.remove(wake);
     timer.cancel();
     removeRunListener?.call();
     if (inCancelledRun || (token?.isCancelled ?? false)) {
@@ -1311,9 +1354,11 @@ final class Net {
         (error is! NetOffline && error is! NetTimeout)) {
       return null;
     }
+    request = _interceptedFor[error] ?? request;
+    if (_ranged(request)) return null;
     final url = _url(request);
     final entry = await cache.read(url.toString());
-    if (entry == null) return null;
+    if (entry == null || entry.status == 206) return null;
     Lucia.logger.log(
       LogLevel.warn,
       'GET ${_safePath(request)}: ${error.runtimeType}, using cached answer '
@@ -1401,10 +1446,12 @@ final class Net {
     Duration limit,
     Completer<Object?>? early,
   ) async {
+    final closes = _closeCount;
     final requested = _requested(original);
     final current = requested is Future<NetRequest>
         ? await requested
         : requested;
+    if (_closeCount != closes) throw _cancelled(current);
     final call = _Call(this, current, _url(current), limit, early);
     try {
       final response = await call.start();
@@ -1425,7 +1472,9 @@ final class Net {
         response.contentLength,
         call.streamBody(response),
       );
-    } on NetError {
+    } catch (_) {
+      // Any error (a body jsonEncode rejects, a transport that throws
+      // synchronously) ends the call, so its timeout timer stops.
       call.end();
       rethrow;
     }
@@ -1437,12 +1486,21 @@ final class Net {
     Completer<Object?>? early,
   ) async {
     var request = original;
+    final closes = _closeCount;
     final requested = _requested(request);
     request = requested is Future<NetRequest> ? await requested : requested;
+    if (_closeCount != closes) throw _cancelled(request);
+    final intercepted = request;
     final url = _url(request);
-    final cache = request.method == 'GET' ? this.cache : null;
+    final cache = request.method == 'GET' && !_ranged(request)
+        ? this.cache
+        : null;
     final key = cache == null ? '' : url.toString();
-    final cached = cache == null ? null : await cache.read(key);
+    var cached = cache == null ? null : await cache.read(key);
+    // Closed while the cache was read: nothing is sent or served.
+    if (_closeCount != closes) throw _cancelled(request);
+    // A partial answer is never served as the whole resource.
+    if (cached != null && cached.status == 206) cached = null;
     if (cached != null && _fresh(cached, request)) {
       Lucia.logger.log(
         LogLevel.debug,
@@ -1507,6 +1565,7 @@ final class Net {
         );
       }
       if (cache != null &&
+          response.status != 206 &&
           !(response.headers['cache-control'] ?? '').contains('no-store')) {
         await cache.write(
           key,
@@ -1530,9 +1589,23 @@ final class Net {
         ),
       );
       return answer is Future<NetResponse> ? await answer : answer;
+    } on NetError catch (error) {
+      _interceptedFor[error] = intercepted;
+      rethrow;
     } finally {
       call.end();
     }
+  }
+
+  /// The request after `onRequest` interceptors that failed with an error,
+  /// so the stale fallback reads the cache under the URL it was written to.
+  static final Expando<NetRequest> _interceptedFor = Expando();
+
+  static bool _ranged(NetRequest request) {
+    for (final name in request.headers.keys) {
+      if (name.toLowerCase() == 'range') return true;
+    }
+    return false;
   }
 
   /// One attempt of a typed call without cache or response interceptors:
@@ -1545,10 +1618,12 @@ final class Net {
     Completer<Object?>? early, [
     _ListOf<Object?>? list,
   ]) async {
+    final closes = _closeCount;
     final requested = _requested(original);
     final request = requested is Future<NetRequest>
         ? await requested
         : requested;
+    if (_closeCount != closes) throw _cancelled(request);
     final url = _url(request);
     final call = _Call(this, request, url, limit, early);
     try {
@@ -1632,7 +1707,11 @@ final class Net {
     final control = headers['cache-control'] ?? '';
     if (control.contains('no-cache')) return null;
     final match = RegExp(r'max-age=(\d+)').firstMatch(control);
-    return match == null ? null : Duration(seconds: int.parse(match[1]!));
+    if (match == null) return null;
+    // RFC 9111 §1.2.2: a value too large to hold is taken as 2^31 seconds.
+    const most = 2147483648;
+    final seconds = int.tryParse(match[1]!) ?? most;
+    return Duration(seconds: seconds > most ? most : seconds);
   }
 
   Uri _url(NetRequest request) {
@@ -1747,8 +1826,12 @@ final class Net {
   /// Closes the transport and stops the timeout timer. Calls in flight
   /// fail with `NetCancelled`.
   void close() {
+    _closeCount++;
     transport.close();
     _timeouts.close();
+    for (final wake in _closeWaiters.toList()) {
+      wake();
+    }
   }
 }
 
@@ -2308,7 +2391,7 @@ final class _Call {
         .replaceAll('\r\n', '%0D%0A')
         .replaceAll('\n', '%0A')
         .replaceAll('"', '%22');
-    final parts = <(List<int>, Stream<List<int>>?, int)>[];
+    final parts = <(List<int>, Stream<List<int>> Function()?, int)>[];
     for (final MapEntry(:key, :value) in fields.entries) {
       parts.add((
         utf8.encode(
@@ -2326,7 +2409,7 @@ final class _Call {
           'name="${quoted(file.field)}"; filename="${quoted(file.filename)}"'
           '\r\ncontent-type: ${file.contentType}\r\n\r\n',
         ),
-        file._stream,
+        file._open,
         file.length,
       ));
     }
@@ -2339,7 +2422,7 @@ final class _Call {
       for (final (head, stream, _) in parts) {
         yield head;
         if (stream != null) {
-          yield* stream;
+          yield* stream();
           yield const [13, 10];
         }
       }

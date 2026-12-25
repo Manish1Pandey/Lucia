@@ -236,6 +236,9 @@ class _ScopeState extends State<Scope> {
         try {
           _disposeCreated();
         } catch (_) {}
+        final link = widget._link;
+        if (link != null && identical(link._state, this)) link._state = null;
+        widget._overriding?._unmounted();
         rethrow;
       }
     }
@@ -402,7 +405,9 @@ class _ScopeState extends State<Scope> {
   _ScopeState? get _parent {
     final marker = context
         .getElementForInheritedWidgetOfExactType<_ScopeMarker>();
-    return (marker?.widget as _ScopeMarker?)?.state;
+    // A dead Scope.linked counts as no scope (as in StoreRef.of): the
+    // walk ends there instead of throwing.
+    return (marker?.widget as _ScopeMarker?)?.liveState;
   }
 
   R _asCreator<R>(R Function() body) {
@@ -546,6 +551,25 @@ class _ScopeState extends State<Scope> {
         entry.family?.evict(key);
         return;
       }
+    }
+  }
+
+  @override
+  void didUpdateWidget(Scope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldLink = oldWidget._link;
+    final newLink = widget._link;
+    if (!identical(oldLink, newLink)) {
+      if (oldLink != null && identical(oldLink._state, this)) {
+        oldLink._state = null;
+      }
+      newLink?._state = this;
+    }
+    final oldOverriding = oldWidget._overriding;
+    final newOverriding = widget._overriding;
+    if ((oldOverriding == null) != (newOverriding == null)) {
+      oldOverriding?._unmounted();
+      newOverriding?._mounted();
     }
   }
 

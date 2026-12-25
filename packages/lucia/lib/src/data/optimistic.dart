@@ -33,7 +33,10 @@ extension MutationOptimistic<T> on Mutation<T> {
     try {
       return await action();
     } catch (_) {
-      batch(rollback);
+      // Outside the mutation's run: disposing the mutation while [action]
+      // ran cancels that run, and the state [apply] changed must still be
+      // put back.
+      luciaOutsideRun(() => batch(rollback));
       rethrow;
     }
   });

@@ -217,10 +217,11 @@ class _ReactState<T> extends State<React<T>> {
   @override
   void didUpdateWidget(React<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A new `watch` may read other stores: follow those from now on. The
-    // last value is kept and `then` does not run for the switch itself.
+    // A new `watch` may read other stores: follow those from now on, and
+    // compare later changes with what the new `watch` returns now. `then`
+    // does not run for the switch itself.
     if (_started && !identical(widget.watch, oldWidget.watch)) {
-      _tracker.track(() => widget.watch(context));
+      _value = _tracker.track(() => widget.watch(context));
     }
   }
 

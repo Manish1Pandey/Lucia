@@ -6,7 +6,12 @@
 /// reloads.
 library;
 
+import 'dart:convert';
+
 import 'package:lucia/lucia.dart';
+
+import 'src/local_storage_stub.dart'
+    if (dart.library.js_interop) 'src/local_storage_web.dart';
 
 /// `FileStorage` for the browser: same calls as the file version, backed by
 /// `localStorage` (about 5 MB per site; see `WebStorage`).
@@ -30,7 +35,9 @@ final class FileStorage implements ClearableStorage {
     String fileName = 'lucia_state.json',
   }) {
     if (fileName != _defaultName) {
-      return FileStorage._(WebStorage(prefix: 'lucia:$fileName:'), null);
+      final storage = WebStorage(prefix: 'lucia:$fileName:');
+      _register(fileName);
+      return FileStorage._(storage, null);
     }
     // Items an older version saved as `lucia:lucia_state.json:<key>` are
     // still read, and moved over when read.
@@ -41,6 +48,37 @@ final class FileStorage implements ClearableStorage {
   }
 
   static const String _defaultName = 'lucia_state.json';
+
+  /// The `localStorage` item listing the [fileName]s of named storages, so
+  /// that clearing the default storage (prefix `lucia:`) leaves their
+  /// items (`lucia:<fileName>:<key>`) alone. Its name does not start with
+  /// `lucia:`, so no storage's clear removes it.
+  static const String _namesItem = 'lucia-file-storage-names';
+
+  static List<String> _registered() {
+    try {
+      final text = localStorageApi.getItem(_namesItem);
+      if (text == null) return const [];
+      final decoded = jsonDecode(text);
+      if (decoded is! List) return const [];
+      return [
+        for (final name in decoded)
+          if (name is String) name,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static void _register(String fileName) {
+    try {
+      final names = _registered();
+      if (names.contains(fileName)) return;
+      localStorageApi.setItem(_namesItem, jsonEncode([...names, fileName]));
+    } catch (_) {
+      // A full or refused localStorage: the storage itself still works.
+    }
+  }
 
   final WebStorage _web;
   final WebStorage? _old;
@@ -69,9 +107,24 @@ final class FileStorage implements ClearableStorage {
   }
 
   /// Removes every item of this storage (only its own `localStorage` items).
+  /// Like `WebStorage().clear()`, the default storage keeps the items of
+  /// named storages and of any other `WebStorage` whose prefix starts with
+  /// `lucia:` (such as `WebStorage(prefix: 'lucia:admin:')`).
   @override
   Future<void> clear() async {
+    final old = _old;
+    if (old == null) {
+      await _web.clear();
+      return;
+    }
+    // Named storages an older version listed only here: list them with
+    // Lucia's WebStorage too (opening one does that), so its clear keeps
+    // their items.
+    for (final name in _registered()) {
+      if (name != _defaultName) WebStorage(prefix: 'lucia:$name:');
+    }
     await _web.clear();
-    await _old?.clear();
+    // Items still under the old prefix belong to this storage too.
+    await old.clear();
   }
 }

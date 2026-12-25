@@ -42,4 +42,31 @@ void main() {
     await storage.delete('fresh_old');
     expect(storage.read('fresh_old'), isNull);
   });
+
+  test('clearing the default storage keeps a named storage', () async {
+    final settings = FileStorage.openSync(null, fileName: 'settings.json');
+    final main = FileStorage.openSync(null);
+    await settings.write('theme', 'dark');
+    await main.write('cart', 1);
+    await main.clear();
+    expect(main.read('cart'), isNull);
+    expect(settings.read('theme'), 'dark');
+    await settings.clear();
+    expect(settings.read('theme'), isNull);
+  });
+
+  test('default clear keeps another WebStorage under lucia: (as '
+      'WebStorage().clear does) and clears old-prefix items', () async {
+    final admin = WebStorage(prefix: 'lucia:admin:');
+    await admin.write('token', 'x');
+    final old = WebStorage(prefix: 'lucia:lucia_state.json:');
+    await old.write('legacy', 1);
+    final main = FileStorage.openSync(null);
+    await main.write('a', 1);
+    await main.clear();
+    expect(main.read('a'), isNull);
+    expect(old.read('legacy'), isNull);
+    expect(admin.read('token'), 'x');
+    await admin.clear();
+  });
 }

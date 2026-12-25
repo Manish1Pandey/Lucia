@@ -53,13 +53,14 @@ int get _clockNow => _isJs ? _wasmClockNow : _changeClock.now;
 
 /// Ends the unguarded runs a throwing listener left open, back to
 /// [saved], the tracker that was current when the listener was called.
-void _unwindTo(Tracker? saved) {
+/// [error] is what the listener threw, handed to each aborted run.
+void _unwindTo(Tracker? saved, [Object? error, StackTrace? stackTrace]) {
   while (true) {
     final tracker = _current;
     if (identical(tracker, saved) || tracker == null || !tracker._unguarded) {
       break;
     }
-    tracker._abort();
+    tracker._abort(error, stackTrace);
   }
   _current = saved;
 }
@@ -106,8 +107,16 @@ final class _Dep {
     if (whole) {
       // A source that notifies is already up to date.
       if (source._version != version) tracker._fireStale();
-    } else if (isStale()) {
-      tracker._fireStale();
+    } else {
+      // A source or selector that now throws counts as stale: the reader
+      // runs again and meets the error itself, as it would reading `.state`.
+      bool stale;
+      try {
+        stale = isStale();
+      } catch (_) {
+        stale = true;
+      }
+      if (stale) tracker._fireStale();
     }
   }
 
@@ -166,7 +175,7 @@ final class Tracker {
   // State of an unguarded run (see [_trackUnguarded]).
   bool _unguarded = false;
   Tracker? _outer;
-  void Function()? _onAbort;
+  void Function(Object? error, StackTrace? stackTrace)? _onAbort;
 
   /// Runs [fn], recording what it reads. When [subscribe] is true the
   /// tracker listens to exactly those sources afterwards.
@@ -231,11 +240,11 @@ final class Tracker {
     return result;
   }
 
-  void _abort() {
+  void _abort(Object? error, StackTrace? stackTrace) {
     _unguarded = false;
     _current = _outer;
     _finish(listen: true);
-    _onAbort?.call();
+    _onAbort?.call(error, stackTrace);
   }
 
   void _end(Tracker? previous, int outerTouched, {required bool listen}) {

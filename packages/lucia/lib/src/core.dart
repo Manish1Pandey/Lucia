@@ -52,6 +52,25 @@ void markStoreReady(Object store) {
   if (store is _StoreCore<Object?>) store._markReady();
 }
 
+/// Runs [fn] outside any store run (a `restartable`, `droppable`, ...
+/// body), so work it starts, such as an async loop or a timer, does not
+/// belong to that run and is not refused when the run is cancelled. Used
+/// by the data library (`SyncQueue`, `runOptimistic`); not exported from
+/// `lucia.dart`.
+R luciaOutsideRun<R>(R Function() fn) => Zone.current[_runKey] == null
+    ? fn()
+    : runZoned(fn, zoneValues: {_runKey: null});
+
+/// Reports [error] for [store] under [method], like an error of the
+/// store's own method (observer, store hooks, logger, crash reporter).
+/// Used by the data library; not exported from `lucia.dart`.
+void luciaReportStoreError(
+  Object store,
+  String method,
+  Object error,
+  StackTrace stackTrace,
+) => (store as _StoreCore<Object?>)._reportError(error, stackTrace, method);
+
 /// Recomputes every live [Derived] after a hot reload (debug builds only:
 /// the registry is filled inside an `assert`). Called once per reload by
 /// `flutter_lucia`; not exported from `lucia.dart`.
@@ -127,9 +146,14 @@ final Set<String> _warnedDisposed = {};
 /// a test sees them again. Not exported from `lucia.dart`.
 void debugResetDisposedWarnings() => _warnedDisposed.clear();
 
+/// The label of [source]: its `label` getter, which a store class may
+/// override, or the one given to a derived value.
+String? _labelOf(Object source) =>
+    source is _StoreCore<Object?> ? source.label : _labels[source];
+
 /// A store's type, with its label when it has one: `Cell<int> 'count'`.
 String _debugName(_Base<Object?> source) {
-  final label = _labels[source];
+  final label = _labelOf(source);
   return label == null
       ? '${luciaShownType(source)}'
       : "${luciaShownType(source)} '$label'";

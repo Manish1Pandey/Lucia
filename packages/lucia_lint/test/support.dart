@@ -3,6 +3,7 @@
 // package checks apply).
 // ignore_for_file: implementation_imports
 import 'package:analysis_server_plugin/edit/fix/dart_fix_context.dart';
+import 'package:analysis_server_plugin/edit/fix/fix.dart';
 import 'package:analysis_server_plugin/src/correction/dart_change_workspace.dart';
 import 'package:analysis_server_plugin/src/correction/fix_generators.dart';
 import 'package:analysis_server_plugin/src/correction/fix_processor.dart';
@@ -214,6 +215,13 @@ class TextButton extends Widget {
   final void Function()? onPressed;
   final Widget child;
 }
+abstract class PreferredSizeWidget implements Widget {}
+class AppBar extends Widget implements PreferredSizeWidget {
+  const AppBar({bool? centerTitle, List<Widget>? actions});
+}
+class Scaffold extends Widget {
+  const Scaffold({PreferredSizeWidget? appBar, Widget? body});
+}
 class ListView extends Widget {
   const ListView.builder({required Widget Function(BuildContext, int) itemBuilder});
 }
@@ -229,6 +237,12 @@ extension LuciaContext on BuildContext {
 class Watch extends Widget {
   const Watch(this.builder, {Object? key});
   final Widget Function(BuildContext context) builder;
+}
+abstract class WatchWidget extends StatelessWidget {
+  const WatchWidget();
+}
+abstract class WatchStatefulWidget extends StatefulWidget {
+  const WatchStatefulWidget();
 }
 class WatchText extends Widget {
   const WatchText(this.text, {Object? key, Object? style, int? maxLines});
@@ -262,6 +276,11 @@ class LuciaRuleTest extends AnalysisRuleTest {
   /// Analyse the code at this path of the test package instead of lib/.
   String? fileInPackage;
 
+  /// Give the mock SDK's ListMixin and SetMixin their own `map`, `where`
+  /// and `expand`, as the real dart:collection does (ListBase, SetBase),
+  /// so calls on a ListCell or SetCell resolve to dart:collection.
+  bool collectionHelpers = false;
+
   @override
   String get testFilePath => fileInPackage == null
       ? super.testFilePath
@@ -275,7 +294,32 @@ class LuciaRuleTest extends AnalysisRuleTest {
     newPackage('flutter_lucia')
         .addFile('lib/flutter_lucia.dart', flutterLuciaMock);
     newPackage('fake').addFile('lib/fake.dart', fakeProtectedMock);
+    // The one-import route: re-exports flutter_lucia.
+    newPackage('lucia_prime').addFile(
+      'lib/lucia_prime.dart',
+      "export 'package:flutter_lucia/flutter_lucia.dart';",
+    );
     super.setUp();
+    if (collectionHelpers) {
+      final file = getFile('${sdkRoot.path}/lib/collection/collection.dart');
+      const helpers = '{\n'
+          '  Iterable<T> map<T>(T Function(E) f) => throw 0;\n'
+          '  Iterable<E> where(bool Function(E) test) => throw 0;\n'
+          '  Iterable<T> expand<T>(Iterable<T> Function(E) f) => throw 0;\n'
+          '}';
+      final source = file.readAsStringSync();
+      final edited = source
+          .replaceFirst(
+            'abstract mixin class ListMixin<E> implements List<E> { }',
+            'abstract mixin class ListMixin<E> implements List<E> $helpers',
+          )
+          .replaceFirst(
+            'abstract mixin class SetMixin<E> implements Set<E> { }',
+            'abstract mixin class SetMixin<E> implements Set<E> $helpers',
+          );
+      expect(edited, isNot(source), reason: 'mock SDK mixins found');
+      newFile(file.path, edited);
+    }
   }
 
   /// Applies the quick fix [generator] for [code] to the diagnostic in the
@@ -285,6 +329,18 @@ class LuciaRuleTest extends AnalysisRuleTest {
     ProducerGenerator generator,
     String source,
   ) async {
+    final fixes = await _fixes(code, generator);
+    expect(fixes, hasLength(1), reason: 'one fix offered');
+    final edits = fixes.single.change.edits.single.edits;
+    return SourceEdit.applySequence(source, edits);
+  }
+
+  /// How many quick fixes [generator] offers for [code] in the last
+  /// analysed file.
+  Future<int> countFixes(LintCode code, ProducerGenerator generator) async =>
+      (await _fixes(code, generator)).length;
+
+  Future<List<Fix>> _fixes(LintCode code, ProducerGenerator generator) async {
     registeredFixGenerators.lintProducers.clear();
     registeredFixGenerators.registerFixForLint(code, generator);
     final library = await result.session.getResolvedLibraryContaining(
@@ -293,7 +349,7 @@ class LuciaRuleTest extends AnalysisRuleTest {
     final diagnostic = result.diagnostics.firstWhere(
       (d) => d.diagnosticCode == code,
     );
-    final fixes = await computeFixes(
+    return computeFixes(
       DartFixContext(
         instrumentationService: InstrumentationService.NULL_SERVICE,
         workspace: DartChangeWorkspace([result.session]),
@@ -302,9 +358,6 @@ class LuciaRuleTest extends AnalysisRuleTest {
         error: diagnostic,
       ),
     );
-    expect(fixes, hasLength(1), reason: 'one fix offered');
-    final edits = fixes.single.change.edits.single.edits;
-    return SourceEdit.applySequence(source, edits);
   }
 }
 
@@ -312,10 +365,11 @@ class LuciaRuleTest extends AnalysisRuleTest {
 void ruleTest(
   String description,
   AbstractAnalysisRule Function() rule,
-  Future<void> Function(LuciaRuleTest t) body,
-) {
+  Future<void> Function(LuciaRuleTest t) body, {
+  bool collectionHelpers = false,
+}) {
   test(description, () async {
-    final t = LuciaRuleTest(rule());
+    final t = LuciaRuleTest(rule())..collectionHelpers = collectionHelpers;
     t.setUp();
     try {
       await body(t);

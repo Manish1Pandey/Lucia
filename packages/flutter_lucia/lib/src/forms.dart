@@ -119,14 +119,48 @@ final class FormCells implements Disposable {
   Readable<bool> get isSubmitting => _submitting;
 
   /// Checks every field (all errors show at once) and returns whether all
-  /// passed. The first bad field takes the focus.
+  /// passed. The first bad field takes the focus: the `TextField` or
+  /// `EditableText` showing its `controller` (no need to pass
+  /// `focusNode: cell.focusNode`), or else the cell's own `focusNode` when
+  /// a widget uses it.
   bool validate() {
     TextCell? first;
     for (final f in fields) {
       if (!f.validateNow()) first ??= f;
     }
-    first?.focusNode.requestFocus();
+    if (first != null) _focus(first);
     return first == null;
+  }
+
+  static void _focus(TextCell field) {
+    final FocusManager manager;
+    try {
+      manager = WidgetsBinding.instance.focusManager;
+    } catch (_) {
+      // No binding (a plain unit test or pure-Dart store logic): there is
+      // no widget tree to search, so just ask the cell's own node. Debug
+      // builds throw a FlutterError here; release and profile builds throw
+      // a TypeError (null check), so catch both.
+      field.focusNode.requestFocus();
+      return;
+    }
+    final controller = field.controller;
+    // A TextField makes its own focus node and hands it to the
+    // EditableText it builds: find the one showing this cell's controller.
+    for (final node in manager.rootScope.descendants) {
+      final context = node.context;
+      if (context == null || !context.mounted) continue;
+      final editable = context.findAncestorWidgetOfExactType<EditableText>();
+      if (editable != null &&
+          identical(editable.focusNode, node) &&
+          identical(editable.controller, controller)) {
+        node.requestFocus();
+        return;
+      }
+    }
+    // A widget wired to the cell's own node (a custom field).
+    final own = field.focusNode;
+    if (own.context != null) own.requestFocus();
   }
 
   /// Validates every field; when all pass, runs [onValid] and returns true.

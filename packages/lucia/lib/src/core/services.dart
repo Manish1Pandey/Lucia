@@ -6,8 +6,9 @@ part of '../core.dart';
 
 /// Where the app runs (FR-45). Log, analytics and crash defaults follow it.
 enum LuciaEnv {
-  /// On a developer's machine: everything printed, every store change
-  /// included (`trace`); analytics only logged.
+  /// On a developer's machine: info and up printed; analytics only logged.
+  /// Set `Logger(level: LogLevel.trace)` or `Logger.quietInTests = false` to
+  /// see each store change (`trace`).
   development,
 
   /// Test builds for QA: info log to console and memory, analytics on.
@@ -319,13 +320,18 @@ final class BatchSink extends LogSink {
       if (_waiting.length > keep) {
         _waiting.removeRange(0, _waiting.length - keep);
       }
+      // Try again after [interval], even when nothing else is logged.
+      _timer ??= Timer(interval, () => unawaited(flush()));
     }
   }
 
   @override
   Future<void> close() async {
     await flush();
+    // A failed flush set a retry timer; drop it so a later write can set
+    // its own.
     _timer?.cancel();
+    _timer = null;
   }
 }
 
@@ -398,7 +404,8 @@ final class Logger {
   }
 
   void _write(LogRecord record) {
-    for (final sink in sinks) {
+    // A copy: a sink may add or remove sinks while it writes.
+    for (final sink in List.of(sinks)) {
       try {
         sink.write(record);
       } catch (error, stackTrace) {
@@ -472,7 +479,8 @@ final class Logger {
   );
 
   /// Flushes every sink.
-  Future<void> flush() => Future.wait([for (final s in sinks) s.flush()]);
+  Future<void> flush() =>
+      Future.wait([for (final s in List.of(sinks)) s.flush()]);
 
   /// The logger [Lucia.env] gives by default (FR-45, FR-46): development
   /// prints `info` and up (info, warnings, errors); staging prints `info`

@@ -27,9 +27,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:lucia/file_storage.dart';
-import 'package:lucia/lucia.dart' show LuciaStorage, WebStorage;
+import 'package:lucia/lucia.dart' show LuciaStorage;
 
 import 'src/platform.dart';
+import 'src/web_storage_stub.dart'
+    if (dart.library.js_interop) 'src/web_storage_web.dart';
 
 export 'src/desktop.dart' show LuciaPathsLinux, LuciaPathsWindows;
 export 'src/platform.dart'
@@ -73,10 +75,17 @@ Future<FileStorage> fileStorageInAppData({
 /// ```dart
 /// Lucia.storage = await storageInAppData();
 /// ```
+///
+/// On the web the default [fileName] gives the same storage Lucia opens by
+/// itself and `openStorage()` (items named `lucia:<key>`); items an older
+/// version saved as `lucia:lucia_state.json:<key>` are moved over. Another
+/// [fileName] keeps its items as `lucia:<fileName>:<key>`, the same as
+/// flutter_lucia's web `FileStorage`, out of reach of the default
+/// storage's clear there.
 Future<LuciaStorage> storageInAppData({
   String fileName = 'lucia_state.json',
 }) async => kIsWeb
-    ? await WebStorage.open(prefix: 'lucia:$fileName:')
+    ? openWebStorage(fileName)
     : await fileStorageInAppData(fileName: fileName);
 
 Future<Directory> _directory(

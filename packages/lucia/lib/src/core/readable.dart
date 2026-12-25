@@ -177,7 +177,16 @@ abstract class _Base<T> implements Readable<T> {
   R select<R>(R Function(T state) selector) {
     final tracker = _current;
     assert(tracker != null || _debugReadUntracked(this));
-    final value = _untracked(() => selector(peek));
+    final R value;
+    try {
+      value = _untracked(() => selector(peek));
+    } catch (_) {
+      // Still follow this source, as `state` does, so the reader runs
+      // again once it recovers (a failing Source, Derived or DerivedStore,
+      // or a selector that throws on the current value).
+      tracker?._read(this);
+      rethrow;
+    }
     tracker?._select(this, () => selector(peek), value);
     return value;
   }
@@ -407,7 +416,7 @@ void _callObserver(_Dep dep) {
     if (_isJs) {
       _followerFailed(saved, error, stackTrace);
     } else {
-      _unwindTo(saved);
+      _unwindTo(saved, error, stackTrace);
       Zone.current.handleUncaughtError(error, stackTrace);
     }
   }
@@ -422,7 +431,7 @@ void _callListener(void Function() listener) {
     if (_isJs) {
       _followerFailed(saved, error, stackTrace);
     } else {
-      _unwindTo(saved);
+      _unwindTo(saved, error, stackTrace);
       Zone.current.handleUncaughtError(error, stackTrace);
     }
   }
@@ -436,6 +445,6 @@ void _callListener(void Function() listener) {
 @pragma('dart2js:never-inline')
 @pragma('wasm:never-inline')
 void _followerFailed(Tracker? saved, Object error, StackTrace stackTrace) {
-  _unwindTo(saved);
+  _unwindTo(saved, error, stackTrace);
   Zone.current.handleUncaughtError(error, stackTrace);
 }

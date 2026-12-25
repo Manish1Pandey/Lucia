@@ -55,6 +55,20 @@ class Cart extends Store<List<int>> {
       );
       expect(fixed, contains('void bad(int x) { set([...state, x]); }'));
     });
+
+    ruleTest('no fix for a cascade state..add(x)', StateMutated.new, (t) async {
+      const code = r'''
+import 'package:lucia/lucia.dart';
+class Cart extends Store<List<int>> {
+  Cart() : super([]);
+  void bad(int x) { state..add(x); }
+}
+''';
+      await t.assertDiagnostics(code, [
+        t.lint(at(code, '..add(x)'), '..add(x)'.length),
+      ]);
+      expect(await t.countFixes(StateMutated.code, ReplaceAddWithSet.new), 0);
+    });
   });
 
   group('lucia_store_ref_not_top_level', () {
@@ -300,6 +314,127 @@ class Counter extends Store<int> {
         );
       },
     );
+
+    ruleTest('leaves a method torn off into action', ChangeOutsideAction.new, (
+      t,
+    ) async {
+      const code = r'''
+import 'package:lucia/lucia.dart';
+class Counter extends Store<int> {
+  Counter() : super(0);
+  int save() => action('save', _save);
+  int _save() { set(1); return 1; }
+  void reset() => action('reset', this._reset);
+  void _reset() => set(0);
+  void notWrapped() => _bad();
+  void _bad() => set(2);
+  int both() => action('both', _both);
+  void direct() => _both();
+  int _both() { set(3); return 3; }
+}
+''';
+      await t.assertDiagnostics(code, [
+        t.lint(at(code, 'set(2)'), 3),
+        t.lint(at(code, 'set(3)'), 3),
+      ]);
+    });
+
+    ruleTest(
+      'a doc comment naming the torn-off method keeps the exemption',
+      ChangeOutsideAction.new,
+      (t) async {
+        await t.assertNoDiagnostics(r'''
+import 'package:lucia/lucia.dart';
+class Counter extends Store<int> {
+  Counter() : super(0);
+  /// Runs [_save] as an action.
+  int save() => action('save', _save);
+  int _save() { set(1); return 1; }
+}
+''');
+      },
+    );
+
+    ruleTest(
+      'still flags a torn-off method that also runs outside the action',
+      ChangeOutsideAction.new,
+      (t) async {
+        const code = r'''
+import 'package:lucia/lucia.dart';
+class S extends Store<int> {
+  S(Stream<void> ticks) : super(0) {
+    ticks.listen(_tick);
+  }
+  void reset() => set(0);
+  void later() => action('reset', reset);
+  void again() => action('again', _tick);
+  void _tick([void _]) => set(1);
+  void go() => action('go', _go);
+  void _go() => set(2);
+  void m() { final f = _go; f(); }
+  void viaOther() => action('o', _other);
+  void _other() => set(3);
+}
+void outside(S s) { s.reset(); }
+void inFile(S s) { s._other(); }
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(at(code, 'set(0)'), 3),
+          t.lint(at(code, 'set(1)'), 3),
+          t.lint(at(code, 'set(2)'), 3),
+          t.lint(at(code, 'set(3)'), 3),
+        ]);
+      },
+    );
+
+    ruleTest(
+      'fix: an async body gets an async closure',
+      ChangeOutsideAction.new,
+      (t) async {
+        const code = r'''
+import 'package:lucia/lucia.dart';
+class Counter extends Store<int> {
+  Counter() : super(0);
+  Future<int> fetch() async => 1;
+  Future<void> load() async => set(await fetch());
+}
+''';
+        await t.assertDiagnostics(code, [t.lint(at(code, 'set(await'), 3)]);
+        final fixed = await t.applyFix(
+          ChangeOutsideAction.code,
+          WrapInAction.new,
+          code,
+        );
+        expect(
+          fixed,
+          contains(
+            "load() async => action('load', () async => set(await fetch()));",
+          ),
+        );
+      },
+    );
+
+    ruleTest(r'fix: escapes $ in the action name', ChangeOutsideAction.new, (
+      t,
+    ) async {
+      const code = r'''
+import 'package:lucia/lucia.dart';
+class Counter extends Store<int> {
+  Counter() : super(0);
+  void $reset() => set(0);
+}
+''';
+      await t.assertDiagnostics(code, [t.lint(at(code, 'set(0)'), 3)]);
+      final fixed = await t.applyFix(
+        ChangeOutsideAction.code,
+        WrapInAction.new,
+        code,
+      );
+      expect(
+        fixed,
+        contains(r"void $reset() => action('\$reset', () => set(0));"),
+      );
+    });
   });
 
   group('lucia_protected_member', () {

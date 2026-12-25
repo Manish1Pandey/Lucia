@@ -498,8 +498,9 @@ void main() {
         ..update((_) => [7])
         ..clear();
       expect(items.remove(3), isFalse);
-      expect(items.removeAt(0), 3);
-      expect(items.removeLast(), 2);
+      // Removals that return the element throw: nothing came out.
+      expect(() => items.removeAt(0), throwsStateError);
+      expect(items.removeLast, throwsStateError);
       expect(items, [3, 1, 2]);
       expect(items.isDisposed, isTrue);
       expect(notified, 0);
@@ -703,8 +704,9 @@ void main() {
       items
         ..add(9)
         ..[0] = 7
-        ..removeLast()
         ..clear();
+      // A removal that returns the element throws: nothing came out.
+      expect(items.removeLast, throwsStateError);
       expect(items, [1]);
       expect(notified, before);
       log.resume();

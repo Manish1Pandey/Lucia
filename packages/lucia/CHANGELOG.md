@@ -5,6 +5,87 @@
   </picture>
 </p>
 
+## Unreleased
+
+- A load from a `restartable`, `debounced` or restartable `action` call that a newer call of the same task replaced no longer lands, also when the state before it was loading (and not when the newer call fails before its own load); a load whose run was cancelled by disposing the store still lands as before.
+- `loadWithProgress` keeps reporting progress for a load whose run was cancelled but whose result still lands (the state before it was loading).
+- A `select()` reader (`Effect`, `Watch`, `Derived`) runs again when its source or selector starts throwing, so it meets the error itself instead of keeping its old value while the error goes to the writer's zone (cells, lean cells, `Derived`, stores, `Source`).
+- `Lucia.clearPersisted()` on a storage that cannot clear (no `ClearableStorage`, or a `CipherStorage` over one) fails without dropping the saves scheduled for changes made just before it, so those changes are still written.
+- A `PersistedAsyncStore` whose data was set, then cleared, then moved to a loading or error state in the same turn no longer writes the cleared data back.
+- The `LuciaEnv.development` doc now says info and up is printed by default, and how to see each store change (`trace`).
+- `Lucia.clearPersisted()`, a store's `clearPersisted()` and a collection cell's `clearPersisted()` called right after a change no longer let the save scheduled for that change write the data back (a log-out now really deletes it); changes after the clear are saved as before.
+- The transition log export (`TransitionLog.toJson`) and import (`TransitionLog.fromJson`) use a store's `label` getter, so a class that overrides `label` keeps same-type stores apart.
+- `FileSink` starts from zero when its log file was deleted before the first write or after `close()`, instead of rolling the new file over early.
+
+- A cancelled `restartable` load no longer overwrites a newer state that the next run set with a plain `set` (it lands only while its loading state is still current).
+- `SyncQueue.add`, `retryFailed`, `discardFailed` and `clear` called from a store run that is then cancelled still change and save the queue, instead of completing without saving the job.
+- `select()` inside an `Effect`, `Watch` or `Derived` follows the source also when its read or the selector throws, so the reader runs again once the source recovers (`Source`, `Derived`, `DerivedStore`, cells and lean cells).
+- `Lucia.until` / `until()` lets go of the sources its condition no longer reads, so disposing one of them no longer fails the wait.
+- `DerivedStore.stream` and `addListener` hear the changes of what `create` reads also before anything read the `DerivedStore`.
+- `Store.dispose` disposes every owned resource and effect, and marks the store disposed, even when one owned resource's `dispose` throws; the first error is rethrown once.
+- `Family.dispose` disposes every member and forgets them all even when one member's `dispose` throws.
+- `Mutation.run` no longer reports an error a second time when the action it ran already reported it.
+- A const exception thrown again (`throw const Offline()`) from `update` or `runTask` is reported each time, not only the first time ever.
+- A failing `Derived` under a chain of `Derived` values is reported once and computed once, not once per level of the chain.
+- An `Effect` that catches a failing `Source` read and writes in its catch block runs once, instead of 100 times and a warning.
+- A load whose caller run is cancelled in the same event its result arrives, while the state before was loading, now lands that result instead of staying loading for good.
+- `cancelPending(key)` no longer detaches a still-running `restartable` / `debounced` body from its key, so the next call still cancels it and its late result cannot win.
+- A `Derived` whose formula catches another `Derived`'s error returns its fallback on `state` / `peek` also when it has a cached value, instead of throwing.
+- When a followed `Derived` fails on a change, the `Derived`s, `Effect`s and `Watch`es that read it run again, so one that catches the error shows its fallback.
+- `Source` whose `read` failed: a reader that met the error hears the first working value even when a `peek` or another read takes it before `changed` fires.
+- An error that passes through a task (or `update`) and then an action or `update` is reported once, not twice, to the observer, the log and the crash reporter.
+- `TransitionLog.fromJson` no longer changes a live `PersistedAsyncStore` (`isFromCache` stayed false-then-true after an import).
+- `TransitionLog` export marks the kind of each `PersistedAsyncStore` state (`previousAsync` / `nextAsync`), so `fromJson` rebuilds loading and error states and fresh data instead of taking exported text for data.
+- `FileSink` writes to a new file right after the app deletes its log files, instead of losing lines into the deleted file until it rolls.
+- `TransitionLog.fromJson` imports entries of a nullable list cell (`Cell<List<E>?>`) whose state is null.
+- `WebStorage.clear()` keeps the items of another `WebStorage` whose prefix starts with this one (`'lucia:admin:'` under the default `'lucia:'`).
+- A load whose caller run is cancelled while the state before it was already loading (`AsyncCell()`, or another load running) now lets its own result land instead of staying loading for good.
+- `PersistedAsyncCell.load` from a cancelled run no longer changes what `reload()` repeats.
+- `listenTo` clears the retry attempt of the load it drops, so `isRetrying` is false while waiting for the stream.
+- `Source` whose `read` throws on a later change no longer throws into the outside source's callback: readers are told, meet the error, and hear when `read` works again.
+- README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
+- `SyncQueue.clear()` drops the retry wait of the cleared job: a job added afterwards is sent at once.
+- `PagedCell.refresh()` called from a store run that is cancelled later (its screen closed) still lands, instead of leaving the feed refreshing and `loadMore()` dead.
+- `AsyncCell.load` / `loadDebounced` / `listenTo` / `reload` and `AsyncStore.load` / `listenTo` called from a cancelled run no longer drop a load or stream that is running; a load whose caller run is cancelled puts back the state from before it instead of staying loading.
+- `DerivedStore` whose `create` threw tells its readers when a store `create` read changes, so a `Watch` / `Effect` recovers.
+- `Source` whose `read` throws is still followed: `subscribe` starts and readers hear when it works.
+- `CachedQuery`: a fetch that outlasts `keepFor` no longer fails with "disposed while loading"; the cell is removed once `keepFor` runs out after the fetch.
+- `ListCell` / `ItemsCell` `removeLast` / `removeAt` throw `StateError` when the cell refuses the change (time travel, cancelled run, disposed), like `QueueCell`, so a drain loop ends instead of spinning forever.
+- `TransitionLog.fromJson` imports `ListCell`, `MapCell` and `Cell<List/Map>` entries (decoded JSON lists and maps are typed for the store).
+- `FileSink` keeps logging after the app deletes its log files.
+- `Logger`: a sink that adds or removes sinks while writing no longer throws out of `log()` or hides the line from later sinks.
+- `BatchSink` retries a failed batch after `interval`, even when nothing else is logged.
+- `StoreRef.resetAll` (and a family's `resetAll`) resets every instance even when one `dispose` throws, then rethrows the first error.
+- `PersistedAsyncStore.isFromCache` is false once fresh data arrived, even when it equals the cached value.
+- `Lucia.logger` docs: the development default prints `info` and up, not every store change.
+- `once()` whose condition is already true at creation runs its action once, also when the action changes a store it reads (it ran up to 101 times).
+- An `Effect` that catches a failing `Derived` and records the error (writes a store in its `catch`) runs once, not 101 times.
+- A `Watch`, `Effect` or `Derived` that starts following a `Derived` while a deeper `Derived` throws now hears the recovery.
+- Hot reload: a reload that fixes the formula of a followed `Derived` in its error state re-runs its `Effect`s and `Derived` chains.
+- `Undo`: an `undo()` / `redo()` step used up without a state change updates a `Watch` / `Effect` reading `canUndo` / `canRedo`.
+- `ListCell` (and other undoable collection cells): `undo()` / `redo()` during time travel no longer throw or corrupt the undo history; `debugReplaceState` with other contents clears the stale history.
+- The same `String`, number or `bool` error thrown again by a later action is reported again to the observer, logger and crash reporter.
+- `clearHistory()` on an undoable collection cell updates a `Watch` / `Derived` reading `canUndo` / `canRedo`.
+- A persisted collection cell changed in the same turn as `TransitionLog.jumpTo` saves its live contents, not the time-travelled ones.
+- `ListCell.first =` / `last =` on an empty list throw `StateError` like `List`.
+- `ListCell.onChange` reports the index the call used (`removeAt(i)` is a remove at `i`), also next to equal elements.
+- A persisted map whose top level has a `$lucia` entry is saved wrapped and restores correctly.
+- `Mutation.runOptimistic` rolls back even when the mutation is disposed while the action runs.
+- `SyncQueue`: a failed storage write while draining is reported, not left as an uncaught error.
+- `SyncQueue` no longer re-sends the same job forever when it was started from a store run that is later cancelled.
+- `SyncQueue.add` keeps the retry backoff of a failing job; only `flush()` skips the wait.
+- `Linked` whose compute throws in the constructor no longer leaves a live subscription behind.
+- `QueueCell.removeFirst`/`removeLast` throw a `StateError` when the change is refused (disposed cell, cancelled run), so drain loops end.
+- `TimedReaction.cancel()` and `Store.cancelPending` keep a throttle's window open, so it still runs at most once per `wait`.
+- `QueueCell.toString` doc shows the real `{a, b}` format.
+- A `Derived` whose compute threw computes again (and throws again) on the next read instead of returning its old cached value; Derived values chained after it update too.
+- `Undo.clearHistory()` on a store updates a `Watch` / `Effect` / `Derived` reading `canUndo` / `canRedo` (state listeners are not called).
+- An `Effect` whose run changes a store it read (directly or through a `Derived`) runs again until what it read is stable (FR-19), with a cap of 100 reruns and a warning.
+- An `Effect`, `Watch` or `Derived` that catches a `Derived`'s error is no longer ended by the error being thrown again when it subscribes; `addListener` on a `Derived` in its error state no longer throws.
+- A listener added to a `Derived` in its error state hears the first recovery.
+- `once()` whose action throws no longer runs the action again on each later change.
+- Debug hot reload: overlapping reloads no longer swap one inline `Derived` formula into another; the reload keeps no `Derived` alive after it ends; a formula that now throws reruns tracking readers (`Effect`, chained `Derived`, `Watch`).
+
 ## 0.8.3
 
 - README: a "Fastest counter" section on when to pick `Cell` or

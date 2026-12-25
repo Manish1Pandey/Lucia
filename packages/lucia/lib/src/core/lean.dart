@@ -148,7 +148,14 @@ abstract class _LeanBase {
   R _selectOf<R>(R Function() read) {
     final tracker = _current;
     assert(tracker != null || _leanReadUntracked(this));
-    final value = _untracked(read);
+    final R value;
+    try {
+      value = _untracked(read);
+    } catch (_) {
+      // Still follow the cell, so the reader runs again on a change.
+      tracker?._read(_linkUp());
+      rethrow;
+    }
     tracker?._select(_linkUp(), read, value);
     return value;
   }

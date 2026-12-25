@@ -73,7 +73,10 @@ final class CallOptions {
   });
 
   /// Request metadata (headers). Keys are lower-cased when sent; a key
-  /// ending in `-bin` carries base64 text, as on the wire. Reserved names
+  /// ending in `-bin` carries base64 text, as on the wire. Values must be
+  /// printable ASCII (0x20 to 0x7E) and keys printable ASCII without a
+  /// space (0x21 to 0x7E); a call with any other character fails with
+  /// `internal` before it is sent. Reserved names
   /// (pseudo headers, `content-type`, `te`, `grpc-*` set by the client,
   /// `user-agent`) are ignored.
   final Map<String, String> metadata;

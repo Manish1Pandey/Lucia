@@ -10,6 +10,10 @@ part of 'router.dart';
 /// `/items/+16`, `/items/016` and `/items/%2016` show the not-found page.
 /// So every screen has exactly one URL. Doubles are written by Dart's
 /// `toString` (`1.5`, `2.0`), and `NaN` and infinities are refused.
+///
+/// A path parameter whose text is empty, `.` or `..` (or a `*rest` value
+/// with such a piece, such as `a/../b` or `dir/`) has no URL of its own:
+/// making its destination's URL throws an [ArgumentError].
 final class Param<T> {
   /// A parameter read with [parse] (null when the text is not valid) and
   /// written with [format].

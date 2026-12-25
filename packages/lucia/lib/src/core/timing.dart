@@ -142,6 +142,19 @@ final class _Pacer {
     _fire();
   }
 
+  /// Forgets a waiting trigger without running it. A throttle keeps its
+  /// window open, so it still runs at most once per `wait`; a debounce
+  /// stops like [cancel].
+  void drop() {
+    if (!timing._throttles) {
+      cancel();
+      return;
+    }
+    _maxTimer?.cancel();
+    _maxTimer = null;
+    _waiting = false;
+  }
+
   /// Stops the timers and forgets a waiting trigger.
   void cancel() {
     _window?.cancel();
@@ -271,7 +284,7 @@ final class _TimedReaction<R> implements TimedReaction {
 
   @override
   void cancel() {
-    _pacer.cancel();
+    _pacer.drop();
     _seen = _latest;
   }
 
@@ -418,6 +431,10 @@ Future<void> _flushTask(_StoreCore<Object?> store, Object key) {
 void _cancelTask(_StoreCore<Object?> store, Object key) {
   final task = store._extras?.tasks[key];
   if (task == null) return;
-  task.stop();
+  task.stop(keepWindow: true);
+  // A restartable or debounced run of this key keeps its place: the next
+  // call must still cancel it, or its late result would win.
+  final run = task.current;
+  if (run != null && !run.cancelled) return;
   _dropIdle(store, key, task);
 }

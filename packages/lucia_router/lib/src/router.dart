@@ -154,8 +154,10 @@ final class Nav implements RouterConfig<RouteInformation> {
   /// Whether a detour ends by itself: while a detour screen shows, when a
   /// store the guards read changes and the guards now allow the
   /// interrupted location, the router goes back there (signing in is
-  /// enough; the sign-in screen does not navigate). Otherwise call
-  /// [endDetour].
+  /// enough; the sign-in screen does not navigate), or on to the next
+  /// detour a guard sends it to with [NavRequest.detour]. While the
+  /// interrupted location is unknown or redirects anywhere else, the
+  /// detour screen stays. Otherwise call [endDetour].
   final bool autoEndDetour;
 
   late final _Delegate _delegate;
@@ -410,7 +412,13 @@ final class Nav implements RouterConfig<RouteInformation> {
   /// [uri] with the screen's own path, when it matched only thanks to
   /// [caseSensitive] or [trailingSlash] being lenient: one URL per screen.
   Uri _canonical(Uri uri, _Match match) {
-    final path = match.c.uriFor(match.args);
+    final Uri path;
+    try {
+      path = match.c.uriFor(match.args);
+    } on ArgumentError {
+      // A value that has no URL of its own: keep the URL as it came.
+      return uri;
+    }
     final a = uri.pathSegments;
     final b = path.pathSegments;
     var same = a.length == b.length;
@@ -792,7 +800,12 @@ final class Nav implements RouterConfig<RouteInformation> {
     _token++;
     _ScreenReports.forget(this);
     _snacks.dispose();
-    _tracker.unsubscribe();
+    _watching?.close();
+    _watching = null;
+    for (final w in _openWatches.toList()) {
+      w.close();
+    }
+    _openWatches.clear();
     _rootView = null;
     _drop(_RootMarker(_root));
     _delegate.dispose();
@@ -802,7 +815,41 @@ final class Nav implements RouterConfig<RouteInformation> {
 
   // ---------------------------------------------------------------- guards
 
-  late final Tracker _tracker = Tracker(_guardInputsChanged);
+  /// What the guards of the location shown read (and of the detour it
+  /// interrupted): a change to any of it runs them again (FR-58).
+  _GuardWatch? _watching;
+
+  /// Watches of decisions not yet shown or dropped.
+  final Set<_GuardWatch> _openWatches = {};
+
+  _GuardWatch _newWatch() {
+    final watch = _GuardWatch(_guardInputsChanged);
+    _openWatches.add(watch);
+    return watch;
+  }
+
+  /// The decision [watch] belongs to was shown (or confirmed the location
+  /// shown): its reads are now what the router follows.
+  void _adopt(_GuardWatch? watch) {
+    if (watch == null || identical(watch, _watching)) return;
+    _openWatches.remove(watch);
+    if (_disposed || watch.closed) {
+      watch.close();
+      return;
+    }
+    _watching?.close();
+    _watching = watch;
+  }
+
+  /// The decision [watch] belongs to did not change what is shown
+  /// (refused with [Nav.stay], stopped by a leave check, replaced by a
+  /// newer one): the guards of the location shown stay followed.
+  void _discard(_GuardWatch? watch) {
+    if (watch == null || identical(watch, _watching)) return;
+    _openWatches.remove(watch);
+    watch.close();
+  }
+
   int _token = 0;
   int _pending = 0;
   bool _recheckScheduled = false;
@@ -847,19 +894,77 @@ final class Nav implements RouterConfig<RouteInformation> {
     final token = ++_token;
     FutureOr<_Decision>? back;
     late FutureOr<_Decision> stay;
-    _tracker.track(() {
-      if (from != null) back = _decide(from, [from]);
-      stay = _decide(here, [here]);
+    final watch = _newWatch();
+    watch.track(() {
+      if (from != null) back = _decide(from, [from], watch: watch);
+      stay = _decide(here, [here], watch: watch);
     });
 
     void settle(_Decision? back, _Decision stay) {
-      if (token != _token || _disposed) return;
-      if (back != null && !back.stay && back.uri != here) {
-        _show(_Request(_Op.go, uri: back.uri!, force: true), back);
+      if (token != _token || _disposed) {
+        _discard(watch);
         return;
       }
-      if (stay.stay || (stay.uri == here && stay.match != null)) return;
-      _show(_Request(_Op.go, uri: stay.uri!, force: true), stay);
+      // The user left the location checked meanwhile (a pop, back, a tab
+      // reset): this answer is for a screen no longer shown, so it is
+      // dropped and the location now shown is checked instead.
+      if (_current.peek != here) {
+        _discard(watch);
+        _guardInputsChanged();
+        return;
+      }
+      // The detour ends only when the guards now allow the interrupted
+      // location itself, or send it on to the next detour for it (detours
+      // chain): not when it is missing or redirects anywhere else.
+      if (back != null &&
+          back.match != null &&
+          (!back.redirected || _detourOf(back.uri!) == from) &&
+          back.uri != here) {
+        _show(
+          _Request(_Op.go, uri: back.uri!, force: true)..watch = watch,
+          back,
+        );
+        return;
+      }
+      if (stay.stay) {
+        _adopt(watch);
+        return;
+      }
+      if (stay.uri == here && stay.match != null) {
+        final top = _topPage();
+        // Allowed here, and that screen is what shows: nothing changed.
+        if (top == null || top.c != null) {
+          _adopt(watch);
+          return;
+        }
+        // The error (or not-found) page shows here, and the guards now
+        // allow the screen: show it in place of that page only, so the
+        // stack below it stays.
+        _show(
+          _Request(
+            _Op.replace,
+            uri: here,
+            extra: top.extra,
+            force: true,
+            replaceHistory: true,
+            recovered: true,
+          )..watch = watch,
+          stay,
+        );
+        return;
+      }
+      // Still not found (or still the error page), as shown: nothing
+      // changed, so the stack below it stays.
+      if (stay.uri == here && stay.match == null) {
+        final top = _topPage();
+        if (top != null &&
+            top.c == null &&
+            (top.error == null) == (stay.error == null)) {
+          _adopt(watch);
+          return;
+        }
+      }
+      _show(_Request(_Op.go, uri: stay.uri!, force: true)..watch = watch, stay);
     }
 
     final b = back;
@@ -894,11 +999,15 @@ final class Nav implements RouterConfig<RouteInformation> {
     return [for (final i in order) guards[i].$2];
   }
 
-  /// Decides a navigation to [target]. Everything the guards read before
-  /// their first `await`, along the whole redirect chain, is tracked, so
-  /// they run again when it changes (FR-58).
-  FutureOr<_Decision> _decideTracked(Uri target) =>
-      _tracker.track(() => _decide(target, [target]));
+  /// Decides a navigation to [target]. What the guards read, along the
+  /// whole redirect chain, goes into [watch]: each guard's reads up to its
+  /// own first `await` (also for guards that run after another guard's
+  /// `await`), and what the redirect chain reads after an `await`. Reads a
+  /// guard makes after its own `await` are not followed. Once the
+  /// navigation is shown the guards run again when any of it changes
+  /// (FR-58).
+  FutureOr<_Decision> _decideTracked(Uri target, _GuardWatch watch) =>
+      watch.track(() => _decide(target, [target], watch: watch));
 
   /// Decides without tracking (opening tabs ahead of time).
   FutureOr<_Decision> _decideQuietly(Uri target) => Tracker(
@@ -912,6 +1021,7 @@ final class Nav implements RouterConfig<RouteInformation> {
     List<Uri> chain, {
     bool track = true,
     bool recovering = false,
+    _GuardWatch? watch,
   }) {
     final match = _match(target);
     if (match == null) return _traced(chain, _Decision.missing(target));
@@ -923,7 +1033,12 @@ final class Nav implements RouterConfig<RouteInformation> {
         ? _canonical(target, match)
         : target;
     final guards = match.c.guards ??= _guardsFor(match.c);
-    if (guards.isEmpty) return _traced(chain, _Decision.allowed(uri, match));
+    if (guards.isEmpty) {
+      return _traced(
+        chain,
+        _Decision.allowed(uri, match, redirected: chain.length > 1),
+      );
+    }
     final request = NavRequest._(
       this,
       uri,
@@ -933,18 +1048,23 @@ final class Nav implements RouterConfig<RouteInformation> {
     );
     final FutureOr<Destination?> answer;
     try {
-      answer = _runGuards(guards, request);
+      answer = _runGuards(guards, request, track ? watch : null);
     } on Object catch (e, s) {
-      return _failed(uri, chain, e, s, track, recovering);
+      return _failed(uri, chain, e, s, track, recovering, watch);
     }
     FutureOr<_Decision> next(Destination? to) {
-      if (to == null) return _traced(chain, _Decision.allowed(uri, match));
+      if (to == null) {
+        return _traced(
+          chain,
+          _Decision.allowed(uri, match, redirected: chain.length > 1),
+        );
+      }
       if (to is _Stay) return _traced(chain, const _Decision.stay());
       final Uri redirect;
       try {
         redirect = _uriOf(to);
       } on Object catch (e, s) {
-        return _failed(uri, chain, e, s, track, recovering);
+        return _failed(uri, chain, e, s, track, recovering, watch);
       }
       if (chain.length > redirectLimit) {
         final loop = [...chain, redirect].join(' → ');
@@ -955,6 +1075,7 @@ final class Nav implements RouterConfig<RouteInformation> {
           StackTrace.current,
           track,
           recovering,
+          watch,
         );
       }
       Lucia.logger.log(
@@ -967,15 +1088,20 @@ final class Nav implements RouterConfig<RouteInformation> {
         [...chain, redirect],
         track: track,
         recovering: recovering,
+        watch: watch,
       );
     }
 
     if (answer is Future<Destination?>) {
       return answer.then(
-        // After an await: the rest of the chain is tracked on its own.
-        (to) => track ? _tracker.track(() => next(to)) : next(to),
+        // After an await: what the rest of the chain reads is followed
+        // too, next to what was read before the await (not in its place),
+        // while this run is still the latest one.
+        (to) => track && watch != null && !_disposed
+            ? watch.track(() => next(to))
+            : next(to),
         onError: (Object e, StackTrace s) =>
-            _failed(uri, chain, e, s, track, recovering),
+            _failed(uri, chain, e, s, track, recovering, watch),
       );
     }
     return next(answer);
@@ -1010,6 +1136,7 @@ final class Nav implements RouterConfig<RouteInformation> {
     StackTrace stack,
     bool track,
     bool recovering,
+    _GuardWatch? watch,
   ) {
     Lucia.recordError(
       error,
@@ -1033,6 +1160,7 @@ final class Nav implements RouterConfig<RouteInformation> {
             [...chain, redirect],
             track: track,
             recovering: true,
+            watch: watch,
           );
         } on Object catch (e, s) {
           Lucia.recordError(e, s, reason: 'Nav.onError failed');
@@ -1042,8 +1170,14 @@ final class Nav implements RouterConfig<RouteInformation> {
     return _traced(chain, _Decision.missing(target, error));
   }
 
-  /// Runs [guards] in order, until one answers.
-  FutureOr<Destination?> _runGuards(List<Guard> guards, NavRequest to) {
+  /// Runs [guards] in order, until one answers. Guards that run after an
+  /// `await` are called inside [watch] (when given and still open), so what
+  /// they read before their own first `await` is followed too.
+  FutureOr<Destination?> _runGuards(
+    List<Guard> guards,
+    NavRequest to, [
+    _GuardWatch? watch,
+  ]) {
     var i = 0;
     Object? first;
     for (; i < guards.length; i++) {
@@ -1058,7 +1192,10 @@ final class Nav implements RouterConfig<RouteInformation> {
       final answer = await (first as Future<Object?>);
       if (answer != null) return answer as Destination;
       for (i++; i < guards.length; i++) {
-        final next = await guards[i](to);
+        final guard = guards[i];
+        final next = await (watch != null && !watch.closed && !_disposed
+            ? watch.track(() => guard(to))
+            : guard(to));
         if (next != null) return next;
       }
       return null;
@@ -1072,12 +1209,15 @@ final class Nav implements RouterConfig<RouteInformation> {
   void _request(_Request request) {
     final token = ++_token;
     request.token = token;
-    final decision = _decideTracked(request.uri);
+    final watch = request.watch = _newWatch();
+    final decision = _decideTracked(request.uri, watch);
     if (decision is Future<_Decision>) {
       _pending++;
       decision.whenComplete(_settled).then((d) {
         if (token != _token || _disposed) {
           request.done?.complete(null);
+          request.land();
+          _discard(watch);
           return;
         }
         _apply(request, d);
@@ -1092,7 +1232,10 @@ final class Nav implements RouterConfig<RouteInformation> {
       request.done?.complete(null);
       if (_root.nodes.isEmpty) {
         _show(request, _Decision.missing(request.uri));
+      } else {
+        _discard(request.watch);
       }
+      request.land();
       return;
     }
     _show(request, decision);
@@ -1119,7 +1262,17 @@ final class Nav implements RouterConfig<RouteInformation> {
         case _Op.push:
           _pushNode(leaf, replaceTop: false);
         case _Op.replace:
-          _pushNode(leaf, replaceTop: true);
+          final top = request.recovered ? _topPage() : null;
+          if (top != null && top.c == null && _activePages().length <= 1) {
+            // The error page is the whole visible stack: there is nothing
+            // below it to keep, so the screen shows as go shows it, with
+            // its parent screens (FR-55).
+            _goTo(leaf);
+          } else if (top != null && top.c == null && _removeNode(top)) {
+            _pushNode(leaf, replaceTop: false);
+          } else {
+            _pushNode(leaf, replaceTop: true);
+          }
         case _Op.pushClear:
           final keep = request.keep;
           _PageNode? kept;
@@ -1145,10 +1298,14 @@ final class Nav implements RouterConfig<RouteInformation> {
         // A screen would not leave: stay, and put the URL back.
         request.done?.complete(null);
         _delegate.notify();
+        request.land();
+        _discard(request.watch);
         return;
       }
+      _adopt(request.watch);
       if (request.replaceHistory) _provider.replaceNext = true;
       _changed();
+      request.land();
     }
 
     if (request.force || _leaveGuards == 0) {
@@ -1164,7 +1321,13 @@ final class Nav implements RouterConfig<RouteInformation> {
     final token = request.token;
     _pending++;
     answer.whenComplete(_settled).then((ok) {
-      if (!ok || token != _token || _disposed) {
+      if (_disposed) {
+        request.done?.complete(null);
+        request.land();
+        _discard(request.watch);
+        return;
+      }
+      if (!ok || token != _token) {
         done(false);
         return;
       }
@@ -1231,21 +1394,32 @@ final class Nav implements RouterConfig<RouteInformation> {
   /// [_transact] for changes that complete on their own (backTo, a tab
   /// reset).
   void _transactThen(void Function() change, Uri? to) {
-    if (_leaveGuards == 0) {
-      change();
+    // It reveals a screen lower in the stack: its guards run (as on back).
+    void applied(Object? before) {
       _changed();
+      _guardRevealed(before);
+    }
+
+    if (_leaveGuards == 0) {
+      final before = _topPage();
+      change();
+      applied(before);
       return;
     }
     final token = ++_token;
+    final before = _topPage();
     final answer = _transact(change, to);
     if (answer is bool) {
-      if (answer) _changed();
+      if (answer) applied(before);
       return;
     }
-    answer.then((ok) {
+    // Counted as waiting, so a recheck meanwhile does not cancel it.
+    _pending++;
+    answer.whenComplete(_settled).then((ok) {
       if (!ok || token != _token || _disposed) return;
+      final before = _topPage();
       change();
-      _changed();
+      applied(before);
     });
   }
 
@@ -1319,13 +1493,14 @@ final class Nav implements RouterConfig<RouteInformation> {
             uri: info.uri,
             extra: first && _startsAtInitial ? initialExtra : null,
           );
-    final before = _token;
+    final landed = request.landed = Completer<void>();
     _request(request);
     // Synchronous guards finished already: show it in this frame.
-    if (_token == before + 1 && _root.nodes.isNotEmpty) {
-      return SynchronousFuture<void>(null);
-    }
-    return Future<void>.value();
+    if (landed.isCompleted) return SynchronousFuture<void>(null);
+    // An async guard or leave check: the Router reports the location only
+    // once it has landed, so the old one is not written back to the browser
+    // meanwhile.
+    return landed.future;
   }
 
   void _changed() {
@@ -1388,19 +1563,37 @@ final class Nav implements RouterConfig<RouteInformation> {
         ? _uriOf(_tabStart(node.tabs, i))
         : (stack.nodes.last as _PageNode).uri;
     final token = ++_token;
-    final decision = _decideTracked(top);
+    final watch = _newWatch();
+    final decision = _decideTracked(top, watch);
     void apply(_Decision d) {
-      if (token != _token || d.stay) return;
+      if (token != _token || d.stay) {
+        _discard(watch);
+        return;
+      }
       if (d.uri == top && d.match != null && stack != null) {
+        _adopt(watch);
         node.index = i;
         _changed();
       } else {
-        _show(_Request(_Op.tab, uri: d.uri!), d);
+        _show(
+          _Request(_Op.tab, uri: d.uri!)
+            ..token = token
+            ..watch = watch,
+          d,
+        );
       }
     }
 
     if (decision is Future<_Decision>) {
-      decision.then(apply);
+      // Counted as waiting, so a recheck meanwhile does not cancel it.
+      _pending++;
+      decision.whenComplete(_settled).then((d) {
+        if (_disposed) {
+          _discard(watch);
+        } else {
+          apply(d);
+        }
+      });
     } else {
       apply(decision);
     }
@@ -1444,6 +1637,7 @@ final class Nav implements RouterConfig<RouteInformation> {
         if (top is _PageNode) top.finish(result);
         _drop(top);
         _changed();
+        _guardRevealed(top);
         return true;
       }
       final tabs = level.tabs;
@@ -1458,6 +1652,7 @@ final class Nav implements RouterConfig<RouteInformation> {
   void _removed(_Stack stack, Page<Object?> page) {
     final at = stack.nodes.indexWhere((n) => identical(n.page, page));
     if (at == -1) return;
+    final before = _topPage();
     final node = stack.nodes.removeAt(at);
     // A popped screen's result arrives through its route (`popped`).
     if (node is _PageNode) {
@@ -1467,6 +1662,16 @@ final class Nav implements RouterConfig<RouteInformation> {
       _drop(node);
     }
     _changed();
+    _guardRevealed(before);
+  }
+
+  /// A pop (or backTo, remove, a tab reset) revealed a screen that no
+  /// navigation decided just now (it was lower in the stack, its guards not
+  /// followed): its guards run, as on [refresh], so a screen the stores no
+  /// longer allow does not stay.
+  void _guardRevealed(Object? before) {
+    if (_disposed || identical(_topPage(), before)) return;
+    _guardInputsChanged();
   }
 
   // ---------------------------------------------------------------- history

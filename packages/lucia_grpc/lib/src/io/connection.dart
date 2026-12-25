@@ -182,7 +182,13 @@ final class H2Connection implements FrameListener {
   H2Connection._(this._raw, this.settings, this.secure) {
     _reader = FrameReader(this, maxFrameSize: settings.maxFrameSize)
       ..onStreamError = _onStreamError;
-    _recvConn = ReceiveWindow(settings.connectionWindowSize);
+    // The peer starts the connection window at 65535 and it can only
+    // grow, so a smaller setting cannot be enforced.
+    _recvConn = ReceiveWindow(
+      settings.connectionWindowSize > 65535
+          ? settings.connectionWindowSize
+          : 65535,
+    );
   }
 
   /// Connects to [host]:[port]. With [secure], TLS with ALPN `h2` (the
@@ -197,6 +203,8 @@ final class H2Connection implements FrameListener {
     Duration timeout = const Duration(seconds: 20),
     H2Settings settings = const H2Settings(),
   }) async {
+    // One budget for the whole connect: TCP, TLS and the server's SETTINGS.
+    final clock = Stopwatch()..start();
     final ConnectionTask<RawSocket> task = secure
         ? await RawSecureSocket.startConnect(
             host,
@@ -238,9 +246,10 @@ final class H2Connection implements FrameListener {
     }
     final conn = H2Connection._(raw, settings, secure);
     conn._start();
+    final left = timeout - clock.elapsed;
     try {
       await conn._ready.future.timeout(
-        timeout,
+        left > Duration.zero ? left : Duration.zero,
         onTimeout: () => throw SocketException(
           'no HTTP/2 SETTINGS from the server within ${timeout.inMilliseconds} ms',
           port: port,
@@ -421,6 +430,13 @@ final class H2Connection implements FrameListener {
         }
       } on HpackError catch (e) {
         _connectionError(H2ErrorCode.compressionError, e.message);
+        return;
+      } on Object catch (e, st) {
+        // A bug in a stream listener: the reader's state is no longer
+        // trustworthy, so end the connection rather than misparse frames,
+        // and still report the error.
+        _connectionError(H2ErrorCode.internalError, 'internal error: $e');
+        Zone.current.handleUncaughtError(e, st);
         return;
       }
     }
@@ -646,10 +662,11 @@ final class H2Connection implements FrameListener {
         case SettingId.headerTableSize:
           _encoder.setMaxTableSize(value);
         case SettingId.enablePush:
-          if (value > 1) {
+          // RFC 9113 6.5.2: a server must not send ENABLE_PUSH = 1.
+          if (value != 0) {
             throw const H2Error(
               H2ErrorCode.protocolError,
-              'ENABLE_PUSH not 0 or 1',
+              'ENABLE_PUSH from a server must be 0',
             );
           }
         case SettingId.maxConcurrentStreams:
@@ -817,9 +834,14 @@ final class H2Connection implements FrameListener {
     _headerOut.clear();
     _encoder.encode(headers, _headerOut, sensitive: _isSensitive);
     final end = stream._endOnOpen;
+    // A large block would be queued as a view into _headerOut, which the
+    // next stream reuses before the flush: copy it.
+    final block = _headerOut.bytes;
     _w.headers(
       id,
-      _headerOut.bytes,
+      block.length >= FrameWriter.zeroCopyFrom
+          ? Uint8List.fromList(block)
+          : block,
       endStream: end,
       maxFrameSize: _peerMaxFrameSize,
     );

@@ -378,6 +378,23 @@ void main() {
   });
 
   group('flow-control abuse', () {
+    test(
+      'connectionWindowSize below 65535: a 16384-byte DATA frame is legal',
+      () async {
+        // The peer's connection window starts at 65535 whatever the
+        // client wants; one full DATA frame must not be a flow error.
+        await serve((p) async {
+          p.handshake();
+          final req = await p.waitRequest();
+          await p.requestEnd(req.stream);
+          p.respondOk(req.stream, [List.filled(16379, 7)]);
+        }, connection: const ConnectionOptions(connectionWindowSize: 8192));
+        expect((await unary()).length, 16379);
+        expect(await clientGoAway(), isNull);
+      },
+      timeout: t20,
+    );
+
     test('WINDOW_UPDATE of 0 on the connection: PROTOCOL_ERROR', () async {
       await serve((p) async {
         p.handshake();
@@ -712,6 +729,7 @@ void main() {
 
   group('bad SETTINGS', () {
     for (final (name, settings, code) in [
+      ('ENABLE_PUSH=1', {0x2: 1}, protocolError),
       ('ENABLE_PUSH=2', {0x2: 2}, protocolError),
       ('INITIAL_WINDOW_SIZE=2^31', {0x4: 0x80000000}, flowControlError),
       ('MAX_FRAME_SIZE=100', {0x5: 100}, protocolError),
@@ -1127,5 +1145,88 @@ void main() {
       ], trailers());
       await failsCleanly(unary(), codes: {StatusCode.internal});
     }, timeout: t20);
+  });
+
+  group('client-side faults', () {
+    test('cancel after the first of two messages in one DATA frame', () async {
+      await serve((p) async {
+        p.handshake();
+        final req = await p.waitRequest();
+        await p.requestEnd(req.stream);
+        p.send(
+          frame(Ft.headers, Ff.endHeaders, req.stream, okResponseHeaders()),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        p.send(
+          frame(Ft.data, 0, req.stream, [
+            ...grpcMessage([1]),
+            ...grpcMessage([2]),
+          ]),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        p.send(
+          frame(
+            Ft.headers,
+            Ff.endHeaders | Ff.endStream,
+            req.stream,
+            trailers(),
+          ),
+        );
+        final req2 = await p.waitRequest(after: req.stream);
+        await p.requestEnd(req2.stream);
+        p.respondOk(req2.stream, [
+          [3],
+        ]);
+      });
+      final errors = <Object>[];
+      final first = await runZonedGuarded(
+        () => channel.serverStream(raw, [0]).first,
+        (e, _) => errors.add(e),
+      );
+      expect(first, [1]);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(errors, isEmpty);
+      // The framing stayed in sync: the connection still works.
+      expect(await unary(), [3]);
+      expect(await clientGoAway(), isNull);
+    }, timeout: t20);
+
+    test('grpc-message with a bare % stays as it is', () async {
+      await serve((p) async {
+        p.handshake();
+        final req = await p.waitRequest();
+        await p.requestEnd(req.stream);
+        p.respondOk(
+          req.stream,
+          [],
+          trailerBlock: trailers(grpcStatus: '2', message: '100% done %+4'),
+        );
+      });
+      final e = await failsCleanly(unary(), codes: {StatusCode.unknown});
+      expect(e.message, '100% done %+4');
+    }, timeout: t20);
+
+    test(
+      'metadata value outside printable ASCII: internal, nothing sent',
+      () async {
+        await serve((p) async {
+          p.handshake();
+        });
+        for (final value in ['a\u010Ab', 'a\u5400c', 'a\r\nb']) {
+          final e = await failsCleanly(
+            channel.unary<List<int>, List<int>>(raw, [
+              1,
+            ], options: CallOptions(metadata: {'x-name': value})),
+            codes: {StatusCode.internal},
+          );
+          expect(e.message, contains('x-name'));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        for (final peer in server.peers) {
+          expect(peer.received.where((f) => f.type == Ft.headers), isEmpty);
+        }
+      },
+      timeout: t20,
+    );
   });
 }

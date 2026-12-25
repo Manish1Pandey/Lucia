@@ -64,6 +64,17 @@ mixin _InPlace<T extends Object> on _StoreCore<T> {
     return true;
   }
 
+  /// For a removal that returns what it removed: the change was refused
+  /// (see [_open]), so nothing came out. It throws rather than return an
+  /// element still there, so a loop such as `while (q.isNotEmpty)
+  /// q.removeFirst();` ends instead of spinning forever.
+  @pragma('vm:never-inline')
+  Never _refusedRemoval() => throw StateError(
+    '${luciaShownType(this)}: nothing was removed, because the cell refused '
+    'the change (it is disposed, the run that changed it was cancelled, or '
+    'time travel shows a past state).',
+  );
+
   /// The contents before a change, when transitions are reported.
   // Out of line, like [_changed]: a collection cell has some 30 mutating
   // members, and inlining these into each would cost kilobytes of app size
@@ -550,6 +561,7 @@ final class ListCell<E> extends Store<List<E>>
     if (!_open()) return;
     final before = _before();
     _list.insert(index, element);
+    _hintListOp(this, index, 0, 1);
     _changed(before);
   }
 
@@ -560,6 +572,7 @@ final class ListCell<E> extends Store<List<E>>
     if (items.isEmpty || !_open()) return;
     final before = _before();
     _list.insertAll(index, items);
+    _hintListOp(this, index, 0, items.length);
     _changed(before);
   }
 
@@ -644,6 +657,7 @@ final class ListCell<E> extends Store<List<E>>
     if (index < 0 || !_open()) return false;
     final before = _before();
     _list.removeAt(index);
+    _hintListOp(this, index, 1, 0);
     _changed(before);
     return true;
   }
@@ -654,9 +668,10 @@ final class ListCell<E> extends Store<List<E>>
     // throws (IndexError on the VM, RangeError on the web).
     if (index < 0 || index >= _list.length) _list.removeAt(index);
     final removed = _list[index];
-    if (!_open()) return removed;
+    if (!_open()) _refusedRemoval();
     final before = _before();
     _list.removeAt(index);
+    _hintListOp(this, index, 1, 0);
     _changed(before);
     return removed;
   }
@@ -671,7 +686,7 @@ final class ListCell<E> extends Store<List<E>>
       _notifyUnbatched();
       return removed;
     }
-    if (!_openSlow()) return removed;
+    if (!_openSlow()) _refusedRemoval();
     final before = _before();
     _list.removeLast();
     _changed(before);
@@ -684,6 +699,7 @@ final class ListCell<E> extends Store<List<E>>
     if (start == end || !_open()) return;
     final before = _before();
     _list.removeRange(start, end);
+    _hintListOp(this, start, end - start, 0);
     _changed(before);
   }
 
@@ -740,10 +756,16 @@ final class ListCell<E> extends Store<List<E>>
   }
 
   @override
-  set first(E value) => this[0] = value;
+  set first(E value) {
+    if (_list.isEmpty) throw StateError('No element'); // like List
+    this[0] = value;
+  }
 
   @override
-  set last(E value) => this[_list.length - 1] = value;
+  set last(E value) {
+    if (_list.isEmpty) throw StateError('No element'); // like List
+    this[_list.length - 1] = value;
+  }
 
   @override
   String toString() {
@@ -1067,23 +1089,27 @@ final class ItemsCell<E> extends Store<List<E>>
   }
 
   /// Removes and returns the item at [index]; throws like `List` when
-  /// [index] is out of range.
+  /// [index] is out of range. Throws a `StateError` when the cell refuses
+  /// the change (disposed, cancelled run, or time travel), so a drain loop
+  /// ends instead of spinning.
   E removeAt(int index) {
     // The platform list checks the range, so the error is the one List
     // throws (IndexError on the VM, RangeError on the web).
     if (index < 0 || index >= _list.length) _list.removeAt(index);
     final removed = _list[index];
-    if (!_open()) return removed;
+    if (!_open()) _refusedRemoval();
     final before = _before();
     _list.removeAt(index);
     _changed(before);
     return removed;
   }
 
-  /// Removes and returns the last item; throws a `StateError` when empty.
+  /// Removes and returns the last item; throws a `StateError` when empty
+  /// or when the cell refuses the change (disposed, cancelled run, or time
+  /// travel), so a drain loop ends instead of spinning.
   E removeLast() {
     final removed = _list.last; // throws StateError like List
-    if (!_open()) return removed;
+    if (!_open()) _refusedRemoval();
     final before = _before();
     _list.removeLast();
     _changed(before);
@@ -1423,6 +1449,10 @@ final class MapCell<K, V> extends _StoreCore<Map<K, V>>
 
   @override
   late final Map<K, V> _view = _MapView<K, V>(this);
+
+  @override
+  Object? _importable(Object? value) =>
+      value is Map && value is! Map<K, V> ? Map<K, V>.from(value) : value;
 
   @override
   void _assign(Map<K, V> contents) {

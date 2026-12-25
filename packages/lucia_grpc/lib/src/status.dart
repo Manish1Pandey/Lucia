@@ -308,9 +308,10 @@ String decodeGrpcMessage(String value) {
   for (var i = 0; i < value.length; i++) {
     final c = value.codeUnitAt(i);
     if (c == 0x25 && i + 2 < value.length) {
-      final hex = int.tryParse(value.substring(i + 1, i + 3), radix: 16);
-      if (hex != null) {
-        bytes.add(hex);
+      final hi = _hexDigit(value.codeUnitAt(i + 1));
+      final lo = _hexDigit(value.codeUnitAt(i + 2));
+      if (hi >= 0 && lo >= 0) {
+        bytes.add(hi << 4 | lo);
         i += 2;
         continue;
       }
@@ -318,6 +319,14 @@ String decodeGrpcMessage(String value) {
     bytes.add(c & 0xff);
   }
   return utf8.decode(bytes, allowMalformed: true);
+}
+
+// The value of an ASCII hex digit, or -1.
+int _hexDigit(int c) {
+  if (c >= 0x30 && c <= 0x39) return c - 0x30;
+  if (c >= 0x41 && c <= 0x46) return c - 0x37;
+  if (c >= 0x61 && c <= 0x66) return c - 0x57;
+  return -1;
 }
 
 /// Decodes a `-bin` metadata value (base64, padding optional).

@@ -11,16 +11,18 @@ Add the plugin to the `analysis_options.yaml` of an app that uses Lucia:
 
 ```yaml
 plugins:
-  lucia_lint: ^0.8.0
-  # Optional, the compile-time form of ActionRule.required:
-  #   diagnostics:
-  #     lucia_change_outside_action: true
+  lucia_lint:
+    version: ^0.11.0
+    # Optional, the compile-time form of ActionRule.required:
+    # diagnostics:
+    #   lucia_change_outside_action: true
 ```
 
 Restart the analysis server (or your IDE). The editor now flags code like
 this:
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:flutter_lucia/flutter_lucia.dart';
 
 class TodoStore extends Store<List<String>> {
@@ -39,7 +41,8 @@ class TodoScreen extends StatelessWidget {
     // lucia_scope_read_outside_factory: Scope.read() only works while a
     // Scope factory runs; use context.of<TodoStore>() here.
     final todos = Scope.read<TodoStore>();
-    return Text('${todos.state.length}');
+    // No warning: the read sits inside WatchText, so the text updates.
+    return WatchText(() => '${todos.state.length}');
   }
 }
 ```

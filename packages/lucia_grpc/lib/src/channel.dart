@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:lucia/lucia.dart';
 // Kept even while lucia.dart exports these too, so it compiles either way.
 // ignore: implementation_imports, unnecessary_import
 import 'package:lucia/src/core.dart' show inCancelledRun, onRunCancel;
+import 'package:lucia_net/lucia_net.dart' show CancelToken;
 
 import 'codec.dart';
 import 'interceptor.dart';
@@ -14,7 +16,7 @@ import 'status.dart';
 import 'transport.dart';
 
 /// The version sent in `user-agent`.
-const String luciaGrpcVersion = '0.8.0';
+const String luciaGrpcVersion = '0.8.1';
 
 /// A call in progress (FR-GRPC-03): its response messages, headers and
 /// trailers. `GrpcChannel.call` returns one; the four call methods are
@@ -65,7 +67,26 @@ base class GrpcChannel {
            : codecs.map((c) => c.name).join(','),
        _userAgent = userAgent == null
            ? 'lucia-grpc-dart/$luciaGrpcVersion'
-           : '$userAgent lucia-grpc-dart/$luciaGrpcVersion';
+           : '${_printableAgent(userAgent)} lucia-grpc-dart/$luciaGrpcVersion';
+
+  // HPACK keeps only a character's low byte: anything outside printable
+  // ASCII is sent percent-encoded (as UTF-8). Printable ASCII, `%`
+  // included, goes out as before.
+  static String _printableAgent(String agent) {
+    final out = StringBuffer();
+    for (final rune in agent.runes) {
+      if (rune >= 0x20 && rune <= 0x7e) {
+        out.writeCharCode(rune);
+      } else {
+        for (final b in utf8.encode(String.fromCharCode(rune))) {
+          out
+            ..write('%')
+            ..write(b.toRadixString(16).toUpperCase().padLeft(2, '0'));
+        }
+      }
+    }
+    return out.toString();
+  }
 
   /// What the calls run on.
   final GrpcTransport transport;
@@ -341,6 +362,35 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
 
   bool get _replayable => hasSingle;
 
+  // The calls still running on each token. One listener per token, not
+  // per call: a listener on a future cannot be removed, so one per call
+  // would grow a long-lived token without limit. A call leaves its set
+  // when it finishes, so the token keeps no finished call either.
+  static final _onToken = Expando<Set<_Call<Object?, Object?>>>();
+
+  static Set<_Call<Object?, Object?>> _callsOn(CancelToken token) {
+    final existing = _onToken[token];
+    if (existing != null) return existing;
+    final calls = <_Call<Object?, Object?>>{};
+    _onToken[token] = calls;
+    // Static, so the closure holds only the set, not a call or the token.
+    unawaited(
+      token.whenCancelled.then((_) {
+        for (final call in calls.toList()) {
+          // Isolated as one listener per call was: a throw is reported
+          // and the other calls are still cancelled.
+          try {
+            call.cancel();
+          } on Object catch (e, st) {
+            Zone.current.handleUncaughtError(e, st);
+          }
+        }
+        calls.clear();
+      }),
+    );
+    return calls;
+  }
+
   void _begin() {
     _clock.start();
     if (channel._closed) {
@@ -353,9 +403,7 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
       return;
     }
     _removeRunListener = onRunCancel(cancel);
-    if (token != null) {
-      unawaited(token.whenCancelled.then((_) => cancel()));
-    }
+    if (token != null) _callsOn(token).add(this);
     final timeout = options.timeout;
     if (timeout != null) {
       _timeout = timeout;
@@ -437,11 +485,42 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
     }
     final metadata = <String, String>{};
     for (final entry in opts.metadata.entries) {
-      final key = entry.key.toLowerCase();
+      final rawKey = entry.key;
+      for (var i = 0; i < rawKey.length; i++) {
+        final c = rawKey.codeUnitAt(i);
+        if (c < 0x21 || c > 0x7e) {
+          // RFC 9113 8.2.1: no space, control or non-ASCII character in a
+          // field name; HPACK would keep only the low byte and send the
+          // value under another name.
+          _finish(
+            GrpcError(
+              StatusCode.internal,
+              'metadata key ${jsonEncode(rawKey)} is not printable ASCII',
+            ),
+          );
+          return;
+        }
+      }
+      final key = rawKey.toLowerCase();
       if (key.isEmpty || key.startsWith(':') || _reserved.contains(key)) {
         continue;
       }
-      metadata[key] = entry.value;
+      final value = entry.value;
+      for (var i = 0; i < value.length; i++) {
+        final c = value.codeUnitAt(i);
+        if (c < 0x20 || c > 0x7e) {
+          // HPACK would keep only the low byte, and CR/LF/NUL make a
+          // malformed field (RFC 9113 8.2.1).
+          _finish(
+            GrpcError(
+              StatusCode.internal,
+              'metadata $key: value is not printable ASCII',
+            ),
+          );
+          return;
+        }
+      }
+      metadata[key] = value;
     }
     final timeout = _timeout;
     if (timeout != null) {
@@ -466,6 +545,12 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
     if (accept != null) metadata['grpc-accept-encoding'] = accept;
     metadata['user-agent'] = channel._userAgent;
 
+    if (channel._closed) {
+      // A retry (or a slow interceptor) ran after shutdown(): fail the
+      // way a new call would, not with the transport's send error.
+      _finish(GrpcError(StatusCode.unavailable, 'channel shut down'));
+      return;
+    }
     _attemptHeaders = null;
     _backlog = null;
     _responseCodec = null;
@@ -479,6 +564,15 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
       );
     } on GrpcError catch (e) {
       unawaited(_attemptFailed(e, const {}));
+      return;
+    } on Object catch (e) {
+      // A custom transport's own failure still ends the call.
+      unawaited(
+        _attemptFailed(
+          GrpcError.full(StatusCode.internal, '$e', cause: e),
+          const {},
+        ),
+      );
       return;
     }
     _stream = stream;
@@ -577,16 +671,21 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
     if (hasSingle) {
       final message = encode(single as Req);
       if (message == null) return;
-      stream
-          .send(message)
-          .then(
-            (_) {
-              if (identical(_stream, stream) && !_done) stream.closeSend();
-            },
-            onError: (Object _) {
-              // The stream reports its own failure on incoming.
-            },
-          );
+      final Future<void> sent;
+      try {
+        sent = stream.send(message);
+      } on Object catch (e) {
+        _failSend(e);
+        return;
+      }
+      sent.then(
+        (_) {
+          if (identical(_stream, stream) && !_done) _closeSend(stream);
+        },
+        onError: (Object _) {
+          // The stream reports its own failure on incoming.
+        },
+      );
       return;
     }
     final source = requests!;
@@ -596,7 +695,14 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
         if (message == null || _done) return;
         // ignore: cancel_subscriptions
         final sub = _requestSub!..pause();
-        stream.send(message).then((_) {
+        final Future<void> sent;
+        try {
+          sent = stream.send(message);
+        } on Object catch (e) {
+          _failSend(e);
+          return;
+        }
+        sent.then((_) {
           if (!_done) sub.resume();
         }, onError: (Object _) {});
       },
@@ -611,9 +717,32 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
       },
       onDone: () {
         _requestSub = null;
-        if (!_done && identical(_stream, stream)) stream.closeSend();
+        if (!_done && identical(_stream, stream)) _closeSend(stream);
       },
       cancelOnError: true,
+    );
+  }
+
+  /// Calls `closeSend`, ending the call if the transport throws.
+  void _closeSend(GrpcStream stream) {
+    try {
+      stream.closeSend();
+    } on Object catch (e) {
+      _failSend(e);
+    }
+  }
+
+  /// Ends the call when a transport's `send` throws instead of failing
+  /// its future.
+  void _failSend(Object e) {
+    _failLocal(
+      e is GrpcError
+          ? e
+          : GrpcError.full(
+              StatusCode.internal,
+              'could not send the request: $e',
+              cause: e,
+            ),
     );
   }
 
@@ -917,6 +1046,8 @@ final class _Call<Req, Res> implements GrpcCall<Res> {
     _retryTimer?.cancel();
     _removeRunListener?.call();
     _removeRunListener = null;
+    final token = options.cancel;
+    if (token != null) _onToken[token]?.remove(this);
     final requestSub = _requestSub;
     _requestSub = null;
     if (requestSub != null) unawaited(requestSub.cancel());

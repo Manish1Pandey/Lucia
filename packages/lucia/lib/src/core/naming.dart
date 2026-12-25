@@ -121,11 +121,13 @@ const Set<String> _luciaNames = {
   '_addInterceptor', //
   '_removeInterceptor', '_StoreHooking', '_hookError', 'Concurrency', //
   '_ActionLane', '_laneAction', '_importLog', '_importValue', 'untracked', //
+  '_asyncKind', //
   'onCleanup', '_runCleanups', 'reaction', '_Reaction', '_storeListen', //
   'Linked', 'Source', 'Atom', '_AtomNode', 'debugTrackerReadNothing', //
   '_debugDerivedReadSomething', 'ListChange', 'ChangeKind', 'SetChange', //
   'MapChange', '_addChangeEmitter', '_emitCollectionChange', //
   'ListCellChanges', 'SetCellChanges', 'MapCellChanges', '_listChange', //
+  '_hintListOp', '_rangeFits', '_looksSealed', 'debugInlineReloadDeriveds', //
   '_Delta', '_listDelta', '_setDelta', '_mapDelta', 'ClearableStorage', //
   'LuciaStorageClear',
   '_CollectionHooks',
@@ -184,6 +186,7 @@ const Set<String> _luciaNames = {
   'debugListenerCount', 'debugReplaceState', 'inCancelledRun', //
   'debugSetTakesFastPath', //
   'isLuciaStore', 'markStoreReady', 'onRunCancel', //
+  'luciaOutsideRun', 'luciaReportStoreError', //
   'setStoreRefScopedLookup', '_callerNameIn', '_vmMethod', '_methodOf', //
   '_mappedMethod', '_jsMethod', '_jsName', '_declaringType', //
   '_isTypeName', '_membersOf', 'debugCallerName', //
@@ -198,6 +201,7 @@ const Set<String> _luciaNames = {
   '_debugChanged', '_debugChangedAfterDispose', //
   'devToolsJsonValue', 'devToolsRegister', '_QueryDevTools', '_QueryStats', //
   '_SyncDevTools', '_releaseHeld', //
+  '_labelOf', '_markCleared', '_clearedSince', '_dropSavesForClear', //
 };
 
 /// Members an app's store inherits from `_Base`, `_StoreCore` and `Store`
@@ -208,6 +212,7 @@ const Set<String> _storeMembers = {
   '_addObserver', '_checkAction', '_ensureFresh', '_execute', //
   '_inCancelledRun', '_markReady', '_methodName', '_nameNow', '_notify', //
   '_traceNow', '_nameFrom', 'notify', '_accepts', //
+  '_importable', '_jsonList', '_jsonMap', //
   '_notifyNow', '_notifyUnbatched', '_onChanged', '_onFirstListener', //
   '_onNoListeners', '_prepare', '_read', '_removeObserver', //
   '_replaceForTest', '_report', '_reportError', '_restart', '_select', //
@@ -240,7 +245,7 @@ const Set<String> _inPlaceMembers = {
   '_hooks', 'canRedo', 'canUndo', 'clearHistory', 'clearPersisted', //
   'redo', 'undo', //
   '_assign', '_before', '_changed', '_open', '_openSlow', '_replaceForTest', //
-  '_interceptSet', //
+  '_interceptSet', '_refusedRemoval', //
   '_sameContents', '_saved', '_snapshot', '_subscribe', '_track', //
   '_travelTo', 'peek', 'set', 'state', 'update', //
 };

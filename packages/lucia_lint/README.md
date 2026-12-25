@@ -48,10 +48,11 @@ dart pub add --dev lucia_lint
 ```yaml
 # analysis_options.yaml
 plugins:
-  lucia_lint: ^0.11.0
-  # Optional, the compile-time form of ActionRule.required:
-  #   diagnostics:
-  #     lucia_change_outside_action: true
+  lucia_lint:
+    version: ^0.11.0
+    # Optional, the compile-time form of ActionRule.required:
+    # diagnostics:
+    #   lucia_change_outside_action: true
 ```
 
 Restart the analysis server (or your IDE) after changing the file.
@@ -70,8 +71,9 @@ class TodoStore extends Store<List<String>> {
 }
 ```
 
-The full list of rules, with a sample of the code each one flags, is in
-[example/README.md](example/README.md). The guide is
+The full list of rules, with the code each one flags, is in the
+[Rules](#rules) table below; [example/README.md](example/README.md) shows
+the plugin set up and two of them at work. The guide is
 [doc/start.md](https://github.com/Manish1Pandey/Lucia/blob/main/doc/start.md). Runnable code is in
 [example/main.dart](example/main.dart).
 
@@ -89,7 +91,7 @@ The full list of rules, with a sample of the code each one flags, is in
 | `lucia_async_cell_unawaited_in_test` | on (info) | in test files, `cell.load(...)` / `reload()` / `loadDebounced(...)` not awaited, pumped or elapsed before an `expect` on that cell (expects on the loading state are left alone) |
 | `lucia_scope_create_instance` | on | `Scope(create: [() => ref.instance])`, `() => ref.read()` or `() => existingStore` (also in `Scope.watch`): the Scope disposes a store it does not own. Use `Scope.value(values: [...])` |
 | `lucia_debounce_without_dispose` | on (info) | a `State` debouncing a store call by hand (`_t?.cancel(); _t = Timer(d, () => store.x())`). Use `AsyncCell.loadDebounced` or the store's `debounced(...)` |
-| `lucia_read_outside_watch` | on | a store value read while building (`count.value`, `store.state`, `store.select(...)`, `context.of<T>().getter`) outside `Watch`, `Scope.watch` or `React`: it is read once and the screen never updates. Quick fix: wrap the widget in `Watch((context) => ...)`. Reads in callbacks and in `initialValue:` are left alone |
+| `lucia_read_outside_watch` | on | a store value read while building (`count.value`, `store.state`, `store.select(...)`, `context.of<T>().getter`) outside `Watch`, `Scope.watch`, `React`, the `build` of a `WatchWidget` or the `build` of a `WatchStatefulWidget`'s `State`: it is read once and the screen never updates. Quick fix: wrap the widget in `Watch((context) => ...)`. Reads in callbacks and in `initialValue:` are left alone. In a `WatchWidget` / `WatchStatefulWidget` build, a read inside a builder handed to anything but a `dart:core` collection helper (a `SliverChildBuilderDelegate`, a route) is still reported, because that builder runs outside the tracked build |
 | `lucia_change_during_build` | on | `count.value = x`, `count.value++`, `set(...)`, `update(...)` or a `ListCell` change while a widget builds (not inside `onPressed` and other callbacks). Move it into a callback or `initState` |
 | `lucia_created_in_build` | on | `Cell(0)`, `0.cell`, `MyStore()` inside `build`: a new, empty one is made on every rebuild. Create it in `Scope(create: [...])` or as a field (`_cell ??= Cell(0)` is fine) |
 | `lucia_context_beside_scope` | on | `context.of<X>()` in the same `build` that makes `Scope(create: [X.new])` or `Scope.watch(X.new, ...)`: that `context` is above the Scope. Use `Scope.watch` or a `Builder` |
@@ -116,3 +118,4 @@ and no third-party dependencies.
 | [`lucia_grpc`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_grpc) | gRPC client with its own HTTP/2, and gRPC-Web. |
 | [`lucia_paths`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_paths) | Folders to save files in, on each system. |
 | [`lucia_test`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_test) | Store test helpers (now in `flutter_lucia`). |
+| [`lucia_prime`](https://github.com/Manish1Pandey/Lucia/tree/main/packages/lucia_prime) | All of Lucia in one dependency. |

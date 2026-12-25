@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+## Unreleased
+
+- README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
+
 ## 0.8.1
 
 - The logo in the README shows on pub.dev.

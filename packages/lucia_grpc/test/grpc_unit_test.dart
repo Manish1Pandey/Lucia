@@ -109,6 +109,12 @@ void main() {
       expect(decodeGrpcMessage(encoded), text);
       expect(decodeGrpcMessage('plain'), 'plain');
       expect(decodeGrpcMessage('%zz ok'), '%zz ok');
+      // int.tryParse would take signs and whitespace as hex digits.
+      expect(decodeGrpcMessage('100% done'), '100% done');
+      expect(decodeGrpcMessage('%+4'), '%+4');
+      expect(decodeGrpcMessage('50%-1 off'), '50%-1 off');
+      expect(decodeGrpcMessage('% 9x'), '% 9x');
+      expect(decodeGrpcMessage('%4a%4A'), 'JJ');
     });
 
     test('google.rpc.Status details are split into type URL and bytes', () {

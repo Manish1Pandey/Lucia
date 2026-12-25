@@ -37,6 +37,16 @@ Future<void> bad() async {
   runApp(const SizedBox());
   Lucia.storage = await open();
 }
+void nested(bool debug) {
+  runApp(const SizedBox());
+  if (debug) {
+    Lucia.storage = 1;
+  }
+}
+void later() {
+  runApp(const SizedBox());
+  void Function() f = () { Lucia.storage = 2; };
+}
 Future<void> fine() async {
   runAppLocal(1);
   Lucia.other = 1;
@@ -51,9 +61,10 @@ void main() {
     try {
       await t.assertDiagnostics(_source, [
         t.lint(
-          at(_source, 'Lucia.storage = await open();\n}\nFuture<void> fine'),
+          at(_source, 'Lucia.storage = await open();\n}\nvoid nested'),
           'Lucia.storage = await open()'.length,
         ),
+        t.lint(at(_source, 'Lucia.storage = 1'), 'Lucia.storage = 1'.length),
       ]);
     } finally {
       await t.tearDown();

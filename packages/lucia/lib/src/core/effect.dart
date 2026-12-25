@@ -37,7 +37,50 @@ final class Effect implements Disposable {
     _run();
   }
 
+  /// Runs the body; again while a run changed something the body read
+  /// (FR-19): a change made during a run is not heard while it runs.
   void _run() {
+    var again = 0;
+    while (true) {
+      final startedAt = _clockNow;
+      _runOnce();
+      // Nothing changed anywhere during the run: nothing to check.
+      if (_disposed || _clockNow == startedAt || !_staleAfterRun()) return;
+      if (++again > _maxReruns) {
+        Lucia.logger.w(
+          'Lucia: an Effect changed what it reads on each of $_maxReruns '
+          'runs in a row, so it stopped running again. Change a store it '
+          'reads only when needed.',
+        );
+        return;
+      }
+    }
+  }
+
+  static const int _maxReruns = 100;
+
+  bool _staleAfterRun() {
+    final deps = _tracker._deps;
+    for (var i = 0; i < deps.length; i++) {
+      final dep = deps[i];
+      final source = dep.source;
+      // The run met this Derived's error already (and caught it): still
+      // failing is not a change, so no run again to meet it once more.
+      // The same for a Source whose read failed (no value came since).
+      final sawError =
+          source._version == dep.version &&
+          (source is Derived && source._verifiedAt == Derived._failedMark ||
+              source is Source && source._readFailed);
+      try {
+        if (dep.isStale()) return true;
+      } catch (_) {
+        if (!sawError) return true; // a new error: run to meet it
+      }
+    }
+    return false;
+  }
+
+  void _runOnce() {
     _running = true;
     if (_cleanups != null) _runCleanups(this);
     final outer = _runningEffect;

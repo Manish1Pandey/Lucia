@@ -240,7 +240,9 @@ final class _IntCell<T> extends Cell<T> {
     try {
       next = change(_value);
     } catch (error, stackTrace) {
-      _reportError(error, stackTrace, null, 'update');
+      if (!_wasReported(error, stackTrace)) {
+        _reportError(error, stackTrace, null, 'update');
+      }
       rethrow;
     }
     _sync(); // `change` may have set this cell
@@ -524,7 +526,9 @@ final class Mutation<T> extends Store<Async<T>?> {
         if (event != null) {
           Lucia.track('${event}_failed', {'error': '${error.runtimeType}'});
         }
-        _reportError(error, stackTrace, _nameFrom(name, trace));
+        if (!_wasReported(error, stackTrace)) {
+          _reportError(error, stackTrace, _nameFrom(name, trace));
+        }
       }
     });
   }
@@ -572,10 +576,28 @@ final class Family<K, S extends Object> implements Disposable {
   @override
   void dispose() {
     _disposed = true;
-    for (final member in _members.values.toList().reversed) {
-      if (member is Disposable) member.dispose();
-    }
+    final members = _members.values.toList().reversed;
     _members.clear();
+    // Every member is disposed even when one throws; the first error is
+    // thrown again afterwards, later ones go to the zone.
+    Object? firstError;
+    StackTrace? firstTrace;
+    for (final member in members) {
+      if (member is! Disposable) continue;
+      try {
+        member.dispose();
+      } catch (error, stackTrace) {
+        if (firstError == null) {
+          firstError = error;
+          firstTrace = stackTrace;
+        } else {
+          Zone.current.handleUncaughtError(error, stackTrace);
+        }
+      }
+    }
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError, firstTrace!);
+    }
   }
 }
 
@@ -598,6 +620,10 @@ mixin Undo<T> on Store<T> implements _OptIn {
   final List<T> _future = [];
   bool _replaying = false;
 
+  /// Followed by readers of [canUndo] / [canRedo], so [clearHistory]
+  /// updates them without a change of state. Made by the first such read.
+  Atom? _historyAtom;
+
   /// How many past states are kept. Override to change.
   int get historyLimit => 100;
 
@@ -612,14 +638,21 @@ mixin Undo<T> on Store<T> implements _OptIn {
 
   /// Whether [undo] would do something. Tracked like `state` in a Watch.
   bool get canUndo {
-    _current?._read(this);
+    _readHistory();
     return _past.isNotEmpty;
   }
 
   /// Whether [redo] would do something. Tracked like `state` in a Watch.
   bool get canRedo {
-    _current?._read(this);
+    _readHistory();
     return _future.isNotEmpty;
+  }
+
+  void _readHistory() {
+    final tracker = _current;
+    if (tracker == null) return;
+    tracker._read(this);
+    (_historyAtom ??= Atom()).reportRead();
   }
 
   /// Goes back one state.
@@ -642,13 +675,19 @@ mixin Undo<T> on Store<T> implements _OptIn {
     _replay(target, name);
     // Not applied (equal to the current state by `equals`): that step is
     // used up, and the current state is not kept twice.
-    if (_version == version && kept) to.removeLast();
+    if (_version == version) {
+      if (kept) to.removeLast();
+      // [from] lost a step with no state change: tell canUndo/canRedo.
+      _historyAtom?.reportChanged();
+    }
   }
 
   /// Forgets all history.
   void clearHistory() {
+    if (_past.isEmpty && _future.isEmpty) return;
     _past.clear();
     _future.clear();
+    _historyAtom?.reportChanged();
   }
 
   void _replay(T target, String name) {

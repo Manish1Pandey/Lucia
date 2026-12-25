@@ -151,10 +151,20 @@ final class FakeTransport implements Transport {
         : await route.first.$3(received);
     if (answer.delay > Duration.zero) {
       var aborted = false;
-      await Future.any([
-        Future<void>.delayed(answer.delay),
-        request.abort.then((_) => aborted = true),
-      ]);
+      // A Timer (not Future.delayed) so an abort can cancel it and leave no
+      // pending timer behind in widget tests.
+      final done = Completer<void>();
+      final timer = Timer(answer.delay, () {
+        if (!done.isCompleted) done.complete();
+      });
+      unawaited(
+        request.abort.then((_) {
+          aborted = true;
+          timer.cancel();
+          if (!done.isCompleted) done.complete();
+        }),
+      );
+      await done.future;
       if (aborted) throw NetCancelled(request.method, request.url);
     }
     if (answer._kind == _Kind.offline) {

@@ -77,7 +77,7 @@ On the web the browser's `JSON.parse` does it.
 
 ```yaml
 dependencies:
-  lucia_net: ^0.6.0
+  lucia_net: ^0.8.0
 ```
 
 Every code block on this page is a complete Dart file, checked by the test

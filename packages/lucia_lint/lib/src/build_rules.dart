@@ -263,7 +263,72 @@ class _ReadVisitor extends SimpleAstVisitor<void> {
     // of building.
     if (!site.runsWhileBuilding) return;
     if (_isInitialValue(node)) return;
+    if (_trackedByWatchWidget(site)) return;
     rule.reportAtNode(node);
+  }
+
+  /// Whether [site] is in the `build` of a `WatchWidget`, or of the `State`
+  /// of a `WatchStatefulWidget`, where every read is tracked. A builder
+  /// closure handed to another widget (`Builder(builder: ...)`) runs in
+  /// that widget's build, which is not tracked.
+  static bool _trackedByWatchWidget(BuildSite site) {
+    final owner = enclosingClass(site.method);
+    if (owner == null) return false;
+    var tracked = isSubclassOf(owner, 'WatchWidget', 'flutter_lucia');
+    if (!tracked) {
+      for (final type in [owner.thisType, ...owner.allSupertypes]) {
+        if (isClass(type.element, 'State', 'flutter') &&
+            type.typeArguments.length == 1 &&
+            isTypeOf(
+              type.typeArguments.single,
+              'WatchStatefulWidget',
+              'flutter_lucia',
+            )) {
+          tracked = true;
+          break;
+        }
+      }
+    }
+    if (!tracked) return false;
+    return site.closures.every(_runsInPlace);
+  }
+
+  /// Whether [closure] runs right where it stands, inside the tracked
+  /// build: it is called on the spot, or handed to a `dart:core` collection
+  /// helper (`items.map(...)`, `List.generate(...)`). A closure handed to
+  /// anything else (a `Builder`, a `SliverChildBuilderDelegate`, a route)
+  /// may run later, in another build or during layout, which is not
+  /// tracked.
+  static bool _runsInPlace(FunctionExpression closure) {
+    if (closure.parent is FunctionExpressionInvocation) return true;
+    final (call, _) = _callOf(closure);
+    // Stored (`final b = (c) => ...;`) and handed on later, maybe to a
+    // `Builder`: not known to run here.
+    if (call == null) return false;
+    final Element? callee = switch (call) {
+      InstanceCreationExpression() => call.constructorName.type.element,
+      MethodInvocation() => call.methodName.element?.enclosingElement,
+      _ => null,
+    };
+    final uri = callee?.library?.uri;
+    if (uri == null || uri.scheme != 'dart') return false;
+    if (uri.path == 'core') return true;
+    // `listCell.map(...)`: ListCell and SetCell mix in ListMixin and
+    // SetMixin, whose `map`, `where`, ... live in dart:collection
+    // (ListBase, SetBase). Accept those when they override a dart:core
+    // member of the same name (an Iterable, List, Set or Map helper).
+    if (uri.path != 'collection' ||
+        call is! MethodInvocation ||
+        callee is! InterfaceElement) {
+      return false;
+    }
+    final name = call.methodName.name;
+    return callee.allSupertypes.any((t) {
+      final library = t.element.library.uri;
+      return library.scheme == 'dart' &&
+          library.path == 'core' &&
+          t.element.getMethod(name) != null;
+    });
   }
 
   /// `initialValue: search.query.value`: the widget reads it once on
@@ -745,7 +810,23 @@ class _ReadFinder extends RecursiveAstVisitor<void> {
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
     if (context != null && node.element == context) found = true;
-    if (storeReads && _isStoreValueMember(node)) found = true;
+    if (storeReads && (_isStoreValueMember(node) || _isStoreMember(node))) {
+      found = true;
+    }
+  }
+
+  /// A getter or method declared on a store (`looks.style`,
+  /// `store.colorFor(x)`) may read its state, and a store handed on
+  /// (`styleOf(looks)`) may be read by the callee: both are tracked inside
+  /// `Watch` but not outside it.
+  static bool _isStoreMember(SimpleIdentifier node) {
+    final element = node.element;
+    if (element is ExecutableElement &&
+        !element.isStatic &&
+        isSubclassOf(element.enclosingElement, 'Readable', 'lucia')) {
+      return true;
+    }
+    return isTypeOf(node.staticType, 'Readable', 'lucia');
   }
 
   @override

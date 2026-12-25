@@ -500,6 +500,8 @@ class _OutsideActionVisitor extends SimpleAstVisitor<void> {
         }
       }
       if (at is MethodDeclaration) {
+        // `action('save', _save)`: `_save` always runs inside the action.
+        if (_isTornOffIntoWrapper(at, isChange: isChange)) return;
         method = at.name.lexeme;
         break;
       }
@@ -510,6 +512,81 @@ class _OutsideActionVisitor extends SimpleAstVisitor<void> {
     }
     if (method == null) return;
     rule.reportAtNode(node.methodName, arguments: [name, method]);
+  }
+
+  /// Whether [method] is private, is passed as a tear-off to `action` /
+  /// `effect` / `once` (or, for a change, to a task helper, which is
+  /// reported itself), and is used nowhere else in its file: every
+  /// reference to it is such a tear-off. A direct call (`_save()`), a
+  /// tear-off handed to anything else (`stream.listen(_save)`) or stored
+  /// (`final f = _save;`) runs it outside the action. A public method, or
+  /// one in a library with parts, may be called where this cannot see.
+  static bool _isTornOffIntoWrapper(
+    MethodDeclaration method, {
+    required bool isChange,
+  }) {
+    final element = method.declaredFragment?.element;
+    if (element == null || method.isStatic || !element.isPrivate) {
+      return false;
+    }
+    final unit = method.thisOrAncestorOfType<CompilationUnit>();
+    if (unit == null ||
+        unit.directives.any(
+          (d) => d is PartDirective || d is PartOfDirective,
+        )) {
+      return false;
+    }
+    final finder = _TearOffFinder(element, isChange: isChange);
+    unit.accept(finder);
+    return finder.found && !finder.otherUse;
+  }
+}
+
+class _TearOffFinder extends RecursiveAstVisitor<void> {
+  _TearOffFinder(this.method, {required this.isChange});
+  final Element method;
+  final bool isChange;
+
+  /// A tear-off passed to a wrapper was seen.
+  bool found = false;
+
+  /// Any other reference was seen.
+  bool otherUse = false;
+
+  // `/// Runs [_save].`: a doc comment reference is not a use.
+  @override
+  void visitComment(Comment node) {}
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    if (node.element != method) return;
+    if (_isWrapperTearOff(node)) {
+      found = true;
+    } else {
+      otherUse = true;
+    }
+  }
+
+  bool _isWrapperTearOff(SimpleIdentifier node) {
+    AstNode argument = node;
+    final parent = node.parent;
+    if (parent is MethodInvocation && parent.methodName == node) return false;
+    if (parent is PropertyAccess && parent.propertyName == node) {
+      if (parent.target is! ThisExpression) return false;
+      argument = parent;
+    } else if (parent is PrefixedIdentifier) {
+      return false;
+    }
+    var holder = argument.parent;
+    if (holder is NamedArgument) holder = holder.parent;
+    if (holder is! ArgumentList) return false;
+    final call = holder.parent;
+    if (call is! MethodInvocation) return false;
+    final target = call.target;
+    if (target != null && target is! ThisExpression) return false;
+    final wrapper = call.methodName.name;
+    return ChangeOutsideAction.allowedWrappers.contains(wrapper) ||
+        (isChange && ChangeOutsideAction.tasks.contains(wrapper));
   }
 }
 

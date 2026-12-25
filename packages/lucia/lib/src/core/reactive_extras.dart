@@ -189,7 +189,14 @@ final class Linked<T> extends Store<T> {
   factory Linked(T Function() compute, {String? label}) {
     late final Linked<T> linked;
     final tracker = Tracker(() => linked._sourceChanged());
-    final initial = tracker.track(compute);
+    final T initial;
+    try {
+      initial = tracker.track(compute);
+    } catch (_) {
+      // No Linked comes out: stop following what compute read.
+      tracker.unsubscribe();
+      rethrow;
+    }
     return linked = Linked._(compute, tracker, initial, label);
   }
 
@@ -272,7 +279,13 @@ final class Source<T> extends _Base<T> {
 
   @override
   T get state {
-    _ensureFresh();
+    try {
+      _ensureFresh();
+    } catch (_) {
+      // Still follow it: the reader hears when [read] works again.
+      _current?._read(this);
+      rethrow;
+    }
     return super.state;
   }
 
@@ -288,38 +301,106 @@ final class Source<T> extends _Base<T> {
       if (_hasLast) return;
       throw StateError('Source<$T> was disposed before it was read.');
     }
-    // Subscribed: [changed] keeps it current.
-    if (_stop != null) return;
-    _take(_read(), notify: false);
+    // Subscribed: [changed] keeps it current (once a read has worked and
+    // no later read failed).
+    if (_stop != null && _hasLast && !_readFailed) return;
+    final T value;
+    try {
+      value = _read();
+    } catch (_) {
+      // A follower meets this error: it hears when [read] works again.
+      if (_stop != null) _readFailed = true;
+      rethrow;
+    }
+    _take(value, notify: false);
   }
+
+  /// Whether a follower met a failed [read] and no value came since: the
+  /// first value is then a change it hears, also when a read (not
+  /// `changed`) brings it.
+  bool _readFailed = false;
 
   /// Takes [value]; a different value is a change.
   void _take(T value, {required bool notify}) {
     if (!_hasLast) {
       _last = value;
       _hasLast = true;
-      return;
+      final recovered = _readFailed;
+      _readFailed = false;
+      // A reader that saw [read] fail hears that it works now.
+      if (!notify) {
+        // Only the first follower's silent catch-up (F1) stays silent.
+        if (!recovered) return;
+        _bits += _versionStep;
+        _tick();
+        _notifyAfterRun();
+        return;
+      }
+    } else {
+      final recovered = _readFailed;
+      _readFailed = false;
+      if (value == _last && !recovered) return;
+      _last = value;
+      if (!notify && recovered) {
+        // A reader that saw a later [read] fail hears that it works now.
+        _bits += _versionStep;
+        _tick();
+        _notifyAfterRun();
+        return;
+      }
     }
-    if (value == _last) return;
-    _last = value;
     _bits += _versionStep;
     _tick();
     if (notify) _notify();
   }
 
+  /// Notifies now or, inside a run (a `Watch` build, an `Effect`, a
+  /// [Derived] computing), when that run ends, as a [Derived] does.
+  void _notifyAfterRun() {
+    final outer = _current ?? _untrackedOuter;
+    if (outer == null) {
+      _notify();
+      return;
+    }
+    _pendingNotify.add(this);
+    outer._holds = true;
+    _releaseHeldHook = _releaseHeld;
+  }
+
   void _changed() {
     if (_disposed) return;
-    _take(_read(), notify: true);
+    final T value;
+    try {
+      value = _read();
+    } catch (_) {
+      // Not thrown into the outside source's callback: readers are told,
+      // and reading [state] then meets this error; they hear when [read]
+      // works again.
+      if (_stop == null) return;
+      _readFailed = true;
+      _bits += _versionStep;
+      _tick();
+      _notify();
+      return;
+    }
+    _take(value, notify: true);
   }
 
   @override
   void _onFirstListener() {
-    _ensureFresh();
+    try {
+      _ensureFresh();
+    } catch (_) {
+      // The reader already got this error; still start listening, so a
+      // later change reaches it.
+      _readFailed = true;
+    }
     _stop = _subscribe(_changed);
   }
 
   @override
   void _onNoListeners() {
+    _readFailed = false;
     final stop = _stop;
     _stop = null;
     stop?.call();
@@ -439,8 +520,9 @@ bool _debugDerivedReadSomething(Derived<Object?> derived) {
 /// Only what `create` reads directly decides when to re-create (the
 /// store's own effects follow their reads separately); read something
 /// with `peek` or `untracked` to leave it out. The object is made on first
-/// read, and again on the first read after a change. [dispose] disposes
-/// the current object.
+/// read (or when a plain listener or a `stream` listener is added), and
+/// again on the first read after a change (at once while a plain listener
+/// is attached). [dispose] disposes the current object.
 final class DerivedStore<T extends Object> extends _Base<T> {
   /// Creates a re-creating holder for what `create` makes; [label] names
   /// it in DevTools.
@@ -452,6 +534,9 @@ final class DerivedStore<T extends Object> extends _Base<T> {
   late final Tracker _tracker = Tracker(_sourceChanged);
   T? _object;
   bool _building = false;
+
+  /// True after `create` threw, until a source it read changes.
+  bool _failed = false;
 
   @override
   T get peek {
@@ -465,7 +550,14 @@ final class DerivedStore<T extends Object> extends _Base<T> {
     }
     _building = true;
     try {
-      final created = _tracker.track(_create);
+      final T created;
+      try {
+        created = _tracker.track(_create);
+      } catch (_) {
+        _failed = true; // readers are told when a source it read changes
+        rethrow;
+      }
+      _failed = false;
       _object = created;
       return created;
     } finally {
@@ -475,13 +567,43 @@ final class DerivedStore<T extends Object> extends _Base<T> {
 
   void _sourceChanged() {
     final old = _object;
-    if (old == null || _disposed) return;
+    if (_disposed || (old == null && !_failed)) return;
+    _failed = false;
     _object = null;
     _tracker.unsubscribe();
     if (old is Disposable) old.dispose();
     _bits += _versionStep;
     _tick();
     _notify();
+    // Plain listeners may not read it again: re-create it now so the next
+    // change of create's inputs still reaches them.
+    if (!_disposed && _object == null && _hasPlainListeners) _follow();
+  }
+
+  bool get _hasPlainListeners {
+    if (_listener != null) return true;
+    final link = _link;
+    return link is _Many && link.listeners != null;
+  }
+
+  /// Creates the object (if needed) so create's inputs are followed. An
+  /// error is not rethrown: create's inputs are still followed, so a
+  /// later change reaches the listener, which reads the error itself.
+  void _follow() {
+    if (_object != null || _failed || _building) return;
+    try {
+      peek;
+    } catch (_) {
+      // Reported to whoever reads it.
+    }
+  }
+
+  /// Also creates the object when nothing read it yet, so [stream] and
+  /// plain listeners hear the changes of what `create` reads.
+  @override
+  void addListener(void Function() listener) {
+    super.addListener(listener);
+    if (!_disposed) _follow();
   }
 
   /// Disposes the current object (when it is a [Disposable]) and stops

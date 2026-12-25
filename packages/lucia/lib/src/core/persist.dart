@@ -108,6 +108,10 @@ mixin Persist<T> on Store<T> implements _OptIn {
   /// it), or [_nothingToSave].
   Object? _unsaved = _nothingToSave;
 
+  /// [_saveEpoch] at the newest change waiting in the scheduled save: a
+  /// clear of this key at or after it drops that save (see [_clearedSince]).
+  int _scheduledAt = 0;
+
   @override
   T get peek {
     _restore();
@@ -170,7 +174,11 @@ mixin Persist<T> on Store<T> implements _OptIn {
   DateTime? persistExpiresAt(T state) => null;
 
   /// Deletes the saved state. The current state is kept.
-  Future<void> clearPersisted() => _storage.delete(persistKey);
+  Future<void> clearPersisted() {
+    final deleted = _storage.delete(persistKey);
+    _markCleared(persistKey);
+    return deleted;
+  }
 
   LuciaStorage get _storage => _requireStorage("persistKey '$persistKey'");
 
@@ -227,7 +235,24 @@ mixin Persist<T> on Store<T> implements _OptIn {
 
   void _scheduleSave() {
     final current = _value;
-    if (_persistable(current)) _unsaved = current;
+    // The epoch moves only with the value that is saved: a loading or error
+    // state after a clear must not carry the data from before it past it.
+    if (_persistable(current)) {
+      _unsaved = current;
+      _scheduledAt = _saveEpoch;
+    }
+    if (_saveScheduled) return;
+    _saveScheduled = true;
+    _pendingSaves[persistKey] = this;
+    scheduleMicrotask(_save);
+  }
+
+  /// Schedules [unsaved] again after a clear of everything failed (see
+  /// [_dropSavesForClear]), unless a change after the clear is waiting.
+  void _resaveAfterFailedClear(Object? unsaved, int clearEpoch) {
+    if (_scheduledAt > clearEpoch) return;
+    if (identical(_unsaved, _nothingToSave)) _unsaved = unsaved;
+    _scheduledAt = _saveEpoch;
     if (_saveScheduled) return;
     _saveScheduled = true;
     _pendingSaves[persistKey] = this;
@@ -241,13 +266,19 @@ mixin Persist<T> on Store<T> implements _OptIn {
     final unsaved = _unsaved;
     if (identical(unsaved, _nothingToSave)) return;
     _unsaved = _nothingToSave;
+    // A clear after the change: it must not be written back.
+    if (_clearedSince(key, _scheduledAt)) return;
     try {
       final current = unsaved as T;
       final version = persistVersion;
       final json = toJson(current);
       final maxAge = persistMaxAge;
       final expires = persistExpiresAt(current);
-      final Object? sealed = version == 1 && maxAge == null && expires == null
+      final Object? sealed =
+          version == 1 &&
+              maxAge == null &&
+              expires == null &&
+              !_looksSealed(json)
           ? json
           : _sealSaved(
               json,
@@ -279,6 +310,58 @@ const Object _nothingToSave = Object();
 /// The instance whose save is scheduled, by `persistKey`, so that another
 /// instance restoring the same key first saves that change.
 final Map<String, Persist<Object?>> _pendingSaves = {};
+
+/// Counts clears of saved state (`Lucia.clearPersisted`, a store's or a
+/// collection cell's `clearPersisted`). A save scheduled for a change made
+/// before a clear is dropped, so the clear is not undone by it; a change
+/// after the clear is saved as usual.
+int _saveEpoch = 0;
+
+/// The [_saveEpoch] of the last clear of everything, or -1.
+int _clearedAll = -1;
+
+/// The [_saveEpoch] of the last clear of each key.
+final Map<String, int> _clearedKeys = {};
+
+/// Records a clear of [key], or of every key when [key] is null.
+void _markCleared(String? key) {
+  if (key == null) {
+    _clearedAll = _saveEpoch;
+    _clearedKeys.clear();
+  } else {
+    _clearedKeys[key] = _saveEpoch;
+  }
+  _saveEpoch++;
+}
+
+/// Records a clear of every key (see [_markCleared]) and returns what puts
+/// back the saves it drops: called when the storage then fails to clear, so
+/// changes made just before a failed clear are still written.
+void Function() _dropSavesForClear() {
+  final stores = [
+    for (final store in _pendingSaves.values)
+      if (store._saveScheduled && !identical(store._unsaved, _nothingToSave))
+        (store, store._unsaved),
+  ];
+  final cells = [
+    for (final hooks in _pendingCollectionSaves.values)
+      if (hooks.saveScheduled) hooks,
+  ];
+  final clearEpoch = _saveEpoch;
+  _markCleared(null);
+  return () {
+    for (final (store, unsaved) in stores) {
+      store._resaveAfterFailedClear(unsaved, clearEpoch);
+    }
+    for (final hooks in cells) {
+      hooks.resaveAfterFailedClear(clearEpoch);
+    }
+  };
+}
+
+/// Whether [key] was cleared after a change made at [epoch].
+bool _clearedSince(String key, int epoch) =>
+    _clearedAll >= epoch || (_clearedKeys[key] ?? -1) >= epoch;
 
 /// The storage saved values go to: [Lucia.storage], or, when it is not
 /// set, the default one (see [Lucia.storage]). Null when there is none.
@@ -349,6 +432,10 @@ LuciaStorage? _defaultStorage() {
 /// `toJson` made it, so older data and older Lucia versions read it.
 const String _sealKey = r'$lucia';
 
+/// Whether [json] saved bare would read back as an envelope: a map with
+/// the [_sealKey] entry. Such a value is always saved wrapped.
+bool _looksSealed(Object? json) => json is Map && json.containsKey(_sealKey);
+
 int? _earlier(int? a, int? b) => a == null
     ? b
     : b == null
@@ -389,7 +476,9 @@ _Opened? _openSaved(
   var savedVersion = 1;
   int? savedAt;
   int? expiresAt;
-  if (saved is Map && saved[_sealKey] == 1) {
+  // An envelope always has `data`; a bare map that an older version saved
+  // with a `$lucia` entry usually has not.
+  if (saved is Map && saved[_sealKey] == 1 && saved.containsKey('data')) {
     final v = saved['v'];
     savedVersion = v is int ? v : 1;
     final at = saved['at'];

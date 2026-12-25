@@ -5,6 +5,59 @@
   </picture>
 </p>
 
+## Unreleased
+
+- A guard recheck still running when the user goes back (pop, back button,
+  tab reset) no longer applies its answer to the screen now shown: it is
+  dropped and the location now shown is checked instead (FR-58).
+- An error page that was the only page now recovers with the screen's
+  parent screens, as `go` shows it (FR-55), so back still works.
+- Guards that run after an async guard in the same chain (for example a
+  screen guard after an async `Nav.guard`) are now followed: a store they
+  read before their own `await` changing runs the guards again and
+  redirects (FR-58).
+- An error page shown because a guard threw now goes away once the guard
+  stops throwing, on the store change or on `refresh()`: the screen shows in
+  place of the error page, keeping the stack below it (inside a shell or
+  tab below, it opens there, as a push of it would).
+- Guards keep following the stores they read before an `await`: once an
+  async guard answered (on a navigation or a recheck), a sync guard's reads
+  were dropped, so signing out no longer redirected away (FR-58).
+- A navigation that does not change the screen (refused with `Nav.stay`,
+  stopped by a leave check, replaced by a newer one, or a tab switch whose
+  guard says stay) no longer stops the router from guarding the screen
+  still shown.
+- README: the "Part of Lucia" table lists `lucia_prime`, the one-dependency option.
+- A nested screen whose parsed value has no URL of its own (for example a
+  trimming `Param` reading `/items/%20/edit`) now opens with its parent
+  below it, instead of `goUrl` or a deep link throwing an `ArgumentError`
+  and leaving an empty stack.
+- `nav.refresh()`, a store change, or back onto a pushed error page (a
+  guard that threw) now keeps the stack below it instead of replacing the
+  whole stack with that error page.
+- A URL whose `*rest` value holds an empty, `.` or `..` piece (through an
+  encoded slash, such as `/files/a%2F..%2Fb`) now shows the not-found page
+  instead of throwing an `ArgumentError` from `goUrl` or a deep link.
+- `TabsView.select` to a tab not yet open (or whose guard redirects) now
+  goes on when a removed screen's async leave check answers yes.
+- Navigating to a screen (not a URL) with a path parameter whose text is
+  empty, `.` or `..` (or a `*rest` value with such a piece, such as
+  `a/../b` or `dir/`) now throws an `ArgumentError` instead of opening
+  another screen.
+- `autoEndDetour`: the detour screen stays while the interrupted location
+  is unknown or its guards still redirect elsewhere; it ends only when they
+  allow it (or send it on to the next detour).
+- Back (or a pop, `backTo`, `remove` or a tab reset) onto a screen lower
+  in the stack runs that screen's guards, so after sign-out a guarded screen no longer shows again.
+- `nav.refresh()` (or a store change) on a pushed not-found page keeps the
+  stack instead of replacing it with that page.
+- An async leave check that answers after `Nav.dispose()` no longer uses
+  the disposed router.
+- A browser navigation behind an async guard no longer reports the old
+  location to the browser while it waits (no stray history entry).
+- `refresh()` or a store change no longer cancels a tab switch, `backTo`,
+  `remove` or tab reset waiting for an async guard or leave check.
+
 ## 0.8.0
 
 First public release. Versions 0.6 and 0.7 were internal; their features are

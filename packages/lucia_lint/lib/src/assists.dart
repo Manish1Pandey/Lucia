@@ -9,15 +9,16 @@ import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dar
 
 import 'types.dart';
 
-/// Whether the file imports `flutter_lucia`, so `Watch` / `WatchWidget`
-/// are in scope.
-bool _importsFlutterLucia(AstNode node) {
+/// Whether flutter_lucia's class [name] (`Watch`, `WatchWidget`) is in
+/// scope without a prefix: imported from `flutter_lucia` itself or from a
+/// library that re-exports it, such as `lucia_prime`.
+bool _importsFlutterLucia(AstNode node, String name) {
   final unit = node.thisOrAncestorOfType<CompilationUnit>();
   if (unit == null) return false;
   return unit.directives.whereType<ImportDirective>().any(
     (d) =>
         d.prefix == null &&
-        (d.uri.stringValue ?? '').startsWith('package:flutter_lucia/'),
+        isClass(d.libraryImport?.namespace.get2(name), name, 'flutter_lucia'),
   );
 }
 
@@ -58,10 +59,18 @@ class WrapWithWatch extends ResolvedCorrectionProducer {
 
   @override
   Future<void> compute(ChangeBuilder builder) async {
-    if (!_importsFlutterLucia(node)) return;
+    if (!_importsFlutterLucia(node, 'Watch')) return;
     final widget = _widgetAt(node);
     if (widget == null) return;
     if (isClass(widget.staticType?.element, 'Watch', 'flutter_lucia')) return;
+    // `const Column(children: [SizedBox()])`: a closure is not constant.
+    if (widget.inConstantContext) return;
+    // `Scaffold(appBar: AppBar())` needs a `PreferredSizeWidget`, which a
+    // `Watch` is not. A place of unknown type is offered, as before.
+    final widgetType = widgetTypeOf(widget.staticType);
+    if (widgetType == null) return;
+    final slot = slotTypeOf(widget);
+    if (slot != null && !typeSystem.isSubtypeOf(widgetType, slot)) return;
     await builder.addDartFileEdit(file, (edit) {
       edit.addSimpleInsertion(widget.offset, 'Watch((context) => ');
       edit.addSimpleInsertion(widget.end, ')');
@@ -91,7 +100,7 @@ class ConvertToWatchWidget extends ResolvedCorrectionProducer {
 
   @override
   Future<void> compute(ChangeBuilder builder) async {
-    if (!_importsFlutterLucia(node)) return;
+    if (!_importsFlutterLucia(node, 'WatchWidget')) return;
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
     if (declaration == null) return;
     // Only from the class header (name or extends clause), not its body.
@@ -106,7 +115,15 @@ class ConvertToWatchWidget extends ResolvedCorrectionProducer {
       return;
     }
     await builder.addDartFileEdit(file, (edit) {
-      edit.addSimpleReplacement(range.token(superclass.name), 'WatchWidget');
+      // `w.StatelessWidget`: the prefix goes too, as `WatchWidget` comes
+      // from the unprefixed flutter_lucia import.
+      final prefix = superclass.importPrefix;
+      edit.addSimpleReplacement(
+        prefix == null
+            ? range.token(superclass.name)
+            : range.startEnd(prefix, superclass.name),
+        'WatchWidget',
+      );
     });
   }
 }

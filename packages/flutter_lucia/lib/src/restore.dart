@@ -94,11 +94,23 @@ class _RestoreStoresState extends State<RestoreStores> with RestorationMixin {
     widget.stores(context),
   );
 
+  bool _propertyCreated = false;
+
   @override
   String? get restorationId => widget.restorationId;
 
+  // RestorationMixin.dispose only removes its own listener from the
+  // property; it never disposes it, so the store listeners stay unless
+  // the property is disposed here.
+  @override
+  void dispose() {
+    if (_propertyCreated) _property.dispose();
+    super.dispose();
+  }
+
   @override
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    _propertyCreated = true;
     registerForRestoration(_property, 'stores');
   }
 

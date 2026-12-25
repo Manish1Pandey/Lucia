@@ -110,6 +110,13 @@ final class PagedCell<C, T> extends AsyncStore<List<T>> {
   /// discarded.
   Future<void> refresh() {
     if (isDisposed) return Future<void>.value();
+    // Outside the caller's store run: a run cancelled later (its screen
+    // closed) would otherwise have the page refused and leave the cell
+    // loading for good.
+    return luciaOutsideRun(_refresh);
+  }
+
+  Future<void> _refresh() {
     final generation = ++_generation;
     if (_more.isRunning) {
       // Its run cannot be ended from here, and the next loadMore() would
